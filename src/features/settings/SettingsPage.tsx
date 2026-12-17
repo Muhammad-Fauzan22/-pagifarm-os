@@ -4,6 +4,7 @@ import { useApp } from '@/app/providers/AppContext';
 import { clearDemoDatabase } from '@/repositories/local/store';
 import { getSupabaseProductionStatus } from '@/repositories/supabase';
 import { Badge, Button, Card, PageHeader } from '@/components/ui';
+import { InstallAppButton } from '@/features/installation/InstallAppButton';
 
 export const SettingsPage: React.FC = () => {
   const { dataMode, resetDemo, notify, refreshDemo } = useApp();
@@ -64,20 +65,17 @@ export const SettingsPage: React.FC = () => {
 
       <Card className="space-y-2 text-sm text-ink-secondary">
         <h2 className="text-base font-semibold text-ink">Informasi Aplikasi</h2>
-        <div>Nama Aplikasi: <strong className="text-ink">PagiFarm OS v1.0.0</strong></div>
+        <div>Nama Aplikasi: <strong className="text-ink">PagiFarm OS v2.0.1</strong></div>
         <div>Pengembang: <strong className="text-ink">Verkanta Digital</strong></div>
         <div>Lokasi Operasional: <strong className="text-ink">Bogor, Jawa Barat, Indonesia</strong></div>
         <div>Zona Waktu & Format: <strong className="text-ink">Asia/Jakarta · id-ID · IDR</strong></div>
         <div>Integrasi AI Opsional: <strong className="text-ink">Nonaktif secara default (tidak wajib)</strong></div>
       </Card>
 
-      <Card className="space-y-2 text-xs text-ink-secondary">
-        <h2 className="text-sm font-semibold text-ink">Panduan Instalasi PWA di Perangkat</h2>
-        <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Android Chrome:</strong> Buka menu titik tiga di pojok kanan atas, pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.</li>
-          <li><strong>iPhone Safari:</strong> Ketuk ikon Bagikan (Share), lalu pilih “Tambahkan ke Layar Utama”.</li>
-          <li><strong>Desktop Chrome / Edge:</strong> Klik ikon instal di sisi kanan bilah alamat browser.</li>
-        </ul>
+      <Card className="space-y-3">
+        <h2 className="text-base font-semibold text-ink">Instal Aplikasi</h2>
+        <p className="text-sm text-ink-secondary">Tambahkan PagiFarm OS ke layar utama tanpa toko aplikasi.</p>
+        <InstallAppButton />
       </Card>
     </div>
   );

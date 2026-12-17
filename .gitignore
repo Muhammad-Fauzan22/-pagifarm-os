@@ -29,3 +29,6 @@ test-results/
 playwright-report/
 
 *.tsbuildinfo
+
+.env.production
+.netlify/

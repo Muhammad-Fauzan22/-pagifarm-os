@@ -2,7 +2,7 @@
 // Strategi: network-first untuk navigasi, cache berversi untuk aset statis saja.
 // Respons autentikasi dan API finansial privat tidak pernah disimpan di cache umum.
 
-const CACHE_NAME = 'pagifarm-shell-v2-20261217';
+const CACHE_NAME = 'pagifarm-shell-v2.0.1-20261217';
 const STATIC_ASSETS = [
   /* GENERATED_ASSETS */
   '/',

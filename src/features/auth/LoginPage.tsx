@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { useApp } from '@/app/providers/AppContext';
 import { Button, Card } from '@/components/ui';
+import { InstallAppButton } from '@/features/installation/InstallAppButton';
 
 export const LoginPage: React.FC = () => {
   const { login, dataMode } = useApp();
@@ -102,6 +103,8 @@ export const LoginPage: React.FC = () => {
             {submitting ? 'Memeriksa akun...' : 'Masuk ke PagiFarm OS'}
           </Button>
         </form>
+
+        <InstallAppButton />
 
         <div className="border-t border-line pt-4 text-center space-y-1">
           <p className="text-[11px] text-ink-muted">

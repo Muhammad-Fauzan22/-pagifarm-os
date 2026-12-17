@@ -56,6 +56,13 @@ describe('Route × Role Authorization Matrix', () => {
     expect(canVisit('MANAGER', '/pengguna')).toBe(false);
   });
 
+  it('allows installation for authenticated users without granting administrative settings', () => {
+    for (const role of ['OWNER', 'MANAGER', 'OPERATOR', 'FINANCE', 'MARKETING'] as const) {
+      expect(canVisit(role, '/pengaturan/instalasi')).toBe(true);
+    }
+    expect(canVisit('OPERATOR', '/pengaturan')).toBe(false);
+  });
+
   it('allows OWNER access to every registered route', () => {
     for (const path of Object.keys(ROUTE_PERMISSIONS)) {
       expect(canVisit('OWNER', path), `OWNER should access ${path}`).toBe(true);

@@ -37,6 +37,7 @@ import {
   Upload,
   KeyRound,
   LogOut,
+  Download,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -127,7 +128,8 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Data Kebun', to: '/area-tanam', icon: Grid, permission: 'map.view' },
       { label: 'Master Komoditas', to: '/komoditas', icon: BookOpen, permission: 'planting.view' },
       { label: 'Manajemen Pengguna', to: '/pengguna', icon: UserCog, permission: 'users.manage' },
-      { label: 'Pengaturan Sistem', to: '/pengaturan', icon: Settings },
+      { label: 'Pengaturan Sistem', to: '/pengaturan', icon: Settings, permission: 'settings.manage' },
+      { label: 'Instal Aplikasi', to: '/pengaturan/instalasi', icon: Download },
     ],
   },
 ];

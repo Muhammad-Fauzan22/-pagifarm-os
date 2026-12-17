@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppProvider } from '@/app/providers/AppContext';
 import { AppRouter } from '@/app/router/AppRouter';
 import '@/styles/index.css';
+import { initInstallPrompt } from '@/features/installation/install';
+
+initInstallPrompt();
 
 const queryClient = new QueryClient({
   defaultOptions: {

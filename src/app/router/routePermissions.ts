@@ -31,5 +31,6 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   '/riwayat-aktivitas': 'audit.view',
   '/pengguna': 'users.manage',
   '/pengaturan': 'settings.manage',
+  '/pengaturan/instalasi': null,
   '/notifikasi': null,
 };

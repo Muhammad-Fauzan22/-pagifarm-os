@@ -20,6 +20,8 @@ import {
 import type { StaffProfile, UserRole } from '@/types/entities';
 import { AccessDenied, Badge, Button, Card, Input, LoadingState, PageHeader, Select } from '@/components/ui';
 
+import { TemporaryPasswordField } from './TemporaryPasswordField';
+
 interface PermissionMatrixProps {
   selected: Permission[];
   onChange: (next: Permission[]) => void;
@@ -249,6 +251,11 @@ export const UsersPage: React.FC = () => {
         }
       />
 
+      <Card className="space-y-1">
+        <p className="text-sm font-semibold text-ink">Pengelolaan kata sandi</p>
+        <p className="text-xs text-ink-secondary">Kata sandi lama tidak dapat dilihat. Buat atau reset kata sandi sementara, salin sebelum menyimpan, dan nonaktifkan akun pegawai yang keluar. Jangan gunakan satu akun bersama.</p>
+      </Card>
+
       {showCreate && (
         <Card className="space-y-4">
           <h2 className="text-base font-semibold text-ink">Tambah Akun Staf Baru</h2>
@@ -295,15 +302,7 @@ export const UsersPage: React.FC = () => {
                   label: ROLE_LABELS[r],
                 }))}
               />
-              <Input
-                label="Kata sandi sementara (min. 8 karakter)"
-                type="password"
-                required
-                minLength={8}
-                value={initialPassword}
-                onChange={(e) => setInitialPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-              />
+              <TemporaryPasswordField label="Kata sandi sementara (min. 8 karakter)" value={initialPassword} onChange={setInitialPassword} />
             </div>
 
             <PermissionMatrix
@@ -365,15 +364,7 @@ export const UsersPage: React.FC = () => {
           </h2>
           <form onSubmit={handleResetPassword} className="flex flex-col sm:flex-row gap-2 sm:items-end">
             <div className="flex-1">
-              <Input
-                label="Kata sandi sementara baru (min. 8 karakter)"
-                type="password"
-                required
-                minLength={8}
-                value={tempPassword}
-                onChange={(e) => setTempPassword(e.target.value)}
-                placeholder="Pengguna wajib mengganti sandi saat login berikutnya"
-              />
+              <TemporaryPasswordField label="Kata sandi sementara baru (min. 8 karakter)" value={tempPassword} onChange={setTempPassword} />
             </div>
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={saving}>

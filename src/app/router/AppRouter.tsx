@@ -32,6 +32,7 @@ const ImportPage = lazy(() => import('@/features/import/ImportPage'));
 const AuditPage = lazy(() => import('@/features/audit/AuditPage'));
 const UsersPage = lazy(() => import('@/features/user-management/UsersPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const InstallationPage = lazy(() => import('@/features/installation/InstallationPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage'));
 
 const guard = (path: string, moduleName: string, element: React.ReactElement) => (
@@ -114,6 +115,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/riwayat-aktivitas" element={guard('/riwayat-aktivitas', 'Riwayat Aktivitas', <AuditPage />)} />
             <Route path="/pengguna" element={guard('/pengguna', 'Manajemen Pengguna', <UsersPage />)} />
             <Route path="/pengaturan" element={guard('/pengaturan', 'Pengaturan Sistem', <SettingsPage />)} />
+            <Route path="/pengaturan/instalasi" element={guard('/pengaturan/instalasi', 'Instalasi Aplikasi', <InstallationPage />)} />
             <Route path="/notifikasi" element={guard('/notifikasi', 'Notifikasi', <NotificationsPage />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
