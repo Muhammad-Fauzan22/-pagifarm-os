@@ -1,0 +1,90 @@
+@import '../design-system/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pf-ink);
+    background-color: var(--pf-canvas);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--pf-canvas);
+    color: var(--pf-ink);
+    transition:
+      background-color var(--pf-duration-base) var(--pf-ease-standard),
+      color var(--pf-duration-base) var(--pf-ease-standard);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pf-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Custom subtle scrollbars tuned via semantic tokens */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--pf-line-strong);
+  border-radius: var(--pf-radius-pill);
+  opacity: 0.45;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pf-ink-muted);
+}
+
+/* Mobile-first field operations. Allow horizontal scrolling only inside data
+   tables/maps. Keep action and form controls reachable above iOS safe areas. */
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; }
+.pf-auth { min-height:100svh; background: radial-gradient(ellipse at 15% 10%, var(--pf-brand-surface), transparent 62%), var(--pf-canvas); }
+.pf-auth-card { border-radius:24px; padding:28px; box-shadow:0 18px 55px #122e2420; }
+.pf-app main { min-width:0; }
+.pf-app header { padding-top: env(safe-area-inset-top, 0px); }
+.pf-app nav[aria-label="Navigasi bawah"] { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.pf-app nav[aria-label="Navigasi bawah"] a[aria-current="page"] { font-weight:700; background:var(--pf-brand-surface); border-radius:12px; }
+.pf-app .overflow-x-auto { max-width:100%; overscroll-behavior-x:contain; }
+button, a, input, select, textarea { touch-action: manipulation; }
+[data-theme="dark"] .text-status-danger, [data-theme="dark"] .text-status-warning { font-weight:600; }
+@media (max-width: 639px) {
+ .pf-app input:not([type=checkbox]):not([type=radio]), .pf-app select, .pf-app textarea,
+ .pf-auth input { font-size:16px!important; min-height:48px; }
+ .pf-app button[aria-label] { min-width:44px; min-height:44px; }
+ .pf-app main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+ .pf-app header [role="button"] { min-height:44px; }
+ [role="dialog"] { padding-bottom:env(safe-area-inset-bottom); }
+ .pf-auth-card { padding:22px; }
+}
