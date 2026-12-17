@@ -20,8 +20,11 @@ import { exportToExcel } from '@/services/reporting/exportExcel';
 import { exportToPdf } from '@/services/reporting/exportPdf';
 import { buildCsv, downloadBlob } from '@/utils/csv';
 import { formatCurrency, formatDateShort, formatKg, getJakartaToday } from '@/utils/format';
-import { calculateCashSummary, calculateOutstandingReceivable } from '@/domain/calculations';
+import { calculateOutstandingReceivable } from '@/domain/calculations';
 import { Button, Card, LoadingState, PageHeader, Badge } from '@/components/ui';
+import { DateRangeControls } from '@/components/ui/DateRangeControls';
+import { useReportDateRange } from '@/components/ui/useReportDateRange';
+import { cashSummaryForRange, inDateRange, jakartaDateOfTimestamp } from '@/domain/dateRange';
 
 type ProcessingMode = 'local' | 'backend_optional';
 
@@ -33,18 +36,24 @@ const RISK_COLORS: Record<string, string> = {
 
 export const ReportingPage: React.FC = () => {
   const { can, notify, dataMode } = useApp();
+  const [range, setRange] = useReportDateRange();
+  const rangeLabel = `${formatDateShort(range.start)} – ${formatDateShort(range.end)}`;
   const [busy, setBusy] = useState<string | null>(null);
   const [processingMode, setProcessingMode] = useState<ProcessingMode>('local');
 
-  const harvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
+  const allHarvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
-  const monitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
-  const incidents = useLiveQuery(() => db.incidents.toArray(), []);
+  const allMonitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
+  const allIncidents = useLiveQuery(() => db.incidents.toArray(), []);
   const inventory = useLiveQuery(() => db.inventoryItems.toArray(), []);
-  const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
+  const allTransactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const invoices = useLiveQuery(() => db.invoices.toArray(), []);
 
+  const harvests = useMemo(() => allHarvests?.filter(h => inDateRange(h.harvestDate, range)), [allHarvests, range]);
+  const monitoring = useMemo(() => allMonitoring?.filter(m => inDateRange(m.inspectionDate, range)), [allMonitoring, range]);
+  const incidents = useMemo(() => allIncidents?.filter(i => inDateRange(jakartaDateOfTimestamp(i.detectedAt), range)), [allIncidents, range]);
+  const transactions = useMemo(() => allTransactions?.filter(t => t.approvalStatus === 'DISETUJUI' && inDateRange(t.transactionDate, range)), [allTransactions, range]);
   const canFinance = can('reports.export_finance');
 
   const harvestChartData = useMemo(() => {
@@ -52,7 +61,6 @@ export const ReportingPage: React.FC = () => {
     return harvests
       .slice()
       .sort((a, b) => a.harvestDate.localeCompare(b.harvestDate))
-      .slice(-10)
       .map((h) => ({
         label: h.harvestCode,
         brutoKg: Number((h.grossWeightGrams / 1000).toFixed(1)),
@@ -67,7 +75,6 @@ export const ReportingPage: React.FC = () => {
       .filter((m) => m.ph !== null || m.ppm !== null)
       .slice()
       .sort((a, b) => a.inspectionDate.localeCompare(b.inspectionDate))
-      .slice(-12)
       .map((m) => ({
         label: `${formatDateShort(m.inspectionDate).slice(0, 6)} ${m.shift === 'PAGI' ? 'P' : 'S'}`,
         ph: m.ph ?? undefined,
@@ -99,14 +106,16 @@ export const ReportingPage: React.FC = () => {
         if (t.type === 'PENGELUARAN') entry.pengeluaran += t.amountIdr;
         map.set(t.category, entry);
       });
-    return Array.from(map.values()).slice(0, 8);
+    return Array.from(map.values());
   }, [transactions, canFinance]);
 
-  if (!harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !accounts || !invoices) {
+  if (!harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !allTransactions || !accounts || !invoices) {
     return <LoadingState />;
   }
 
   const today = getJakartaToday();
+  const scopedCash = cashSummaryForRange(accounts, allTransactions, range);
+  const filenameRange = `${range.start}_${range.end}`;
   const totalSaleableKg = harvests.reduce((s, h) => s + h.saleableWeightGrams, 0) / 1000;
   const openIncidentsCount = incidents.filter((i) => i.status !== 'SELESAI').length;
   const lowStockCount = inventory.filter((i) => i.currentStock <= i.minStock).length;
@@ -123,7 +132,47 @@ export const ReportingPage: React.FC = () => {
     }
   };
 
+  const forecast = cycles.filter(c => !c.isArchived && c.status !== 'GAGAL' && inDateRange(c.originalEstimatedHarvestDate, range));
+  const forecastKg = forecast.reduce((sum, c) => sum + (c.originalEstimatedNetGrams ?? 0), 0) / 1000;
   const reports = [
+    {
+      id: 'forecast',
+      title: 'Laporan Estimasi Panen',
+      desc: `${forecast.length} siklus pada periode; target neto ${formatKg(forecastKg)}. Parameter belum lengkap tidak dihitung sebagai hasil panen.`,
+      finance: false,
+      onExcel: () => exportToExcel({
+        filename: `pagifarm-estimasi-panen-${filenameRange}.xlsx`,
+        title: 'Laporan Estimasi Panen',
+        subtitle: rangeLabel,
+        sheetName: 'Estimasi Panen',
+        columns: [
+          { header: 'Kode Siklus', key: 'code', width: 18 },
+          { header: 'Varietas', key: 'variety', width: 24 },
+          { header: 'Tanggal Estimasi', key: 'date', width: 18 },
+          { header: 'Bruto (kg)', key: 'gross', width: 16, numFmt: '0.000' },
+          { header: 'Neto (kg)', key: 'net', width: 16, numFmt: '0.000' },
+          { header: 'Status', key: 'status', width: 20 },
+        ],
+        rows: forecast.map(c => ({
+          code: c.batchCode, variety: c.varietyNameSnapshot, date: c.originalEstimatedHarvestDate ?? '',
+          gross: c.originalEstimatedGrossGrams == null ? '' : c.originalEstimatedGrossGrams / 1000,
+          net: c.originalEstimatedNetGrams == null ? '' : c.originalEstimatedNetGrams / 1000,
+          status: c.status,
+        })),
+      }),
+      onPdf: () => exportToPdf({
+        filename: `pagifarm-estimasi-panen-${filenameRange}.pdf`,
+        title: 'Laporan Estimasi Panen',
+        periodLabel: rangeLabel,
+        headers: ['Kode Siklus', 'Varietas', 'Tanggal', 'Bruto (kg)', 'Neto (kg)', 'Status'],
+        rows: forecast.map(c => [
+          c.batchCode, c.varietyNameSnapshot, c.originalEstimatedHarvestDate ?? '—',
+          c.originalEstimatedGrossGrams == null ? '—' : c.originalEstimatedGrossGrams / 1000,
+          c.originalEstimatedNetGrams == null ? '—' : c.originalEstimatedNetGrams / 1000, c.status,
+        ]),
+        summaryItems: [{ label: 'Target Neto', value: formatKg(forecastKg) }],
+      }),
+    },
     {
       id: 'harvest',
       title: 'Laporan Realisasi Panen',
@@ -131,9 +180,9 @@ export const ReportingPage: React.FC = () => {
       finance: false,
       onExcel: () =>
         exportToExcel({
-          filename: `pagifarm-realisasi-panen-${today}.xlsx`,
+          filename: `pagifarm-realisasi-panen-${filenameRange}.xlsx`,
           title: 'Laporan Realisasi Panen',
-          subtitle: `Per tanggal ${formatDateShort(today)}`,
+          subtitle: rangeLabel,
           sheetName: 'Realisasi Panen',
           columns: [
             { header: 'Kode', key: 'code', width: 14 },
@@ -158,11 +207,11 @@ export const ReportingPage: React.FC = () => {
         }),
       onPdf: () =>
         exportToPdf({
-          filename: `pagifarm-realisasi-panen-${today}.pdf`,
+          filename: `pagifarm-realisasi-panen-${filenameRange}.pdf`,
           title: 'Laporan Realisasi Panen',
-          periodLabel: `Seluruh data s.d. ${formatDateShort(today)}`,
+          periodLabel: rangeLabel,
           headers: ['Kode', 'Tanggal', 'Tanaman', 'Bruto', 'Layak Jual', 'Reject', 'Grade'],
-          rows: harvests.slice(0, 40).map((h) => [
+          rows: harvests.map((h) => [
             h.harvestCode,
             formatDateShort(h.harvestDate),
             h.harvestedPlants,
@@ -194,19 +243,19 @@ export const ReportingPage: React.FC = () => {
             h.qualityGrade,
           ])
         );
-        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `pagifarm-panen-${today}.csv`);
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `pagifarm-panen-${filenameRange}.csv`);
       },
     },
     {
       id: 'monitoring',
       title: 'Laporan Monitoring Kebun',
-      desc: `${monitoring.length} catatan inspeksi pH, PPM, EC, suhu air, dan kondisi pompa.`,
+      desc: `${monitoring.length} catatan inspeksi pH, PPM, dan kondisi pompa. Kolom EC/suhu dipertahankan hanya pada ekspor historis.`,
       finance: false,
       onExcel: () =>
         exportToExcel({
-          filename: `pagifarm-monitoring-${today}.xlsx`,
+          filename: `pagifarm-monitoring-${filenameRange}.xlsx`,
           title: 'Laporan Monitoring Kebun',
-          subtitle: `Per tanggal ${formatDateShort(today)}`,
+          subtitle: rangeLabel,
           sheetName: 'Monitoring',
           columns: [
             { header: 'Tanggal', key: 'date', width: 14 },
@@ -229,14 +278,13 @@ export const ReportingPage: React.FC = () => {
         }),
       onPdf: () =>
         exportToPdf({
-          filename: `pagifarm-monitoring-${today}.pdf`,
+          filename: `pagifarm-monitoring-${filenameRange}.pdf`,
           title: 'Laporan Monitoring Kebun',
-          periodLabel: `30 inspeksi terbaru s.d. ${formatDateShort(today)}`,
+          periodLabel: rangeLabel,
           headers: ['Tanggal', 'Shift', 'pH', 'PPM', 'Suhu', 'Pompa', 'Tanaman'],
           rows: monitoring
             .slice()
             .sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate))
-            .slice(0, 30)
             .map((m) => [
               formatDateShort(m.inspectionDate),
               m.shift,
@@ -251,7 +299,7 @@ export const ReportingPage: React.FC = () => {
     {
       id: 'inventory',
       title: 'Laporan Persediaan Gudang',
-      desc: `${inventory.length} SKU dengan saldo terkini dan status stok minimum.`,
+      desc: `${inventory.length} SKU dengan saldo terkini dan status stok minimum (tidak difilter tanggal).`,
       finance: false,
       onExcel: () =>
         exportToExcel({
@@ -300,18 +348,18 @@ export const ReportingPage: React.FC = () => {
             desc: `${transactions.length} transaksi buku kas dengan pemisahan modal & transfer internal.`,
             finance: true,
             onExcel: () => {
-              const s = calculateCashSummary(accounts, transactions);
+              const s = scopedCash;
               return exportToExcel({
-                filename: `pagifarm-arus-kas-${today}.xlsx`,
+                filename: `pagifarm-arus-kas-${filenameRange}.xlsx`,
                 title: 'Laporan Arus Kas',
-                subtitle: `Per tanggal ${formatDateShort(today)}`,
+                subtitle: rangeLabel,
                 sheetName: 'Arus Kas',
                 summaryPairs: [
                   ['Saldo Awal', s.openingBalanceIdr],
                   ['Kas Masuk', s.cashInflowIdr],
                   ['Kas Keluar', s.cashOutflowIdr],
                   ['Saldo Akhir', s.closingBalanceIdr],
-                  ['Total Piutang Aktif', invoices.reduce((acc, inv) => acc + calculateOutstandingReceivable(inv), 0)],
+                  ['Piutang Aktif Saat Ini', invoices.reduce((acc, inv) => acc + calculateOutstandingReceivable(inv), 0)],
                 ],
                 columns: [
                   { header: 'Kode', key: 'code', width: 14 },
@@ -332,13 +380,13 @@ export const ReportingPage: React.FC = () => {
               });
             },
             onPdf: () => {
-              const s = calculateCashSummary(accounts, transactions);
+              const s = scopedCash;
               return exportToPdf({
-                filename: `pagifarm-arus-kas-${today}.pdf`,
+                filename: `pagifarm-arus-kas-${filenameRange}.pdf`,
                 title: 'Laporan Arus Kas',
-                periodLabel: `Per tanggal ${formatDateShort(today)}`,
+                periodLabel: rangeLabel,
                 headers: ['Kode', 'Tanggal', 'Jenis', 'Kategori', 'Nominal'],
-                rows: transactions.slice(0, 40).map((t) => [
+                rows: transactions.map((t) => [
                   t.transactionCode,
                   formatDateShort(t.transactionDate),
                   t.type,
@@ -383,6 +431,11 @@ export const ReportingPage: React.FC = () => {
         }
       />
 
+      <Card className="space-y-2">
+        <DateRangeControls value={range} onChange={setRange} />
+        <p className="text-xs text-ink-muted">Periode aktif: {rangeLabel}. Ekspor dan grafik mengikuti periode; persediaan dan piutang aktif adalah posisi saat ini.</p>
+      </Card>
+
       {processingMode === 'backend_optional' && (
         <Card className="border-sky-300/60 bg-sky-50/40 dark:bg-sky-950/20 space-y-2 text-xs text-ink-secondary">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -420,13 +473,13 @@ export const ReportingPage: React.FC = () => {
           </div>
         </Card>
         <Card padding="sm">
-          <div className="text-xs text-ink-muted">Temuan Belum Selesai</div>
+          <div className="text-xs text-ink-muted">Temuan Periode Belum Selesai</div>
           <div className="text-xl font-bold text-amber-600 tabular-nums mt-0.5">
             {openIncidentsCount}
           </div>
         </Card>
         <Card padding="sm">
-          <div className="text-xs text-ink-muted">SKU Stok Minimum</div>
+          <div className="text-xs text-ink-muted">SKU Stok Minimum Terkini</div>
           <div className="text-xl font-bold text-status-danger tabular-nums mt-0.5">
             {lowStockCount}
           </div>
@@ -438,7 +491,7 @@ export const ReportingPage: React.FC = () => {
         <Card className="space-y-3">
           <div>
             <h2 className="text-sm font-semibold text-ink">Grafik Realisasi Panen (kg)</h2>
-            <p className="text-xs text-ink-muted">Perbandingan berat bruto, layak jual, dan reject (10 panen terbaru).</p>
+            <p className="text-xs text-ink-muted">Perbandingan berat bruto, layak jual, dan reject pada periode terpilih.</p>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -459,7 +512,7 @@ export const ReportingPage: React.FC = () => {
         <Card className="space-y-3">
           <div>
             <h2 className="text-sm font-semibold text-ink">Tren Kualitas Air (pH &amp; PPM)</h2>
-            <p className="text-xs text-ink-muted">12 catatan inspeksi terbaru dengan dual sumbu skala.</p>
+            <p className="text-xs text-ink-muted">Catatan inspeksi pada periode terpilih dengan dua skala.</p>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
