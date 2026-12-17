@@ -124,7 +124,7 @@ export const Input = React.forwardRef<
 >(({ label, error, className, id, ...props }, ref) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0">
       {label && (
         <label htmlFor={inputId} className="block text-[13px] font-medium text-ink mb-1">
           {label}
@@ -134,7 +134,7 @@ export const Input = React.forwardRef<
         ref={ref}
         id={inputId}
         className={clsx(
-          'w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
+          'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
           error ? 'border-status-danger' : 'border-line',
           className
         )}
@@ -156,7 +156,7 @@ export const Select = React.forwardRef<
 >(({ label, error, options, children, className, id, ...props }, ref) => {
   const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0">
       {label && (
         <label htmlFor={selectId} className="block text-[13px] font-medium text-ink mb-1">
           {label}
@@ -166,7 +166,7 @@ export const Select = React.forwardRef<
         ref={ref}
         id={selectId}
         className={clsx(
-          'w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
+          'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
           error ? 'border-status-danger' : 'border-line',
           className
         )}
@@ -192,7 +192,7 @@ export const Textarea = React.forwardRef<
 >(({ label, error, className, id, ...props }, ref) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0">
       {label && (
         <label htmlFor={inputId} className="block text-[13px] font-medium text-ink mb-1">
           {label}
@@ -203,7 +203,7 @@ export const Textarea = React.forwardRef<
         id={inputId}
         rows={3}
         className={clsx(
-          'w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
+          'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
           error ? 'border-status-danger' : 'border-line',
           className
         )}
@@ -241,7 +241,7 @@ export const Modal: React.FC<{
     >
       <div
         className={clsx(
-          'w-full bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col',
+          'w-full min-w-0 max-w-full bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col overflow-hidden',
           widths[maxWidth]
         )}
       >
@@ -256,7 +256,7 @@ export const Modal: React.FC<{
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-4 sm:p-5 overflow-y-auto pb-safe">{children}</div>
+        <div className="pf-modal-body min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden pb-safe">{children}</div>
       </div>
     </div>
   );
