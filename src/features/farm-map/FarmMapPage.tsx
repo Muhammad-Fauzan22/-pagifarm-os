@@ -160,7 +160,7 @@ export const FarmMapPage: React.FC = () => {
     ? monitoring
         .filter((m) => m.areaId === selectedArea.id)
         .sort((a, b) =>
-          `${b.inspectionDate}-${b.shift}`.localeCompare(`${a.inspectionDate}-${a.shift}`)
+          `${b.inspectionDate}-${b.inspectionTime}`.localeCompare(`${a.inspectionDate}-${a.inspectionTime}`)
         )[0]
     : undefined;
 
@@ -1252,7 +1252,8 @@ export const FarmMapPage: React.FC = () => {
                   <div className="border-t border-line pt-3 space-y-1.5">
                     <div className="font-semibold text-sm text-ink">Monitoring Terakhir</div>
                     {latestMon ? (
-                      <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="grid grid-cols-2 gap-2 text-center">
+                        <p className="col-span-2 text-xs text-ink-muted">{latestMon.inspectionDate}{latestMon.historicalSource ? " · Riwayat Excel" : ""}</p>
                         <div className="p-2 rounded-input bg-canvas border border-line">
                           <div className="text-[10px] text-ink-muted">pH</div>
                           <div className="text-sm font-semibold tabular-nums">

@@ -24,6 +24,7 @@ import { calculateOutstandingReceivable } from '@/domain/calculations';
 import { Button, Card, LoadingState, PageHeader, Badge } from '@/components/ui';
 import { DateRangeControls } from '@/components/ui/DateRangeControls';
 import { useReportDateRange } from '@/components/ui/useReportDateRange';
+import { monitoringDailyTrend, monitoringStatusLabel } from '@/domain/monitoringHistory';
 import { cashSummaryForRange, inDateRange, jakartaDateOfTimestamp } from '@/domain/dateRange';
 
 type ProcessingMode = 'local' | 'backend_optional';
@@ -43,6 +44,7 @@ export const ReportingPage: React.FC = () => {
 
   const allHarvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
+  const allAreas = useLiveQuery(() => db.areas.toArray(), []);
   const allMonitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const allIncidents = useLiveQuery(() => db.incidents.toArray(), []);
   const inventory = useLiveQuery(() => db.inventoryItems.toArray(), []);
@@ -69,18 +71,7 @@ export const ReportingPage: React.FC = () => {
       }));
   }, [harvests]);
 
-  const waterChartData = useMemo(() => {
-    if (!monitoring) return [];
-    return monitoring
-      .filter((m) => m.ph !== null || m.ppm !== null)
-      .slice()
-      .sort((a, b) => a.inspectionDate.localeCompare(b.inspectionDate))
-      .map((m) => ({
-        label: `${formatDateShort(m.inspectionDate).slice(0, 6)} ${m.shift === 'PAGI' ? 'P' : 'S'}`,
-        ph: m.ph ?? undefined,
-        ppm: m.ppm ?? undefined,
-      }));
-  }, [monitoring]);
+  const waterChartData = useMemo(() => monitoringDailyTrend(monitoring ?? []).map(d => ({ label: d.date, ph: d.pH, ppm: d.ppm })), [monitoring]);
 
   const incidentChartData = useMemo(() => {
     if (!incidents) return [];
@@ -109,10 +100,11 @@ export const ReportingPage: React.FC = () => {
     return Array.from(map.values());
   }, [transactions, canFinance]);
 
-  if (!harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !allTransactions || !accounts || !invoices) {
+  if (!allAreas || !harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !allTransactions || !accounts || !invoices) {
     return <LoadingState />;
   }
 
+  const areaById = new Map(allAreas.map(a => [a.id, a.code]));
   const today = getJakartaToday();
   const scopedCash = cashSummaryForRange(accounts, allTransactions, range);
   const filenameRange = `${range.start}_${range.end}`;
@@ -249,7 +241,7 @@ export const ReportingPage: React.FC = () => {
     {
       id: 'monitoring',
       title: 'Laporan Monitoring Kebun',
-      desc: `${monitoring.length} catatan inspeksi pH, PPM, dan kondisi pompa. Kolom EC/suhu dipertahankan hanya pada ekspor historis.`,
+      desc: `${monitoring.length} catatan inspeksi pH, PPM, dan kondisi pompa. Data historis tanpa shift diberi penanda.`,
       finance: false,
       onExcel: () =>
         exportToExcel({
@@ -259,21 +251,29 @@ export const ReportingPage: React.FC = () => {
           sheetName: 'Monitoring',
           columns: [
             { header: 'Tanggal', key: 'date', width: 14 },
-            { header: 'Shift', key: 'shift', width: 10 },
+            { header: 'Meja', key: 'area', width: 12 },
+            { header: 'Shift', key: 'shift', width: 18 },
             { header: 'pH', key: 'ph', width: 10 },
             { header: 'PPM', key: 'ppm', width: 10 },
-            { header: 'EC', key: 'ec', width: 10 },
-            { header: 'Suhu Air (C)', key: 'temp', width: 14 },
+            { header: 'AB Mix (ml)', key: 'abMix', width: 15 },
+            { header: 'pH setelah', key: 'phAfter', width: 14 },
+            { header: 'PPM setelah', key: 'ppmAfter', width: 14 },
+            { header: 'Tanaman', key: 'plant', width: 22 },
+            { header: 'Sumber', key: 'source', width: 24 },
             { header: 'Pompa', key: 'pump', width: 14 },
           ],
           rows: monitoring.map((m) => ({
             date: m.inspectionDate,
-            shift: m.shift,
+            area: areaById.get(m.areaId) ?? m.areaId,
+            shift: monitoringStatusLabel(m.shift),
             ph: m.ph ?? '',
             ppm: m.ppm ?? '',
-            ec: m.ec ?? '',
-            temp: m.waterTempC ?? '',
-            pump: m.pumpCondition,
+            abMix: m.historicalSource?.abMixMl ?? '',
+            phAfter: m.historicalSource?.phAfter ?? '',
+            ppmAfter: m.historicalSource?.ppmAfter ?? '',
+            plant: m.historicalSource?.plantConditionRaw || monitoringStatusLabel(m.plantCondition),
+            source: m.historicalSource ? `${m.historicalSource.sheet.trim()} #${m.historicalSource.row}` : 'Aplikasi',
+            pump: monitoringStatusLabel(m.pumpCondition),
           })),
         }),
       onPdf: () =>
@@ -281,18 +281,18 @@ export const ReportingPage: React.FC = () => {
           filename: `pagifarm-monitoring-${filenameRange}.pdf`,
           title: 'Laporan Monitoring Kebun',
           periodLabel: rangeLabel,
-          headers: ['Tanggal', 'Shift', 'pH', 'PPM', 'Suhu', 'Pompa', 'Tanaman'],
+          headers: ['Tanggal', 'Meja', 'Shift', 'pH', 'PPM', 'Pompa', 'Tanaman'],
           rows: monitoring
             .slice()
             .sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate))
             .map((m) => [
               formatDateShort(m.inspectionDate),
-              m.shift,
+              areaById.get(m.areaId) ?? m.areaId,
+              monitoringStatusLabel(m.shift),
               m.ph ?? '—',
               m.ppm ?? '—',
-              m.waterTempC !== null ? `${m.waterTempC}°C` : '—',
-              m.pumpCondition,
-              m.plantCondition,
+              monitoringStatusLabel(m.pumpCondition),
+              m.historicalSource?.plantConditionRaw || monitoringStatusLabel(m.plantCondition),
             ]),
         }),
     },
@@ -519,7 +519,7 @@ export const ReportingPage: React.FC = () => {
               <LineChart data={waterChartData}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-                <YAxis yAxisId="left" domain={[4, 9]} tick={{ fontSize: 10 }} />
+                <YAxis yAxisId="left" domain={[0, 14]} tick={{ fontSize: 10 }} />
                 <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
