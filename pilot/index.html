@@ -1,0 +1,52 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Panen • Kebun Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f4;color:#183b30;font:15px/1.5 system-ui}main,header div{max-width:1140px;margin:auto;padding:0 24px}header{background:#143f30;color:white}header div,.row,button{display:flex;justify-content:space-between;align-items:center;gap:10px}header div{height:68px}header b{font-size:21px;letter-spacing:-.6px}header span{color:#d6ecbb;font-size:12px;letter-spacing:1px}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}small,label{color:#536e64;font-size:13px}.top{margin:30px 0 20px}select,button,article,section,dialog{background:white;border:1px solid #dce6de;border-radius:15px;color:inherit;padding:20px}select,button{font:inherit;cursor:pointer;padding:10px 14px;border-radius:10px}button:hover{background:#eff7ee}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}article{padding:16px}strong{display:block;font-size:25px;letter-spacing:-.6px;margin-top:6px}article:nth-child(5){background:#164b35;color:white}article:nth-child(5) small{color:#d9efdc}.panels{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin:16px 0}section{min-width:0;padding:23px}.chart{display:flex;height:214px;gap:8px;background:repeating-linear-gradient(to top,#e6ede7 0 1px,transparent 1px 25%);margin:28px 0 40px}.group{flex:1;position:relative;display:flex;align-items:end;gap:4px;justify-content:center}.group i{width:29%;position:relative;border-radius:4px 4px 0 0}.group span{position:absolute;bottom:100%;font:12px system-ui;left:50%;transform:translateX(-50%)}.group small{position:absolute;top:103%;white-space:nowrap}.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.a{background:#a8d5b5}.b{background:#19714b}#queue button{width:100%;text-align:left;border:0;border-top:1px solid #e3ebe3;border-radius:0;padding:12px 0}button small{display:block}em{font:12px system-ui;border-radius:8px;padding:5px 8px;color:#185a41;background:#e2f4e7}.late{color:#9e392b;background:#fce8df}.near{color:#805600;background:#fff2ca}.grow{color:#305682;background:#eaf2fc}p{margin:8px 0}dialog{width:min(390px,92vw)}dialog::backdrop{background:#102d2266}footer{margin:18px 0 40px}details{padding:12px 0}summary{cursor:pointer}
+@media(max-width:940px){.grid{grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1fr}}
+@media(max-width:580px){main,header div{padding:0 14px}.grid{grid-template-columns:repeat(2,1fr);gap:8px}section{padding:16px}article{padding:12px}.top{align-items:start;flex-direction:column}select{padding:8px}.group span{font-size:10px}.chart{gap:1px;height:154px}.group small{font-size:11px}.group i{width:36%}header span{font-size:10px}header b{font-size:17px}}
+</style>
+<header><div><b>◒ &nbsp;Kebun Demo</b><span>DATA SIMULASI</span></div></header>
+<main><div class="row top"><div><h1>Ringkasan panen</h1><small>Kamis, 17 Desember 2026 · Bogor, WIB</small></div>
+<label>Area &nbsp;<select id="zone"><option value="*">Semua zona</option></select></label></div>
+<div id="metrics" class="grid" aria-live="polite"></div>
+<div class="panels"><section><h2>Target dan hasil panen</h2><small><i class="key a"></i>Estimasi (kg)　<i class="key b"></i>Layak jual (kg)</small><div class="chart" id="chart"></div><small>Rentang tanggal pada Desember · Realisasi sampai 17 Desember. Tanda – berarti periode mendatang.</small></section>
+<section><h2>Agenda panen</h2><div id="queue"></div><small id="pending"></small></section></div>
+<section><h2>Temuan terbuka</h2><div id="issues"></div></section>
+<footer><small>Proyeksi satu siklus tetap utuh meski sudah dipanen sebagian. Pilih baris agenda untuk melihat rinciannya.</small></footer></main>
+<dialog id="detail"><h2></h2><p></p><form method="dialog"><button>Tutup</button></form></dialog>
+<script src="demo.js"></script><script src="model.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+const kg=g=>(g/1000).toLocaleString('id-ID',{maximumFractionDigits:3})
+const filter=el('zone')
+for(const z of new Set(data.areas.map(a=>a.zone))) filter.add(new Option('Zona '+z,z))
+function render(){
+ const z=filter.value, s=summarize(data,z,today)
+ el('metrics').innerHTML=[['Area tanam',s.areas],['Tanaman aktif',s.plants],['Siklus aktif',s.active],['Estimasi bulan ini',kg(s.planned)+' kg'],['Layak jual',kg(s.actual)+' kg'],['Temuan terbuka',s.open]].map(([label,value])=>'<article><small>'+label+'</small><strong>'+value+'</strong></article>').join('')
+ const max=Math.max(1,...s.weeks.flat())
+ el('chart').innerHTML=s.weeks.map((pair,i)=>'<div class="group">'+pair.map((g,j)=>'<i class="'+(j?'b':'a')+'" style="height:'+g/max*88+'%"><span>'+(j&&i>2?'–':kg(g))+'</span></i>').join('')+'<small>'+['1–7','8–14','15–21','22–28','29–31'][i]+'</small></div>').join('')
+ el('queue').replaceChildren()
+ for(const id of s.queue){
+  const c=data.cycles.find(x=>x.id===id), d=(Date.parse(c.date)-Date.parse(today))/86400000
+  const [status,css]=d<0?['Terlambat','late']:d===0?['Siap panen','']:d<=3?['Mendekati','near']:['Tumbuh','grow']
+  const b=document.createElement('button')
+  b.innerHTML='<div><b></b><small></small></div><em></em>'
+  b.querySelector('b').textContent=c.crop+' · '+c.area
+  b.querySelector('small').textContent=c.date.slice(-2)+' Des · '+kg(c.grams)+' kg'
+  b.lastChild.className=css;b.lastChild.textContent=status
+  b.onclick=()=>{
+    const dialog=el('detail')
+    dialog.querySelector('h2').textContent=id+' · '+c.crop+' · '+c.area
+    dialog.querySelector('p').textContent='Target '+kg(c.grams)+' kg pada '+c.date.slice(-2)+' Desember. Sudah layak jual '+kg(c.harvests.reduce((n,h)=>n+h.grams,0))+' kg. Tersisa '+c.remaining+' tanaman.'
+    dialog.showModal()
+  }
+  el('queue').append(b)
+ }
+ if(!s.queue.length) el('queue').textContent='Belum ada jadwal.'
+ el('pending').textContent=s.incomplete?s.incomplete+' siklus belum memiliki estimasi lengkap.':''
+ el('issues').textContent=data.issues.filter(i=>!i.closed&&(z==='*'||data.areas.some(a=>a.code===i.area&&a.zone===z))).map(i=>i.area+' · '+i.title).join('   /   ')||'Tidak ada temuan terbuka.'
+}
+filter.onchange=render
+render()
+</script></html>

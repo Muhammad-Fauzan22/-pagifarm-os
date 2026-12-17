@@ -1,0 +1,2 @@
+# PagiFarm OS
+Baca docs/Blueprint.md dan pilot/TUGAS.md. Pisahkan simulasi dari produksi. Gunakan branch tugas dan perubahan terbatas, tanpa data personal, spreadsheet asli, .env atau rahasia. Jangan mengirim repository internal ke agen eksternal. Untuk pilot cukup satu model.js dengan kontrak tetap. Semua teks tampilan berbahasa Indonesia. Uji node --test pilot/test.cjs dan python pilot/check.py (Playwright dengan Chromium). Tinjau diff, verifikasi akses sesuai peran sebelum rilis. Jangan deploy saat eksperimen.
