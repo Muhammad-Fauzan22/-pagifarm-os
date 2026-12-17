@@ -88,3 +88,17 @@ button, a, input, select, textarea { touch-action: manipulation; }
  [role="dialog"] { padding-bottom:env(safe-area-inset-bottom); }
  .pf-auth-card { padding:22px; }
 }
+
+/* Forms stack rather than clipping on narrow phones. Native date inputs
+   must be able to shrink below their intrinsic Safari width. */
+.pf-modal-body input, .pf-modal-body select, .pf-modal-body textarea {
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.pf-modal-body { overscroll-behavior: contain; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (max-width: 639px) {
+  .pf-modal-body form .grid { grid-template-columns: minmax(0, 1fr); }
+  .pf-modal-body form .grid > * { min-width: 0; grid-column: auto; }
+  .pf-modal-body form > .flex.justify-end { flex-wrap: wrap; }
+  .pf-modal-body form > .flex.justify-end > button { flex: 1 1 130px; }
+  .pf-modal-body input[type="date"], .pf-modal-body input[type="time"] { appearance: none; -webkit-appearance: none; }
+}
