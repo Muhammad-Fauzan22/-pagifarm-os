@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -36,7 +36,6 @@ import {
 } from '@/domain/calculations';
 import { buildOperationalAlerts } from '@/domain/intelligence';
 import {
-  addCalendarDays,
   formatCurrency,
   formatDateShort,
   formatKg,
@@ -44,25 +43,19 @@ import {
   formatPercent,
   getJakartaToday,
 } from '@/utils/format';
-import { Badge, Card, KpiCard, LoadingState, PageHeader, Select } from '@/components/ui';
+import { Badge, Card, KpiCard, LoadingState, PageHeader } from '@/components/ui';
 
-type PeriodKey = 'today' | '7d' | 'week' | 'month' | 'last_month' | '30d';
-
-const PERIOD_LABELS: Record<PeriodKey, string> = {
-  today: 'Hari Ini',
-  '7d': '7 Hari Terakhir',
-  week: 'Minggu Ini',
-  month: 'Bulan Ini',
-  last_month: 'Bulan Lalu',
-  '30d': '30 Hari Terakhir',
-};
+import { DateRangeControls } from '@/components/ui/DateRangeControls';
+import { useReportDateRange } from '@/components/ui/useReportDateRange';
+import { inDateRange } from '@/domain/dateRange';
 
 const CHART_COLORS = ['#164B35', '#3D9B65', '#68B48A', '#B7791F', '#2865AC', '#C43D3D'];
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { can } = useApp();
-  const [period, setPeriod] = useState<PeriodKey>('month');
+  const [periodRange, setPeriodRange] = useReportDateRange();
+  const periodLabel = `${formatDateShort(periodRange.start)} – ${formatDateShort(periodRange.end)}`;
   const today = getJakartaToday();
 
   const areas = useLiveQuery(() => db.areas.toArray(), []);
@@ -78,30 +71,6 @@ export const DashboardPage: React.FC = () => {
   const staff = useLiveQuery(() => db.staff.toArray(), []);
   const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(8).toArray(), []);
 
-  const periodRange = useMemo(() => {
-    const yearMonth = today.slice(0, 7);
-    if (period === 'today') return { start: today, end: today };
-    if (period === '7d') return { start: addCalendarDays(today, -6), end: today };
-    if (period === '30d') return { start: addCalendarDays(today, -29), end: today };
-    if (period === 'week') {
-      const dt = new Date(`${today}T00:00:00Z`);
-      const day = (dt.getUTCDay() + 6) % 7;
-      return { start: addCalendarDays(today, -day), end: today };
-    }
-    if (period === 'last_month') {
-      const [y, m] = yearMonth.split('-').map(Number);
-      const prevYear = m === 1 ? y - 1 : y;
-      const prevMonth = m === 1 ? 12 : m - 1;
-      const lastDay = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
-      const mm = String(prevMonth).padStart(2, '0');
-      return {
-        start: `${prevYear}-${mm}-01`,
-        end: `${prevYear}-${mm}-${String(lastDay).padStart(2, '0')}`,
-      };
-    }
-    return { start: `${yearMonth}-01`, end: today };
-  }, [period, today]);
-
   if (!areas || !cycles || !harvests || !monitoring || !incidents || !tasks || !inventory || !invoices || !accounts || !transactions || !staff) {
     return <LoadingState label="Menghitung ringkasan dashboard..." />;
   }
@@ -116,21 +85,20 @@ export const DashboardPage: React.FC = () => {
   );
   const openIncidents = incidents.filter((i) => i.status !== 'SELESAI');
 
-  const monthPrefix = today.slice(0, 7);
   const estHarvestMonthKg =
     cycles
       .filter(
         (c) =>
           !c.isArchived &&
           c.status !== 'GAGAL' &&
-          c.originalEstimatedHarvestDate?.startsWith(monthPrefix) &&
+          inDateRange(c.originalEstimatedHarvestDate, periodRange) &&
           c.originalEstimatedNetGrams !== null
       )
       .reduce((s, c) => s + (c.originalEstimatedNetGrams ?? 0), 0) / 1000;
 
   const actualHarvestMonthKg =
     harvests
-      .filter((h) => h.harvestDate.startsWith(monthPrefix))
+      .filter((h) => inDateRange(h.harvestDate, periodRange))
       .reduce((s, h) => s + h.saleableWeightGrams, 0) / 1000;
 
   const periodHarvests = harvests.filter(
@@ -143,14 +111,14 @@ export const DashboardPage: React.FC = () => {
   // Chart 1: Estimate vs Actual by crop
   const cropMap = new Map<string, { name: string; estimasiKg: number; realisasiKg: number }>();
   cycles
-    .filter((c) => c.status !== 'GAGAL')
+    .filter((c) => !c.isArchived && c.status !== 'GAGAL' && inDateRange(c.originalEstimatedHarvestDate, periodRange))
     .forEach((c) => {
       const key = c.varietyNameSnapshot;
       const cur = cropMap.get(key) ?? { name: key, estimasiKg: 0, realisasiKg: 0 };
       cur.estimasiKg += (c.originalEstimatedNetGrams ?? 0) / 1000;
       cropMap.set(key, cur);
     });
-  harvests.forEach((h) => {
+  periodHarvests.forEach((h) => {
     const cycle = cycles.find((c) => c.id === h.plantingCycleId);
     const key = cycle?.varietyNameSnapshot ?? 'Lainnya';
     const cur = cropMap.get(key) ?? { name: key, estimasiKg: 0, realisasiKg: 0 };
@@ -171,23 +139,21 @@ export const DashboardPage: React.FC = () => {
   });
   const zoneData = Array.from(zoneMap.entries()).map(([name, value]) => ({ name, value }));
 
-  // Chart 3: Harvest trend by month (last 6 months)
-  const monthlyMap = new Map<string, { month: string; layakKg: number; rejectKg: number }>();
-  for (let m = 5; m >= 0; m--) {
-    const d = new Date(`${today}T00:00:00Z`);
-    d.setUTCMonth(d.getUTCMonth() - m);
-    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-    monthlyMap.set(key, { month: label, layakKg: 0, rejectKg: 0 });
+  // Kelompokkan seluruh catatan pada periode (harian untuk 1 bulan, bulanan untuk lebih).
+  const daily = periodRange.start.slice(0, 7) === periodRange.end.slice(0, 7);
+  const trendMap = new Map<string, { saleable: number; reject: number }>();
+  for (const h of periodHarvests) {
+    const key = daily ? h.harvestDate : h.harvestDate.slice(0, 7);
+    const row = trendMap.get(key) ?? { saleable: 0, reject: 0 };
+    row.saleable += h.saleableWeightGrams;
+    row.reject += h.rejectedWeightGrams + h.lossWeightGrams;
+    trendMap.set(key, row);
   }
-  harvests.forEach((h) => {
-    const bucket = monthlyMap.get(h.harvestDate.slice(0, 7));
-    if (bucket) {
-      bucket.layakKg = Number((bucket.layakKg + h.saleableWeightGrams / 1000).toFixed(1));
-      bucket.rejectKg = Number((bucket.rejectKg + (h.rejectedWeightGrams + h.lossWeightGrams) / 1000).toFixed(1));
-    }
-  });
-  const trendData = Array.from(monthlyMap.values());
+  const trendData = [...trendMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, row]) => ({
+    month: daily ? formatDateShort(key) : key,
+    layakKg: row.saleable / 1000,
+    rejectKg: row.reject / 1000,
+  }));
 
   // Chart 4: Quality / Reject breakdown
   const qualityPie = [
@@ -246,20 +212,12 @@ export const DashboardPage: React.FC = () => {
       <PageHeader
         title="Dashboard Manajemen"
         subtitle="Ringkasan operasional, produksi, kesehatan kebun, dan arus kas."
-        actions={
-          <div className="w-44">
-            <Select
-              aria-label="Filter periode dashboard"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as PeriodKey)}
-              options={(Object.keys(PERIOD_LABELS) as PeriodKey[]).map((k) => ({
-                value: k,
-                label: PERIOD_LABELS[k],
-              }))}
-            />
-          </div>
-        }
       />
+
+      <Card className="space-y-2">
+        <DateRangeControls value={periodRange} onChange={setPeriodRange} />
+        <p className="text-xs text-ink-muted">Periode aktif: {periodLabel}. Kapasitas, tanaman aktif, tugas, temuan terbuka, dan piutang menampilkan kondisi terkini.</p>
+      </Card>
 
       {/* Section A — Primary KPIs */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Indikator utama">
@@ -294,14 +252,14 @@ export const DashboardPage: React.FC = () => {
           onClick={() => navigate('/temuan')}
         />
         <KpiCard
-          label="Estimasi Panen Bulan Ini"
+          label="Estimasi Panen Periode"
           value={formatKg(estHarvestMonthKg)}
           sublabel="Berdasarkan snapshot target neto"
           icon={<CalendarClock className="w-4 h-4" />}
           onClick={() => navigate('/estimasi-panen')}
         />
         <KpiCard
-          label="Realisasi Panen Bulan Ini"
+          label="Realisasi Panen Periode"
           value={formatKg(actualHarvestMonthKg)}
           sublabel="Total berat layak jual"
           tone="success"
@@ -309,8 +267,8 @@ export const DashboardPage: React.FC = () => {
           onClick={() => navigate('/realisasi-panen')}
         />
         <KpiCard
-          label="Monitoring Hari Ini"
-          value={formatNumber(monitoring.filter((m) => m.inspectionDate === today).length)}
+          label="Monitoring Periode"
+          value={formatNumber(monitoring.filter((m) => inDateRange(m.inspectionDate, periodRange)).length)}
           sublabel="Catatan inspeksi shift pagi/sore"
           onClick={() => navigate('/monitoring')}
         />
@@ -328,7 +286,7 @@ export const DashboardPage: React.FC = () => {
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <h2 className="text-base font-semibold text-ink mb-1">Estimasi vs Realisasi Panen (kg)</h2>
-          <p className="text-xs text-ink-muted mb-4">Perbandingan seluruh riwayat per komoditas</p>
+          <p className="text-xs text-ink-muted mb-4">Perbandingan per komoditas pada periode terpilih</p>
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={estVsActualData} margin={{ top: 8, right: 8, left: -12, bottom: 20 }}>
@@ -345,7 +303,7 @@ export const DashboardPage: React.FC = () => {
         </Card>
 
         <Card>
-          <h2 className="text-base font-semibold text-ink mb-1">Tren Hasil Panen 6 Bulan</h2>
+          <h2 className="text-base font-semibold text-ink mb-1">Tren Hasil Panen Periode</h2>
           <p className="text-xs text-ink-muted mb-4">Berat layak jual dibandingkan reject & susut (kg)</p>
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -364,7 +322,7 @@ export const DashboardPage: React.FC = () => {
 
         <Card>
           <h2 className="text-base font-semibold text-ink mb-1">Distribusi Lubang Terisi per Zona</h2>
-          <p className="text-xs text-ink-muted mb-4">Total populasi aktif berdasarkan zona kebun</p>
+          <p className="text-xs text-ink-muted mb-4">Kondisi terkini, bukan saldo historis</p>
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={zoneData} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
@@ -380,7 +338,7 @@ export const DashboardPage: React.FC = () => {
 
         <Card>
           <h2 className="text-base font-semibold text-ink mb-1">Komposisi Kualitas Panen</h2>
-          <p className="text-xs text-ink-muted mb-4">Periode: {PERIOD_LABELS[period]}</p>
+          <p className="text-xs text-ink-muted mb-4">Periode: {periodLabel}</p>
           {qualityPie.length === 0 ? (
             <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted">
               Belum ada panen tercatat pada periode ini.
@@ -526,7 +484,7 @@ export const DashboardPage: React.FC = () => {
       {canSeeFinance && (
         <section className="space-y-4" aria-label="Ringkasan keuangan">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-ink">Ringkasan Arus Kas ({PERIOD_LABELS[period]})</h2>
+            <h2 className="text-lg font-semibold text-ink">Ringkasan Arus Kas ({periodLabel})</h2>
             <button
               type="button"
               onClick={() => navigate('/arus-kas')}
@@ -558,7 +516,7 @@ export const DashboardPage: React.FC = () => {
             <KpiCard
               label="Piutang Belum Tertagih"
               value={formatCurrency(totalReceivables)}
-              sublabel="Seluruh faktur aktif"
+              sublabel="Posisi terkini — seluruh faktur aktif"
               tone={totalReceivables > 0 ? 'warning' : 'success'}
               onClick={() => navigate('/piutang')}
             />
@@ -566,7 +524,7 @@ export const DashboardPage: React.FC = () => {
 
           {expenseChartData.length > 0 && (
             <Card>
-              <h3 className="text-sm font-semibold text-ink mb-3">Pengeluaran Terbesar ({PERIOD_LABELS[period]})</h3>
+              <h3 className="text-sm font-semibold text-ink mb-3">Pengeluaran Terbesar ({periodLabel})</h3>
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={expenseChartData} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
