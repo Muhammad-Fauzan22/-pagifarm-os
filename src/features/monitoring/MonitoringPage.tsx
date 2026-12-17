@@ -20,13 +20,10 @@ export const MonitoringPage: React.FC = () => {
   const [error, setError] = useState('');
   const [form, setForm] = useState({
     inspectionDate: getJakartaToday(),
-    inspectionTime: getJakartaTime(),
     shift: 'PAGI' as 'PAGI' | 'SORE',
     areaId: '',
-    ph: '6.0',
-    ppm: '1050',
-    ec: '1.6',
-    waterTempC: '26.2',
+    ph: '',
+    ppm: '',
     pumpCondition: 'LANCAR' as 'LANCAR' | 'TERSUMBAT' | 'MATI' | 'LAINNYA',
     waterCirculation: 'BAIK' as 'BAIK' | 'LEMAH' | 'BERHENTI',
     gullyCleanliness: 'BERSIH' as 'BERSIH' | 'PERLU_DIBERSIHKAN' | 'KOTOR',
@@ -55,11 +52,11 @@ export const MonitoringPage: React.FC = () => {
   const sorted = logs.slice().sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate) || b.inspectionTime.localeCompare(a.inspectionTime));
 
   // Trend chart for last 14 days average
-  const dailyMap = new Map<string, { date: string; phSum: number; phCount: number; tempSum: number; tempCount: number }>();
+  const dailyMap = new Map<string, { date: string; phSum: number; phCount: number; ppmSum: number; ppmCount: number }>();
   sorted.slice(0, 84).forEach((l) => {
-    const cur = dailyMap.get(l.inspectionDate) ?? { date: l.inspectionDate.slice(5), phSum: 0, phCount: 0, tempSum: 0, tempCount: 0 };
+    const cur = dailyMap.get(l.inspectionDate) ?? { date: l.inspectionDate.slice(5), phSum: 0, phCount: 0, ppmSum: 0, ppmCount: 0 };
     if (l.ph !== null) { cur.phSum += l.ph; cur.phCount++; }
-    if (l.waterTempC !== null) { cur.tempSum += l.waterTempC; cur.tempCount++; }
+    if (l.ppm !== null) { cur.ppmSum += l.ppm; cur.ppmCount++; }
     dailyMap.set(l.inspectionDate, cur);
   });
   const trendData = Array.from(dailyMap.entries())
@@ -68,7 +65,7 @@ export const MonitoringPage: React.FC = () => {
     .map(([, v]) => ({
       date: v.date,
       pH: v.phCount ? Number((v.phSum / v.phCount).toFixed(2)) : null,
-      suhu: v.tempCount ? Number((v.tempSum / v.tempCount).toFixed(1)) : null,
+      ppm: v.ppmCount ? Number((v.ppmSum / v.ppmCount).toFixed(0)) : null,
     }));
 
   const handleSave = async (e: React.FormEvent) => {
@@ -76,10 +73,11 @@ export const MonitoringPage: React.FC = () => {
     setError('');
     const parsed = monitoringLogSchema.safeParse({
       ...form,
+      inspectionTime: getJakartaTime(),
       ph: form.ph === '' ? null : Number(form.ph),
       ppm: form.ppm === '' ? null : Number(form.ppm),
-      ec: form.ec === '' ? null : Number(form.ec),
-      waterTempC: form.waterTempC === '' ? null : Number(form.waterTempC),
+      ec: null,
+      waterTempC: null,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
@@ -116,7 +114,7 @@ export const MonitoringPage: React.FC = () => {
         actions={
           <Button
             onClick={() => {
-              setForm((p) => ({ ...p, areaId: areas[0]?.id ?? '', inspectionDate: getJakartaToday(), inspectionTime: getJakartaTime() }));
+              setForm((p) => ({ ...p, areaId: areas[0]?.id ?? '', inspectionDate: getJakartaToday() }));
               setError('');
               setModalOpen(true);
             }}
@@ -127,18 +125,18 @@ export const MonitoringPage: React.FC = () => {
       />
 
       <Card>
-        <h2 className="text-base font-semibold text-ink mb-3">Tren pH & Suhu Air (14 Hari Terakhir)</h2>
+        <h2 className="text-base font-semibold text-ink mb-3">Tren pH & PPM (14 Hari Terakhir)</h2>
         <div className="h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trendData} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
               <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#53675C' }} />
               <YAxis yAxisId="left" domain={[4.5, 8]} tick={{ fontSize: 11, fill: '#53675C' }} />
-              <YAxis yAxisId="right" orientation="right" domain={[18, 34]} tick={{ fontSize: 11, fill: '#53675C' }} />
+              <YAxis yAxisId="right" orientation="right" domain={[0, "auto"]} tick={{ fontSize: 11, fill: '#53675C' }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               <Line yAxisId="left" type="monotone" dataKey="pH" name="Rata-rata pH" stroke="#164B35" strokeWidth={2} />
-              <Line yAxisId="right" type="monotone" dataKey="suhu" name="Suhu Air (°C)" stroke="#2865AC" strokeWidth={2} />
+              <Line yAxisId="right" type="monotone" dataKey="ppm" name="Rata-rata PPM" stroke="#2865AC" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -153,8 +151,6 @@ export const MonitoringPage: React.FC = () => {
               <th className="text-left px-4 py-3 font-medium">Area</th>
               <th className="text-right px-4 py-3 font-medium">pH</th>
               <th className="text-right px-4 py-3 font-medium">PPM</th>
-              <th className="text-right px-4 py-3 font-medium">EC (mS/cm)</th>
-              <th className="text-right px-4 py-3 font-medium">Suhu Air</th>
               <th className="text-left px-4 py-3 font-medium">Pompa</th>
               <th className="text-left px-4 py-3 font-medium">Tanaman</th>
             </tr>
@@ -172,8 +168,6 @@ export const MonitoringPage: React.FC = () => {
                 <td className="px-4 py-2.5 font-semibold">{areaById.get(l.areaId)?.code ?? '—'}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{l.ph ?? '—'}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{l.ppm ?? '—'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{l.ec ?? '—'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{l.waterTempC !== null ? `${l.waterTempC}°C` : '—'}</td>
                 <td className="px-4 py-2.5">
                   <Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : 'danger'}>{l.pumpCondition}</Badge>
                 </td>
@@ -187,9 +181,8 @@ export const MonitoringPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Input Monitoring Cepat">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <ErrorBanner message={error} />}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Input label="Tanggal" type="date" value={form.inspectionDate} onChange={(e) => setForm({ ...form, inspectionDate: e.target.value })} required />
-            <Input label="Jam" type="time" value={form.inspectionTime} onChange={(e) => setForm({ ...form, inspectionTime: e.target.value })} required />
             <Select
               label="Shift"
               value={form.shift}
@@ -206,11 +199,9 @@ export const MonitoringPage: React.FC = () => {
             onChange={(e) => setForm({ ...form, areaId: e.target.value })}
             options={areas.filter((a) => !a.isArchived).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
           />
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Input label="pH" type="number" step="0.01" value={form.ph} onChange={(e) => setForm({ ...form, ph: e.target.value })} />
             <Input label="PPM" type="number" value={form.ppm} onChange={(e) => setForm({ ...form, ppm: e.target.value })} />
-            <Input label="EC (mS/cm)" type="number" step="0.01" value={form.ec} onChange={(e) => setForm({ ...form, ec: e.target.value })} />
-            <Input label="Suhu Air (°C)" type="number" step="0.1" value={form.waterTempC} onChange={(e) => setForm({ ...form, waterTempC: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Select
