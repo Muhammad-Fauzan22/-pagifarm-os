@@ -40,6 +40,7 @@ import {
   formatNumber,
   formatPercent,
   getJakartaToday,
+  getJakartaTime,
 } from '@/utils/format';
 import type { AreaFunction, AreaOperationalStatus, GrowingArea, ShiftType, VerificationStatus } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, PageHeader, Select } from '@/components/ui';
@@ -76,9 +77,8 @@ export const FarmMapPage: React.FC = () => {
 
   // Quick monitoring form state
   const [monShift, setMonShift] = useState<ShiftType>('PAGI');
-  const [monPh, setMonPh] = useState('6.1');
-  const [monPpm, setMonPpm] = useState('1050');
-  const [monWaterTemp, setMonWaterTemp] = useState('26');
+  const [monPh, setMonPh] = useState('');
+  const [monPpm, setMonPpm] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Quick task form state
@@ -307,33 +307,27 @@ export const FarmMapPage: React.FC = () => {
     if (!selectedArea) return;
     setSaving(true);
     try {
-      const phVal = Number(monPh);
-      const ppmVal = Number(monPpm);
-      const tempVal = Number(monWaterTemp);
-      if (Number.isNaN(phVal) || phVal < 0 || phVal > 14) {
+      const phVal = monPh.trim() === "" ? null : Number(monPh.replace(",", "."));
+      const ppmVal = monPpm.trim() === "" ? null : Number(monPpm.replace(",", "."));
+      if (phVal !== null && (!Number.isFinite(phVal) || phVal < 0 || phVal > 14)) {
         notify('Nilai pH harus di antara 0 dan 14.', 'error');
         return;
       }
-      if (Number.isNaN(ppmVal) || ppmVal < 0) {
-        notify('Nilai PPM tidak boleh negatif.', 'error');
+      if (ppmVal !== null && (!Number.isFinite(ppmVal) || ppmVal < 0 || ppmVal > 5000)) {
+        notify('Nilai PPM harus antara 0 dan 5000.', 'error');
         return;
       }
       await createMonitoringLogTx(
         {
-          inspectionDate: today,
-          inspectionTime: new Date().toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-            timeZone: 'Asia/Jakarta',
-          }).replace(':', '.'),
+          inspectionDate: getJakartaToday(),
+          inspectionTime: getJakartaTime(),
           shift: monShift,
           areaId: selectedArea.id,
           employeeId: currentUser.id,
           ph: phVal,
           ppm: ppmVal,
-          ec: Number((ppmVal / 640).toFixed(2)),
-          waterTempC: Number.isNaN(tempVal) ? null : tempVal,
+          ec: null,
+          waterTempC: null,
           ambientTempC: null,
           humidityPct: null,
           waterLevel: 'CUKUP',
@@ -1105,7 +1099,7 @@ export const FarmMapPage: React.FC = () => {
                       { value: 'SORE', label: 'Sore' },
                     ]}
                   />
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <Input
                       label="pH"
                       type="number"
@@ -1114,7 +1108,6 @@ export const FarmMapPage: React.FC = () => {
                       step="0.01"
                       value={monPh}
                       onChange={(e) => setMonPh(e.target.value)}
-                      required
                     />
                     <Input
                       label="PPM"
@@ -1122,16 +1115,6 @@ export const FarmMapPage: React.FC = () => {
                       min={0}
                       value={monPpm}
                       onChange={(e) => setMonPpm(e.target.value)}
-                      required
-                    />
-                    <Input
-                      label="Suhu °C"
-                      type="number"
-                      min={0}
-                      max={50}
-                      step="0.1"
-                      value={monWaterTemp}
-                      onChange={(e) => setMonWaterTemp(e.target.value)}
                     />
                   </div>
                   <div className="flex gap-2">
@@ -1280,12 +1263,6 @@ export const FarmMapPage: React.FC = () => {
                           <div className="text-[10px] text-ink-muted">PPM</div>
                           <div className="text-sm font-semibold tabular-nums">
                             {latestMon.ppm ?? '—'}
-                          </div>
-                        </div>
-                        <div className="p-2 rounded-input bg-canvas border border-line">
-                          <div className="text-[10px] text-ink-muted">Suhu Air</div>
-                          <div className="text-sm font-semibold tabular-nums">
-                            {latestMon.waterTempC !== null ? `${latestMon.waterTempC}°C` : '—'}
                           </div>
                         </div>
                       </div>
