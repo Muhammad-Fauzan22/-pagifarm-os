@@ -15,7 +15,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
 - Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
 
-## Setelah 2.2.9 (belum tayang, frontend saja)
+## 2.2.10 (tayang 23 Des dari `release/2.2.10`, deploy 6b2be832f216295c2af40a4a; frontend saja, sebelumnya 6b2bdf8c4d5c60a7b0b4bd2c)
 - 2.2.9 tayang dari branch `release/2.2.9`, tanpa kartu rekening invoice karena Edge produksi masih v18. Urutan berikutnya: login Supabase oleh Muhammad, deploy Edge, baru frontend dengan kartu rekening.
 - Atas izin Muhammad, data produksi dikosongkan (versi 91 ke 92; akun dan 54 meja dipertahankan) dan arsip Excel lama dihapus. Cadangan ada di luar repo, folder `CADANGAN_PRIVAT_2026-12-23` (berisi data pelanggan, jangan dibagikan).
 - Semua tabel memakai `useRowTools`; halaman dengan pemeriksaan awal memakai `SharedTable`. Klik dua kali mengedit di sel atau menjelaskan alasan (`locked`), formulir hanya dari menu.
