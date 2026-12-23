@@ -20,8 +20,14 @@ export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
  const uid=useId().replace(/[^a-zA-Z0-9]/g,'');
  const [table,setTable]=useState<HTMLTableElement|null>(null);
  const headRef=useCallback((el:HTMLElement|null)=>setTable(el?.closest('table')??null),[]);
+ // Tinggi menu dibaca langsung supaya judul kolom menempel tepat di bawahnya, juga saat menu bertambah baris.
+ const watcher=useRef<ResizeObserver|null>(null);
+ const barRef=useCallback((el:HTMLElement|null)=>{
+  watcher.current?.disconnect();if(!el||typeof ResizeObserver==='undefined')return;
+  watcher.current=new ResizeObserver(()=>el.parentElement?.style.setProperty('--pf-grid-bar',el.offsetHeight+'px'));watcher.current.observe(el);
+ },[]);
  const [columns,setColumns]=useState<GridColumn[]>([]);
- const [sort,setSort]=useState<Sort|null>(null),[query,setQuery]=useState(''),[filters,setFilters]=useState<ReadonlyMap<number,ReadonlySet<string>>>(new Map());
+ const [sort,setSort]=useState<Sort|null>(null),[query,setQuery]=useState(()=>new URLSearchParams(window.location.search).get('cari')??''),[filters,setFilters]=useState<ReadonlyMap<number,ReadonlySet<string>>>(new Map());
  const [prefs,setPrefs]=useState<Prefs>(()=>load(name));
  const [texts,setTexts]=useState<ReadonlyMap<string,string[]>>(new Map());
  const cache=useRef(texts);
@@ -74,7 +80,7 @@ export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
   prefs.compact?scope+'>tbody>tr>td{padding-top:.125rem!important;padding-bottom:.125rem!important}':'',
   prefs.freeze&&columns.length?scope+'>*>tr>:nth-child('+(columns.find(c=>!isHidden(c))?.child??2)+'):not([colspan]){position:sticky;left:0;z-index:2;background:var(--pf-surface,#fff);box-shadow:1px 0 0 var(--pf-line,#dde4df)}':'',
  ].join('');
- return {table,headRef,columns,view:view as T[],visible:view.filter(shows),shows,active,read,css,
+ return {table,headRef,barRef,columns,view:view as T[],visible:view.filter(shows),shows,active,read,css,
   sort,setSort,query,setQuery,filters,setFilter,prefs,updatePrefs,isHidden,
   setWidth:(c:GridColumn,width:number|null)=>{const widths={...prefs.widths};if(width===null)delete widths[c.title];else widths[c.title]=Math.round(Math.min(900,Math.max(48,width)));updatePrefs({widths});},
   toggleColumn:(c:GridColumn)=>updatePrefs({hidden:isHidden(c)?prefs.hidden.filter(t=>t!==c.title):[...prefs.hidden,c.title]}),

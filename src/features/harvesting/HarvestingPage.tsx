@@ -45,7 +45,7 @@ export const HarvestingPage: React.FC=()=>{
   const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
   const tools=useRowTools<HarvestRecord>({name:'Panen',create:can('harvest.record')?openNew:undefined,rows,id:h=>h.id,label:h=>h.harvestCode,open:edit,locked:(_,c)=>['Bruto','Layak Jual','Reject','Susut'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari berat tiap grade.':['Batch / Area','Tanaman'].includes(c)?'Kolom “'+c+'” mengikuti catatan tanam yang dipanen.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'harvest',row}),
     remove:{note:'Saldo stok dikoreksi jika panen sudah diposting. Panen yang sudah dikemas atau stoknya tidak cukup tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
-      blocked:row=>!mayEditOperational(currentUser,{kind:'harvest',row})?'Akun ini tidak berhak menghapus panen ini.':row.recordingVersion!==2?'Catatan format lama perlu direkonsiliasi dahulu.':undefined,
+      blocked:row=>!mayEditOperational(currentUser,{kind:'harvest',row})?'Akun ini tidak berhak menghapus panen ini.':row.recordingVersion!==2?'Catatan ini dibuat di versi aplikasi yang lama, jadi tidak bisa dihapus dari sini.':undefined,
       confirm:row=>row.cycleClosed?'Saya memastikan siklus tanam yang ditutup panen ini dibuka kembali sebagai Siap Panen.':undefined,
       order:(a,b)=>b.createdAt.localeCompare(a.createdAt),
       run:(row,reason)=>removeHarvestTx({id:row.id,expectedUpdatedAt:row.updatedAt??row.createdAt,reason,reopenCycle:!!row.cycleClosed},currentUser)}});

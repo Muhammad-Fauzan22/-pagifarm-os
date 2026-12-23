@@ -9,6 +9,9 @@
 - [ ] Perbaiki bug bug lokal createSupplier/createInventoryItem bila terbukti; (23 Des: LULUS di demo lokal;) setup mapping metode bayar akun kas dan uji.
 - [ ] Semua fitur OS harus bisa dipakai pada HP dan desktop; feedback milestone awal. Dua perangkat telah dilaporkan memasang aplikasi, uji update soft/hard yang tidak menghilangkan data. Jangan klaim deployed/QA tanpa bukti.
 
+- [x] Laporan tim 23 Des: pesan "belum bisa dihapus" membingungkan (kini bahasa sehari-hari, tombol ke catatan terkait, pilihan hapus sekaligus) dan menu tabel terpotong di HP. [ ] Uji di iPhone asli setelah tayang.
+- [ ] Persingkat halaman Monitoring dan Kalender di HP.
+
 ## M1 — P1 Invoice Builder (tugas utama berikutnya)
 - [x] Batch29–30 harga per pelanggan/komoditas kg/pack, invoice dasar/gabungan, DP/partial, pembayaran kas; [x] Batch31 booking pelatihan. [ ] Audit integrasi existing, gambar/template 2 DOCX anonim + 3 referensi layout. Perbaiki booking invoice item kosong. (23 Des: rincian booking diperbaiki dan preview PDF awal dibuat di feature/invoice-builder; lihat HANDOFF.md dan QA_REPORT.md. Menunggu feedback Najwa.)
 - [ ] Preview awal invoice penjualan/pengiriman hidroponik, booking outing class, invoice DP dan pelunasan, gabungan. Tabel otomatis menyesuaikan panjang, tambah/hapus/duplikasi baris; tambah/hapus kolom per baris/tabel (merge/unmerge aman seperti spreadsheet), edit lebar, benefit checklist, pembayaran/discount/ongkir/catatan/tanda tangan.

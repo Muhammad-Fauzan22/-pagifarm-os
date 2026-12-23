@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/precache.mjs",
     "preview": "vite preview",
+    "qa:kenyamanan": "node scripts/qa/kenyamanan.mjs",
     "lint": "eslint \"**/*.{ts,tsx}\" --report-unused-disable-directives --max-warnings 0",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",

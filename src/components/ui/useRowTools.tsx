@@ -5,14 +5,14 @@ import {useApp} from '@/app/providers/AppContext';
 import {columnStats,normalizeCell,parsePlainNumber,parseTsv,toTsv} from '@/domain/gridData';
 import {buildCsv,downloadBlob} from '@/utils/csv';
 import {selectableRow} from './selectableRow';
-import {RemoveDialog,type RemoveItem,type RemoveVerb} from './RemoveDialog';
+import {RemoveDialog,type Blocked,type RemoveItem,type RemoveVerb} from './RemoveDialog';
 import {FloatingMenu,type MenuItem,type MenuState} from './grid/FloatingMenu';
 import {CellChangesDialog,ColumnFilterDialog,ColumnStatsDialog,ReplaceDialog,RowHistoryDialog,type CellChange} from './grid/GridDialogs';
 import {CELL_MOVE,CELL_SAVED,cellHandle,saveCell,type CellHandle,type CellSaved} from './grid/cellHandles';
 import {useCellRange} from './grid/useCellRange';
 import {cellText,dataCells,useGridView,type GridColumn} from './grid/useGridView';
 
-type RemoveConfig<T>={verb?:RemoveVerb;note:string;askReason?:boolean;blocked?:(row:T)=>string|undefined;confirm?:(row:T)=>string|undefined;run:(row:T,reason:string)=>Promise<unknown>;
+type RemoveConfig<T>={verb?:RemoveVerb;note:string;askReason?:boolean;blocked?:(row:T)=>Blocked|undefined;confirm?:(row:T)=>string|undefined;run:(row:T,reason:string)=>Promise<unknown>;
  /** Urutan proses bila catatan saling bergantung, mis. pengemasan terbaru dahulu. */
  order?:(a:T,b:T)=>number};
 export type RowToolsConfig<T>={
@@ -296,11 +296,13 @@ export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locke
  ];
  const chip=(key:string,text:string,action:string,run:()=>void)=><button key={key} type="button" aria-label={action} title={action} onClick={run} className="inline-flex max-w-[16rem] items-center gap-1 rounded-full border border-line px-2.5 min-h-[32px] text-xs"><span className="truncate">{text}</span><X size={13} className="shrink-0"/></button>;
  const hiddenCount=columns.length-visibleColumns.length;
- const bar=<div role="toolbar" aria-label={'Menu tabel '+name} className="pf-grid-bar sticky left-0 flex max-w-full flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line px-2 py-1.5 text-sm no-print">
+ const bar=<div ref={grid.barRef} className="pf-grid-bar sticky left-0 top-0 max-w-full border-b border-line px-2 py-1 text-sm no-print">
   <style>{grid.css}</style>
-  {bars.map(([text,groups])=><button key={text} type="button" aria-haspopup="menu" className="rounded-input px-2.5 min-h-[40px] sm:min-h-[32px] hover:bg-forest-surface" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({x:r.left,y:r.bottom+2,title:text,groups:groups()});}}>{text}</button>)}
-  {!paged&&<label className="ml-auto inline-flex items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px]"><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder="Cari di tabel" className="w-32 min-w-0 bg-transparent text-sm outline-none" value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
-  {(grid.active||hiddenCount>0)&&<div className="flex w-full flex-wrap items-center gap-1.5">
+  <div role="toolbar" aria-label={'Menu tabel '+name} className="flex items-center gap-x-1 overflow-x-auto">
+  {bars.map(([text,groups])=><button key={text} type="button" aria-haspopup="menu" className="shrink-0 rounded-input px-2.5 min-h-[44px] sm:min-h-[32px] hover:bg-forest-surface" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({x:r.left,y:r.bottom+2,title:text,groups:groups()});}}>{text}</button>)}
+  {!paged&&<label className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px]"><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder="Cari di tabel" className="w-32 min-w-0 bg-transparent text-sm outline-none" value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
+  </div>
+  {(grid.active||hiddenCount>0)&&<div className="flex w-full flex-wrap items-center gap-1.5 py-1">
    {grid.active&&<span role="status" className="text-xs text-ink-secondary">{shown.length} dari {rows.length} baris</span>}
    {grid.sort&&chip('sort','Urut: '+(columns[grid.sort.column]?.title??'')+(grid.sort.direction===1?' ↑':' ↓'),'Hapus urutan',()=>grid.setSort(null))}
    {[...grid.filters].map(([i,v])=>chip('f'+i,(columns[i]?.title??'')+': '+(v.size===1?[...v][0]||'(kosong)':v.size+' nilai'),'Hapus filter '+(columns[i]?.title??''),()=>grid.setFilter(i,null)))}

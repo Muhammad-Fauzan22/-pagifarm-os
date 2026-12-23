@@ -55,7 +55,7 @@ export const InventoryPage: React.FC = () => {
     locked: (_, c) => ['Kekurangan','Status'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari saldo dan stok minimum.' : c === 'Kategori' ? 'Kategori ditetapkan saat barang dibuat. Bila salah, buat barang baru dengan kategori yang benar.' : undefined,
     remove: manage ? {
       note: 'Barang hilang dari daftar aktif. Mutasi stok dan riwayat audit tetap tersimpan.',
-      blocked: (i) => i.currentStock !== 0 ? 'Stok belum nol. Koreksi stok dahulu.' : undefined,
+      blocked: (i) => i.currentStock !== 0 ? 'Stoknya masih '+formatNumber(i.currentStock,3)+' '+i.unit+'. Ubah kolom Saldo Saat Ini menjadi 0 dulu, baru hapus barangnya.' : undefined,
       run: (i, reason) => removeManagedRowTx({ kind: 'inventory', id: i.id, expectedUpdatedAt: i.updatedAt ?? i.createdAt, reason }, currentUser),
     } : undefined,
   });

@@ -3,7 +3,7 @@ import {afterEach,beforeAll,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import type {ReactElement} from 'react';
-import type {TrainingEvent} from '@/types/entities';
+import type {NurseryBatch,PlantingCycle,TrainingEvent} from '@/types/entities';
 import {generateDemoDataset} from '@/data/demo/seed';
 import {db} from '@/repositories/local/db';
 import {AuditPage} from '@/features/audit/AuditPage';
@@ -97,4 +97,19 @@ it('mengubah sel benar-benar tersimpan dan total ikut dihitung ulang',async()=>{
  await waitFor(async()=>expect((await db.purchases.toArray()).some(p=>p.items.some(i=>i.unitPriceIdr===47000&&i.subtotalIdr===Math.round(i.quantity*47000)))).toBe(true));
  cleanup();const before=await db.inventoryMovements.count();render(<MemoryRouter><InventoryPage/></MemoryRouter>);await change(/^Ubah sel Saldo /,'7');
  await waitFor(async()=>expect(await db.inventoryMovements.count()).toBe(before+1));
+});
+
+it('semai yang sudah dipindah menjelaskan alasannya dan bisa dihapus bersama catatan tanamnya',async()=>{
+ const crop=(await db.crops.toArray())[0],nursery=(await db.areas.toArray()).find(a=>a.areaFunction==='nursery')!,bed=(await db.areas.toArray()).find(a=>a.areaFunction!=='nursery'&&a.capacityHoles)!;
+ await db.staff.put({...(await db.staff.toArray())[0],id:'qa',isActive:true,role:'OWNER'});
+ await db.areas.update(bed.id,{verificationStatus:'verified',occupiedHoles:20});
+ const stamp='2025-03-01T00:00:00.000Z',base={cropVarietyId:crop.id,responsibleId:'qa',recordingVersion:2 as const,createdAt:stamp,updatedAt:stamp,notes:''};
+ await db.nurseryBatches.put({...base,id:'sem-uji',batchCode:'SEM-UJI',nurseryAreaId:nursery.id,sowingDate:'2030-01-01',trayCount:1,seedsSown:null,successfulSeedlings:null,transplantedSeedlings:20,rejectedSeedlings:null} as unknown as NurseryBatch);
+ await db.plantingCycles.put({...base,id:'tnm-uji',batchCode:'TNM-UJI',nurseryBatchId:'sem-uji',areaId:bed.id,sowingDate:'2030-01-01',transplantDate:'2030-01-20',occupiedHoles:20,transplantedPlants:20,status:'PINDAH_TANAM',varietyNameSnapshot:crop.varietyName,isArchived:false} as unknown as PlantingCycle);
+ render(<MemoryRouter><NurseryPage/></MemoryRouter>);
+ fireEvent.click(await screen.findByRole('button',{name:'Menu SEM-UJI'}));fireEvent.click(screen.getByRole('menuitem',{name:/Hapus baris/}));
+ expect(screen.getByText(/sudah dipindah ke meja tanam: TNM-UJI/)).toBeInTheDocument();expect(screen.getByRole('link',{name:'Buka Penanaman'})).toHaveAttribute('href','/penanaman?cari=TNM-UJI');
+ fireEvent.click(screen.getByLabelText(/Hapus sekalian/));fireEvent.click(screen.getByText('Ya, hapus'));
+ await waitFor(()=>expect(screen.queryByRole('dialog'),document.querySelector('[role="dialog"]')?.textContent??'').toBeNull());
+ expect(await db.nurseryBatches.get('sem-uji')).toBeUndefined();expect(await db.plantingCycles.get('tnm-uji')).toBeUndefined();expect((await db.areas.get(bed.id))!.occupiedHoles).toBe(0);
 });

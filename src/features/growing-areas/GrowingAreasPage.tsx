@@ -70,7 +70,7 @@ export const GrowingAreasPage: React.FC = () => {
     locked: (_, c) => ['Terisi','Utilisasi','Status'].includes(c) ? 'Kolom “' + c + '” mengikuti catatan tanam di meja ini.' : undefined,
     remove: manage ? {
       note: 'Meja hilang dari daftar dan pilihan input. Riwayat produksi tetap tersimpan.',
-      blocked: (a) => a.occupiedHoles ? 'Meja masih terisi tanaman.' : undefined,
+      blocked: (a) => a.occupiedHoles ? {text:'Masih ada '+a.occupiedHoles+' lubang yang terisi tanaman di meja ini. Hapus atau selesaikan catatan tanamnya dulu.',to:'/penanaman?cari='+encodeURIComponent(a.code),toLabel:'Buka Penanaman'} : undefined,
       run: (a, reason) => removeManagedRowTx({ kind: 'area', id: a.id, expectedUpdatedAt: a.updatedAt ?? a.createdAt, reason }, currentUser),
     } : undefined,
   });

@@ -168,3 +168,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-app main table[data-grid]>thead .pf-row-actions{box-shadow:-1px 0 0 var(--pf-line),3px 0 0 var(--pf-canvas)}
 .pf-app main table[data-grid] td[data-in-range]{box-shadow:inset 0 0 0 1px var(--pf-brand);background:var(--pf-brand-surface)}
 .pf-app main table[data-grid] td:focus{outline:none}
+.pf-app main .pf-grid-bar{z-index:6;background:var(--pf-surface)}
+.pf-app main .pf-grid-bar~table>thead{top:var(--pf-grid-bar,0px)}
+@media(max-width:639px){:where(.pf-app main button:not(table *):not([role="switch"])){min-height:40px}}

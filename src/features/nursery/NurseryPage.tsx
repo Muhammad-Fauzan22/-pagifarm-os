@@ -3,6 +3,7 @@ import { OperationalRowEditor } from '@/features/operational/OperationalRowEdito
 import type { OperationalRow } from '@/domain/operationalRows';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
+import type { Blocked } from '@/components/ui/RemoveDialog';
 import { useRowTools } from '@/components/ui/useRowTools';
 import { ReasonField } from '@/components/ui/ReasonField';
 import React, { useState } from 'react';
@@ -22,6 +23,7 @@ export const NurseryPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
   const batches = useLiveQuery(() => db.nurseryBatches.toArray(), []);
   const crops = useLiveQuery(() => db.crops.toArray(), []);
+  const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
   const [editing,setEditing]=useState<OperationalRow|null>(null);
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -37,9 +39,20 @@ export const NurseryPage: React.FC = () => {
   }
   const rows=(batches??[]).slice().sort((a,b)=>b.sowingDate.localeCompare(a.sowingDate));
   const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
+  const blockedByPlanting=(row:NurseryBatch):Blocked|undefined=>{
+    const linked=(cycles??[]).filter(c=>c.nurseryBatchId===row.id);if(!linked.length&&!row.transplantedSeedlings&&!row.actualTransplantDate)return undefined;
+    const names=linked.map(c=>c.batchCode+' (meja '+(areas?.find(a=>a.id===c.areaId)?.code??'?')+')').join(', ');
+    const free=linked.length>0&&linked.every(c=>c.recordingVersion===2&&c.status==='PINDAH_TANAM'&&mayEditOperational(currentUser,{kind:'planting',row:c}));
+    return {text:'Bibitnya sudah dipindah ke meja tanam'+(names?': '+names:'')+'. '+(free?'Centang pilihan di bawah untuk menghapus keduanya.':'Hapus catatan di Penanaman itu dulu, baru semai ini.'),
+      to:'/penanaman'+(linked.length===1?'?cari='+encodeURIComponent(linked[0].batchCode):''),toLabel:'Buka Penanaman',
+      cascade:free?{label:names,run:async reason=>{
+        for(const c of linked){const now=await db.plantingCycles.get(c.id);if(now)await removeProductionTx({kind:'planting',id:now.id,expectedUpdatedAt:now.updatedAt,reason},currentUser);}
+        const fresh=await db.nurseryBatches.get(row.id);if(fresh)await removeProductionTx({kind:'nursery',id:fresh.id,expectedUpdatedAt:fresh.updatedAt,reason},currentUser);
+      }}:undefined};
+  };
   const tools=useRowTools<NurseryBatch>({name:'Persemaian',create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,locked:(_,c)=>['Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari baki dan catatan pindah tanam.':c==='Kode'?'Kode dibuat otomatis dan tidak bisa diubah.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
     remove:{note:'Batch dihapus dari daftar. Batch yang sudah dipakai pindah tanam tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
-      blocked:row=>!mayEditOperational(currentUser,{kind:'nursery',row})?'Akun ini tidak berhak menghapus batch ini.':row.transplantedSeedlings||row.actualTransplantDate?'Sudah dipakai pindah tanam. Hapus catatan pindah tanamnya dahulu.':undefined,
+      blocked:row=>!mayEditOperational(currentUser,{kind:'nursery',row})?'Akun ini tidak berhak menghapus batch ini.':blockedByPlanting(row),
       run:(row,reason)=>removeProductionTx({kind:'nursery',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
   if(!batches||!crops||!areas)return <LoadingState/>;
   const cropById=new Map(crops.map(c=>[c.id,c]));
