@@ -1,14 +1,15 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type HTMLAttributes,type ReactNode} from 'react';
-import {ArrowDownAZ,ArrowUpAZ,ClipboardPaste,Copy,CopyPlus,Download,Eraser,Eye,EyeOff,Filter,History,MoreHorizontal,Pencil,Plus,Scissors,Search,Sigma,Trash2,Undo2,X} from 'lucide-react';
+import {ArrowDownAZ,ArrowDownToLine,ArrowUpAZ,ClipboardPaste,Copy,CopyPlus,Download,Eraser,Eye,EyeOff,Filter,History,MoreHorizontal,Pencil,Plus,Redo2,Replace,Scissors,Search,Sigma,Trash2,Undo2,X} from 'lucide-react';
 import {createPortal} from 'react-dom';
 import {useApp} from '@/app/providers/AppContext';
-import {normalizeCell,parsePlainNumber,parseTsv,toTsv} from '@/domain/gridData';
+import {columnStats,normalizeCell,parsePlainNumber,parseTsv,toTsv} from '@/domain/gridData';
 import {buildCsv,downloadBlob} from '@/utils/csv';
 import {selectableRow} from './selectableRow';
 import {RemoveDialog,type RemoveItem,type RemoveVerb} from './RemoveDialog';
 import {FloatingMenu,type MenuItem,type MenuState} from './grid/FloatingMenu';
-import {CellChangesDialog,ColumnFilterDialog,ColumnStatsDialog,RowHistoryDialog,type CellChange} from './grid/GridDialogs';
-import {CELL_SAVED,cellHandle,saveCell,type CellHandle,type CellSaved} from './grid/cellHandles';
+import {CellChangesDialog,ColumnFilterDialog,ColumnStatsDialog,ReplaceDialog,RowHistoryDialog,type CellChange} from './grid/GridDialogs';
+import {CELL_MOVE,CELL_SAVED,cellHandle,saveCell,type CellHandle,type CellSaved} from './grid/cellHandles';
+import {useCellRange} from './grid/useCellRange';
 import {cellText,dataCells,useGridView,type GridColumn} from './grid/useGridView';
 
 type RemoveConfig<T>={verb?:RemoveVerb;note:string;askReason?:boolean;blocked?:(row:T)=>string|undefined;confirm?:(row:T)=>string|undefined;run:(row:T,reason:string)=>Promise<unknown>;
@@ -21,7 +22,12 @@ export type RowToolsConfig<T>={
  rows:T[];id:(row:T)=>string;label:(row:T)=>string;
  /** Tabel yang hanya memuat satu halaman data: urut, cari, dan filter dimatikan supaya hasilnya tidak menyesatkan. */
  paged?:boolean;
- open?:(row:T)=>void;editable?:(row:T)=>boolean;remove?:RemoveConfig<T>;
+ open?:(row:T)=>void;
+ /** Klik dua kali membuka baris. Hanya untuk tabel ringkasan yang barisnya memang tautan. */
+ openOnDouble?:boolean;
+ /** Alasan sebuah kolom tidak bisa diketik, dalam bahasa sehari-hari. */
+ locked?:(row:T,column:string)=>string|undefined;
+ editable?:(row:T)=>boolean;remove?:RemoveConfig<T>;
  /** Membuka formulir baris baru. */
  create?:()=>void;
  /** Membuka formulir baris baru yang sudah terisi dari baris ini. Belum menyimpan. */
@@ -32,19 +38,20 @@ export type RowToolsConfig<T>={
  /** Tindakan untuk semua baris terpilih sekaligus. */
  bulk?:(rows:T[])=>{label:string;icon?:ReactNode;run:()=>void}[];
 };
-type Dialog={kind:'filter'|'stats';column:GridColumn}|{kind:'history';id:string;label:string}|{kind:'changes';title:string;note?:string;changes:CellChange[]};
+type Dialog={kind:'filter'|'stats';column:GridColumn}|{kind:'replace'}|{kind:'history';id:string;label:string}|{kind:'changes';title:string;note?:string;changes:CellChange[]};
 const CONTROL='button,a,input,select,textarea,summary,details,[role="button"]';
 const PASTE_LIMIT=300;
 const icon=(I:typeof Copy)=><I size={16}/>;
 const shownValue=(h:CellHandle,value:string)=>h.options?.find(o=>o.value===value)?.label??value;
 
-export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
+export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locked,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
  const {notify,can}=useApp();
  const [picked,setPicked]=useState<ReadonlySet<string>>(new Set());
  const [menu,setMenu]=useState<MenuState|null>(null);
  const [removing,setRemoving]=useState<T[]|null>(null);
  const [dialog,setDialog]=useState<Dialog|null>(null);
  const [undo,setUndo]=useState<{handle:CellHandle;from:string;to:string}[][]>([]);
+ const [redo,setRedo]=useState<{handle:CellHandle;from:string;to:string}[][]>([]);
  const [undoing,setUndoing]=useState(false);
  const anchor=useRef<string|null>(null),press=useRef<ReturnType<typeof setTimeout>|null>(null),held=useRef(false);
  const idRef=useRef(id);idRef.current=id;
@@ -98,10 +105,36 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
   if(changes.length===1&&!changes[0].error){changes[0].handle.begin(changes[0].to);return;}
   setDialog({kind:'changes',title,note,changes});
  };
+ // Klik dua kali tidak pernah membuka formulir: sel dibuka di tempat, atau alasannya dijelaskan.
+ const editOrExplain=(row:T,target:Element)=>{
+  const h=cellHandle(target);if(h){h.begin();return;}
+  const column=columnOf(target);if(!column)return;
+  notify(locked?.(row,column.title)??((editable?.(row)??true)?'Kolom “'+column.title+'” tidak diketik di tabel.'+(open?' Isian lain ada di klik kanan, lalu Edit semua isian.':''):'Baris ini tidak bisa diubah, karena sudah terkait catatan lain atau akun Anda tidak berhak.'),'info');
+ };
+ const explainAt=(target:Element)=>{const key=target.closest('tr')?.getAttribute('data-row-id'),row=rows.find(r=>id(r)===key);if(row)editOrExplain(row,target);};
+ // Blok sel: salin, kosongkan, dan isi ke bawah tetap lewat validasi dan pratinjau yang sama.
+ const range=useCellRange({table,columns:visibleColumns,rows:()=>rowElements()});
+ const block=range.cells(),blockSize=block.reduce((n,r)=>n+r.length,0),many=blockSize>1;
+ const found=(list:(CellChange|null)[])=>list.filter((c):c is CellChange=>!!c);
+ const copyBlock=()=>{const b=range.cells();void copy(toTsv(b.map(r=>r.map(c=>cellText(c.td)))),b.reduce((n,r)=>n+r.length,0)+' sel disalin. Tempel di Excel atau Google Sheets.');};
+ const clearBlock=()=>propose('Kosongkan sel',found(range.cells().flat().map(c=>cellHandle(c.td)?change(c.tr,c.column,''):null)));
+ const fillDown=()=>{const [first,...rest]=range.cells();if(!first||!rest.length){notify('Pilih beberapa baris dulu. Isi sel teratas akan disalin ke bawah.','info');return;}
+  propose('Isi ke bawah',found(rest.flatMap(r=>r.map((c,x)=>{const h=cellHandle(first[x].td);return h?change(c.tr,c.column,h.value):null;}))));};
+ const replaceAll=(find:string,replacement:string,only:number|null)=>{
+  setDialog(null);const needle=find.trim().toLowerCase(),changes:CellChange[]=[];
+  for(const tr of rowElements())for(const c of visibleColumns){
+   if(only!==null&&c.index!==only)continue;const h=cellHandle(dataCells(tr)[c.index]);if(!h)continue;
+   const whole=h.kind!=='text'||!!h.options,text=shownValue(h,h.value),wanted=normalizeCell(h.kind,h.options,find);
+   if(whole?!(text.toLowerCase()===needle||'value' in wanted&&wanted.value===h.value&&h.value!==''):!text.toLowerCase().includes(needle))continue;
+   const v=change(tr,c,whole?replacement:text.replace(new RegExp(find.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),()=>replacement));if(v)changes.push(v);
+  }
+  propose('Cari dan ganti',changes);
+ };
  const columnOf=(el:Element)=>{const td=el.closest('td,th');return td?columns.find(c=>c.child===(td as HTMLTableCellElement).cellIndex+1):undefined;};
  const paste=(target:Element,text:string)=>{
   const tr=target.closest('tr'),column=columnOf(target);if(!tr||!column||!text)return;
-  const block=parseTsv(text),trs=rowElements(),single=block.length===1&&block[0].length===1;
+  const block=parseTsv(text),trs=rowElements(),single=block.length===1&&block[0].length===1,area=range.cells().flat();
+  if(single&&area.length>1&&area.some(c=>c.td.contains(target))){propose('Isi blok sel',found(area.map(c=>change(c.tr,c.column,block[0][0]))));return;}
   const key=tr.getAttribute('data-row-id');
   if(single&&selected.length>1&&key&&picked.has(key)){fill(column,block[0][0]);return;}
   const from=trs.indexOf(tr as HTMLElement),start=visibleColumns.indexOf(column),changes:CellChange[]=[];
@@ -111,20 +144,23 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
  };
  const fill=(column:GridColumn,raw:string)=>{const keys=new Set(selected.map(id));propose('Isi kolom '+column.title,rowElements().filter(r=>keys.has(r.dataset.rowId!)).map(r=>change(r,column,raw)).filter((c):c is CellChange=>!!c));};
  const pasteFromMenu=async(target:Element)=>{let text='';try{text=await navigator.clipboard.readText();}catch{notify('Peramban menolak akses tempel. Klik selnya, lalu tekan Ctrl+V.','error');return;}paste(target,text);};
- const undoLast=async()=>{
-  const last=undo[undo.length-1];if(!last||undoing)return;
-  setUndoing(true);setUndo(old=>old.slice(0,-1));let ok=0,error='';
-  for(const c of last.slice().reverse()){try{if(c.handle.value!==c.to)throw Error('nilai sudah berubah lagi');await saveCell(c.handle,c.from);ok++;}catch(e){error=e instanceof Error?e.message:'gagal disimpan';}}
+ const replay=async(back:boolean)=>{
+  const stack=back?undo:redo,last=stack[stack.length-1];if(!last||undoing)return;
+  setUndoing(true);(back?setUndo:setRedo)(old=>old.slice(0,-1));let ok=0,error='';const done:typeof last=[];
+  for(const c of back?last.slice().reverse():last){try{if(c.handle.value!==(back?c.to:c.from))throw Error('nilai sudah berubah lagi');await saveCell(c.handle,back?c.from:c.to);ok++;done.push(c);}catch(e){error=e instanceof Error?e.message:'gagal disimpan';}}
+  if(done.length)(back?setRedo:setUndo)(old=>[...old.slice(-19),back?done.reverse():done]);
   setUndoing(false);
-  if(error)notify((ok?ok+' sel dikembalikan, sisanya tidak: ':'Tidak bisa diurungkan: ')+error,'error');else notify(ok+' sel dikembalikan ke nilai sebelumnya.');
+  if(error)notify((ok?ok+' sel berhasil, sisanya tidak: ':back?'Tidak bisa diurungkan: ':'Tidak bisa diulangi: ')+error,'error');else notify(ok+(back?' sel dikembalikan ke nilai sebelumnya.':' sel diubah lagi.'));
  };
+ const undoLast=()=>replay(true),redoLast=()=>replay(false);
 
- const columnItems=(c:GridColumn):MenuItem[]=>[
+ const columnItems=(c:GridColumn):(MenuItem|false)[]=>[
   ...(paged?[]:[
    {text:'Urutkan A ke Z / kecil ke besar',icon:icon(ArrowDownAZ),run:()=>grid.setSort({column:c.index,direction:1})},
    {text:'Urutkan Z ke A / besar ke kecil',icon:icon(ArrowUpAZ),run:()=>grid.setSort({column:c.index,direction:-1})},
    {text:'Filter kolom…',icon:icon(Filter),run:()=>setDialog({kind:'filter',column:c})}]),
   {text:'Hitung kolom (total, rata-rata)',icon:icon(Sigma),run:()=>setDialog({kind:'stats',column:c})},
+  !!grid.prefs.widths[c.title]&&{text:'Kembalikan lebar kolom',icon:icon(X),run:()=>grid.setWidth(c,null)},
   {text:'Sembunyikan kolom',icon:icon(EyeOff),disabled:visibleColumns.length<2,run:()=>grid.toggleColumn(c)},
  ];
  const verb=remove?.verb??'Hapus';
@@ -132,8 +168,9 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
   const group=picked.has(id(row))&&selected.length>1?selected:null,td=target.closest('td'),column=td&&!td.matches('.pf-select-cell,.pf-row-actions')?columnOf(td):undefined;
   const h=column?cellHandle(target):undefined,text=column&&td?cellText(td):'',mayEdit=editable?.(row)??true;
   setMenu({x,y,title:group?group.length+' baris terpilih':label(row),groups:[
-   [!group&&open&&{text:mayEdit?'Edit semua isian…':'Lihat detail',icon:icon(mayEdit?Pencil:Eye),run:()=>open(row),hint:'Enter'},
+   [!group&&open&&{text:mayEdit?'Edit semua isian…':'Lihat detail',icon:icon(mayEdit?Pencil:Eye),run:()=>open(row)},
     ...(group?bulk?.(group)??[]:actions?.(row)??[]).map(a=>({text:a.label,icon:a.icon,run:a.run}))],
+   many&&block.flat().some(c=>c.td===td)?[{text:'Salin '+blockSize+' sel',icon:icon(Copy),run:copyBlock,hint:'Ctrl+C'},{text:'Isi ke bawah',icon:icon(ArrowDownToLine),disabled:block.length<2,run:fillDown,hint:'Ctrl+D'},{text:'Kosongkan '+blockSize+' sel',icon:icon(Eraser),run:clearBlock}]:[],
    [h&&{text:'Ubah sel',icon:icon(Pencil),run:()=>h.begin(),hint:'F2'},
     h&&!h.required&&h.value!==''&&{text:'Potong sel',icon:icon(Scissors),run:()=>void copy(text,'Isi sel disalin. Tekan Enter untuk mengosongkan sel.').then(()=>h.begin('')),hint:'Ctrl+X'},
     text&&{text:'Salin sel',icon:icon(Copy),run:()=>void copy(text,'Isi sel disalin.'),hint:'Ctrl+C'},
@@ -151,36 +188,58 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
  };
 
  // Pintasan papan ketik dan menu judul kolom dipasang di tabel agar semua halaman berperilaku sama.
- const live=useRef({paste,copy,undoLast,columnItems,columnOf,rowElements,closeMenu});
- live.current={paste,copy,undoLast,columnItems,columnOf,rowElements,closeMenu};
+ const tools={explainAt,paste,copy,undoLast,redoLast,columnItems,columnOf,closeMenu,copyBlock,clearBlock,fillDown,step:range.step,clearRange:range.clear,many,setWidth:grid.setWidth,openReplace:()=>setDialog({kind:'replace'})};
+ const live=useRef(tools);live.current=tools;
  useEffect(()=>{
   if(!table)return;
   const cellButton=(e:Event)=>{const b=e.target instanceof Element?e.target.closest('[data-cell]>button'):null;return b instanceof HTMLButtonElement?b:null;};
   const keys=(e:KeyboardEvent)=>{
-   const button=cellButton(e);if(!button)return;const h=cellHandle(button),mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();if(!h)return;
+   const button=cellButton(e),plain=e.target instanceof HTMLTableCellElement&&!e.target.matches('.pf-select-cell,.pf-row-actions')?e.target:null;if(!button&&!plain)return;
+   const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),now=live.current;
    const stop=()=>{e.preventDefault();e.stopPropagation();};
+   const arrow=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]} as Record<string,[number,number]>)[e.key];
+   if(arrow&&!mod&&!e.altKey){stop();now.step(e.target,arrow[0],arrow[1],e.shiftKey);return;}
+   if(e.key==='Tab'&&!mod){if(now.step(e.target,e.shiftKey?-1:1,0))stop();return;}
+   if(e.key==='Escape'&&now.many){stop();now.clearRange();return;}
+   if(mod&&key==='z'){stop();void (e.shiftKey?now.redoLast():now.undoLast());return;}
+   if(mod&&key==='y'){stop();void now.redoLast();return;}
+   if(mod&&key==='h'){stop();now.openReplace();return;}
+   if(mod&&key==='d'){stop();now.fillDown();return;}
+   if(mod&&key==='c'&&(now.many||plain)&&!window.getSelection()?.toString()){stop();now.copyBlock();return;}
+   if((e.key==='Delete'||e.key==='Backspace')&&now.many){stop();now.clearBlock();return;}
+   if(plain&&(e.key==='Enter'||e.key==='F2')){stop();now.explainAt(plain);return;}
+   const h=button?cellHandle(button):undefined;if(!button||!h)return;
    if(mod&&key==='c'&&!window.getSelection()?.toString()){stop();void live.current.copy(cellText(button),'Isi sel disalin.');}
    else if(mod&&key==='x'&&!h.required){stop();void live.current.copy(cellText(button),'Isi sel disalin. Tekan Enter untuk mengosongkan sel.').then(()=>h.begin(''));}
-   else if(mod&&key==='z'){stop();void live.current.undoLast();}
    else if(e.key==='F2'){stop();h.begin();}
    else if((e.key==='Delete'||e.key==='Backspace')&&!h.required&&h.value!==''){stop();h.begin('');}
    else if(e.key.length===1&&e.key!==' '&&!mod&&!e.altKey){stop();h.begin(h.kind==='date'||h.options||(h.kind==='number'&&!/[\d-]/.test(e.key))?undefined:e.key);}
-   else if(e.key.startsWith('Arrow')){
-    stop();const td=button.closest('td'),tr=button.closest('tr');if(!td||!tr)return;
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const list=Array.from(tr.querySelectorAll<HTMLElement>('[data-cell]>button')).filter(b=>getComputedStyle(b.closest('td')!).display!=='none');list[list.indexOf(button)+(e.key==='ArrowRight'?1:-1)]?.focus();}
-    else{const list=live.current.rowElements(),step=e.key==='ArrowDown'?1:-1;for(let i=list.indexOf(tr as HTMLElement)+step;i>=0&&i<list.length;i+=step){const next=list[i].children[td.cellIndex]?.querySelector<HTMLElement>('[data-cell]>button');if(next){next.focus();break;}}}
-   }
   };
   const onPaste=(e:ClipboardEvent)=>{const button=cellButton(e);if(!button)return;e.preventDefault();live.current.paste(button,e.clipboardData?.getData('text/plain')??'');};
-  const saved=(e:Event)=>{const d=(e as CustomEvent<CellSaved>).detail;setUndo(old=>[...old.slice(-19),[d]]);};
+  const saved=(e:Event)=>{const d=(e as CustomEvent<CellSaved>).detail;setRedo([]);setUndo(old=>[...old.slice(-19),[d]]);};
+  const move=(e:Event)=>{const d=(e as CustomEvent<{dx:number;dy:number}>).detail;live.current.step(e.target,d.dx,d.dy);};
+  // Tarik tepi kanan judul kolom untuk mengubah lebarnya; klik dua kali untuk mengembalikan.
+  let resized=false;
+  const edge=(e:MouseEvent)=>{const th=e.target instanceof Element?e.target.closest<HTMLElement>('thead th:not(.pf-select-cell):not(.pf-row-actions)'):null;return th&&th.getBoundingClientRect().right-e.clientX<7?th:null;};
+  const hover=(e:PointerEvent)=>{if(e.target instanceof Element){const th=e.target.closest<HTMLElement>('thead th');if(th)th.style.cursor=edge(e)?'col-resize':'';}};
+  const grab=(e:PointerEvent)=>{
+   resized=false;const th=e.button===0&&e.pointerType!=='touch'?edge(e):null,column=th&&live.current.columnOf(th);if(!th||!column)return;
+   e.preventDefault();resized=true;const start=e.clientX,width=th.getBoundingClientRect().width;let next=width;
+   const drag=(m:PointerEvent)=>{next=Math.max(48,width+m.clientX-start);th.style.minWidth=th.style.width=next+'px';};
+   const end=()=>{document.removeEventListener('pointermove',drag);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);th.style.minWidth=th.style.width='';if(Math.abs(next-width)>2)live.current.setWidth(column,next);};
+   document.addEventListener('pointermove',drag);document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  };
+  const autoWidth=(e:MouseEvent)=>{const th=edge(e),column=th&&live.current.columnOf(th);if(column)live.current.setWidth(column,null);};
   const header=(e:MouseEvent)=>{
+   if(resized&&e.type==='click'){resized=false;return;}
    const th=e.target instanceof Element?e.target.closest('thead th'):null;if(!th||e.target instanceof Element&&e.target.closest('input,button,a,label'))return;
    const column=live.current.columnOf(th);if(!column||th.matches('.pf-select-cell,.pf-row-actions'))return;
    e.preventDefault();setMenu({x:e.clientX,y:e.clientY,title:column.title,groups:[live.current.columnItems(column)]});
   };
-  table.addEventListener('keydown',keys);table.addEventListener('paste',onPaste);table.addEventListener(CELL_SAVED,saved);
+  table.addEventListener('keydown',keys);table.addEventListener('paste',onPaste);table.addEventListener(CELL_SAVED,saved);table.addEventListener(CELL_MOVE,move);
+  table.addEventListener('pointermove',hover);table.addEventListener('pointerdown',grab);table.addEventListener('dblclick',autoWidth);
   table.addEventListener('contextmenu',header);table.addEventListener('click',header);
-  return()=>{table.removeEventListener('keydown',keys);table.removeEventListener('paste',onPaste);table.removeEventListener(CELL_SAVED,saved);table.removeEventListener('contextmenu',header);table.removeEventListener('click',header);};
+  return()=>{table.removeEventListener('keydown',keys);table.removeEventListener('paste',onPaste);table.removeEventListener(CELL_SAVED,saved);table.removeEventListener(CELL_MOVE,move);table.removeEventListener('pointermove',hover);table.removeEventListener('pointerdown',grab);table.removeEventListener('dblclick',autoWidth);table.removeEventListener('contextmenu',header);table.removeEventListener('click',header);};
  },[table]);
  useEffect(()=>()=>{if(press.current)clearTimeout(press.current);},[]);
  const cancelPress=()=>{if(press.current)clearTimeout(press.current);press.current=null;};
@@ -191,11 +250,12 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
    onClick:e=>{
     if(held.current){held.current=false;return;}
     if(e.target instanceof Element&&e.target.closest(CONTROL))return;
-    if(e.ctrlKey||e.metaKey||e.shiftKey||selected.length){toggle(row,e.shiftKey);return;}
-    // Dengan mouse, satu klik hanya memilih posisi seperti spreadsheet. Formulir dibuka lewat klik dua kali atau menu.
-    if(window.matchMedia?.('(pointer: coarse)').matches)base.onClick?.(e);
+    if(e.shiftKey&&!e.ctrlKey&&!e.metaKey)return; // Shift+klik memperluas blok sel; rentang baris lewat kotak centang.
+    if(e.ctrlKey||e.metaKey||selected.length){toggle(row,e.shiftKey);return;}
+    // Dengan mouse, satu klik hanya memilih posisi seperti spreadsheet. Di layar sentuh, ketukan sama dengan klik dua kali.
+    if(window.matchMedia?.('(pointer: coarse)').matches&&e.target instanceof Element){if(openOnDouble)open?.(row);else editOrExplain(row,e.target);}
    },
-   onDoubleClick:e=>{if(!(e.target instanceof Element&&e.target.closest(CONTROL))&&!e.ctrlKey&&!e.shiftKey)open?.(row);},
+   onDoubleClick:e=>{if(!(e.target instanceof Element&&e.target.closest(CONTROL))&&!e.ctrlKey&&!e.shiftKey){if(openOnDouble)open?.(row);else editOrExplain(row,e.target as Element);}},
    onKeyDown:e=>{if(e.target===e.currentTarget&&e.key==='Delete'&&remove){e.preventDefault();setRemoving([row]);return;}base.onKeyDown?.(e);},
    onContextMenu:e=>{
     if(!(e.target instanceof Element)||e.target.closest('input,select,textarea,a'))return;
@@ -223,7 +283,8 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
 
  const scope=selected.length?selected.length+' baris terpilih':paged?shown.length+' baris di halaman ini':shown.length+' baris';
  const bars:[string,()=>MenuState['groups']][]=[
-  ['Edit',()=>[[{text:'Urungkan perubahan sel',icon:icon(Undo2),hint:'Ctrl+Z',disabled:!undo.length||undoing,run:()=>void undoLast()}],
+  ['Edit',()=>[[{text:'Urungkan perubahan sel',icon:icon(Undo2),hint:'Ctrl+Z',disabled:!undo.length||undoing,run:()=>void undoLast()},{text:'Ulangi perubahan sel',icon:icon(Redo2),hint:'Ctrl+Y',disabled:!redo.length||undoing,run:()=>void redoLast()}],
+   [{text:'Cari dan ganti…',icon:icon(Replace),hint:'Ctrl+H',disabled:!shown.length,run:()=>setDialog({kind:'replace'})},{text:'Isi ke bawah',icon:icon(ArrowDownToLine),hint:'Ctrl+D',disabled:block.length<2,run:fillDown}],
    [{text:'Salin '+scope,icon:icon(Copy),disabled:!shown.length,run:()=>void copyRows(selected.length?selected:shown,true)},{text:'Pilih semua baris',checked:all,disabled:!shown.length,run:selectAll}],
    [remove&&{text:verb+' baris terpilih',icon:icon(Trash2),danger:true,disabled:!selected.length,run:()=>setRemoving(selected)}]]],
   ...(create?[['Sisipkan',()=>[[{text:'Tambah baris baru',icon:icon(Plus),run:create},duplicate&&{text:'Duplikat baris terpilih',icon:icon(CopyPlus),disabled:selected.length!==1,run:()=>duplicate(selected[0])}]]] as [string,()=>MenuState['groups']]]:[]),
@@ -250,8 +311,15 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
  const items=(list:T[]):RemoveItem[]=>(remove?.order?list.slice().sort(remove.order):list).map(r=>({id:id(r),label:label(r),blocked:remove!.blocked?.(r),confirm:remove!.confirm?.(r),run:reason=>remove!.run(r,reason)}));
  const columnTexts=(c:GridColumn,list:T[])=>{const t=grid.read();return list.map(r=>t.get(id(r))?.[c.index]??'');};
  const values=useMemo(()=>dialog?.kind==='filter'?[...new Set(rows.map(r=>grid.read().get(id(r))?.[dialog.column.index]??''))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true})):[],[dialog]); // eslint-disable-line react-hooks/exhaustive-deps -- daftar nilai dibekukan saat dialog dibuka
+ const blockStats=many?columnStats(block.flat().map(c=>cellText(c.td))).numeric:null,amount=(n:number)=>(blockStats?.money?'Rp ':'')+n.toLocaleString('id-ID',{maximumFractionDigits:2});
+ const blockText=blockSize+' sel'+(blockStats?' · Total '+amount(blockStats.sum)+' · Rata-rata '+amount(blockStats.average):'');
  const overlay=<>
   {menu&&<FloatingMenu menu={menu} onClose={closeMenu}/>}
+  {many&&!selected.length&&createPortal(<div role="toolbar" aria-label="Aksi blok sel" className="fixed z-40 left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 flex max-w-[calc(100vw-16px)] items-center gap-1 rounded-full border border-line-strong bg-surface px-2 py-1.5 shadow-xl text-sm no-print">
+   <span role="status" className="px-2 whitespace-nowrap">{blockText}</span>
+   <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-3 min-h-[40px] hover:bg-canvas" onClick={copyBlock}><Copy size={16}/>Salin</button>
+   <button type="button" aria-label="Tutup blok sel" className="inline-flex items-center justify-center rounded-full min-h-[40px] min-w-[40px] hover:bg-canvas" onClick={range.clear}><X size={16}/></button>
+  </div>,document.body)}
   {selected.length>0&&createPortal(<div role="toolbar" aria-label="Aksi baris terpilih" className="fixed z-40 left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 flex max-w-[calc(100vw-16px)] items-center gap-1 rounded-full border border-line-strong bg-surface px-2 py-1.5 shadow-xl text-sm no-print">
    <span role="status" className="px-2 font-semibold whitespace-nowrap">{selected.length} dipilih</span>
    <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-3 min-h-[40px] hover:bg-canvas" onClick={()=>void copyRows(selected)}><Copy size={16}/>Salin</button>
@@ -260,10 +328,11 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
    <button type="button" aria-label="Batalkan pilihan" className="inline-flex items-center justify-center rounded-full min-h-[40px] min-w-[40px] hover:bg-canvas" onClick={clear}><X size={16}/></button>
   </div>,document.body)}
   {removing&&remove&&<RemoveDialog items={items(removing)} verb={verb} note={remove.note} askReason={remove.askReason} onClose={()=>setRemoving(null)} onDone={message=>{notify(message);clear();}}/>}
+  {dialog?.kind==='replace'&&<ReplaceDialog columns={visibleColumns} onClose={()=>setDialog(null)} onApply={replaceAll}/>}
   {dialog?.kind==='filter'&&<ColumnFilterDialog title={dialog.column.title} values={values} allowed={grid.filters.get(dialog.column.index)} onClose={()=>setDialog(null)} onApply={v=>{grid.setFilter(dialog.column.index,v);setDialog(null);}}/>}
   {dialog?.kind==='stats'&&<ColumnStatsDialog title={dialog.column.title} texts={columnTexts(dialog.column,selected.length?selected:shown)} scope={'Dari '+scope+'.'} onClose={()=>setDialog(null)}/>}
   {dialog?.kind==='history'&&<RowHistoryDialog title={dialog.label} entityId={dialog.id} onClose={()=>setDialog(null)}/>}
-  {dialog?.kind==='changes'&&<CellChangesDialog title={dialog.title} note={dialog.note} changes={dialog.changes} onClose={()=>setDialog(null)} onDone={saved=>{if(!saved.length)return;notify(saved.length+' sel disimpan.');setUndo(old=>[...old.slice(-19),saved.map(({handle,from,to})=>({handle,from,to}))]);}}/>}
+  {dialog?.kind==='changes'&&<CellChangesDialog title={dialog.title} note={dialog.note} changes={dialog.changes} onClose={()=>setDialog(null)} onDone={saved=>{if(!saved.length)return;notify(saved.length+' sel disimpan.');setRedo([]);setUndo(old=>[...old.slice(-19),saved.map(({handle,from,to})=>({handle,from,to}))]);}}/>}
  </>;
  return {head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,selected};
 }

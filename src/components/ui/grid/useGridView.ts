@@ -3,9 +3,9 @@ import {compareCells} from '@/domain/gridData';
 
 export type GridColumn={index:number;child:number;title:string};
 type Sort={column:number;direction:1|-1};
-type Prefs={hidden:string[];compact:boolean;freeze:boolean};
+type Prefs={hidden:string[];compact:boolean;freeze:boolean;widths:Record<string,number>};
 const TOOL='.pf-select-cell,.pf-row-actions';
-const NO_PREFS:Prefs={hidden:[],compact:false,freeze:false};
+const NO_PREFS:Prefs={hidden:[],compact:false,freeze:false,widths:{}};
 const clean=(s:string)=>s.replace(/\s+/g,' ').trim();
 /** Teks yang terlihat di sel, tanpa pemberitahuan sementara seperti "Tersimpan". */
 export function cellText(node:Element):string{
@@ -13,7 +13,7 @@ export function cellText(node:Element):string{
  return clean(walk(node));
 }
 export const dataCells=(row:Element)=>Array.from(row.children).filter(c=>c.matches('td')&&!c.matches(TOOL));
-const load=(name:string):Prefs=>{try{const v=JSON.parse(localStorage.getItem('pf-grid:'+name)??'null') as Partial<Prefs>|null;return {hidden:Array.isArray(v?.hidden)?v.hidden.filter(x=>typeof x==='string'):[],compact:v?.compact===true,freeze:v?.freeze===true};}catch{return NO_PREFS;}};
+const load=(name:string):Prefs=>{try{const v=JSON.parse(localStorage.getItem('pf-grid:'+name)??'null') as Partial<Prefs>|null;return {hidden:Array.isArray(v?.hidden)?v.hidden.filter(x=>typeof x==='string'):[],compact:v?.compact===true,freeze:v?.freeze===true,widths:v?.widths&&typeof v.widths==='object'?Object.fromEntries(Object.entries(v.widths).filter(([,w])=>typeof w==='number'&&w>=48&&w<=900)):{}};}catch{return NO_PREFS;}};
 
 /** Urut, filter, cari, dan sembunyikan kolom. Hanya mengubah tampilan, tidak pernah mengubah data. */
 export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
@@ -69,11 +69,14 @@ export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
  const scope='[data-grid="'+uid+'"]';
  const css=[
   ...columns.filter(isHidden).map(c=>scope+'>*>tr>:nth-child('+c.child+'):not([colspan]){display:none}'),
+  // Sel yang sedang diedit tidak dipotong agar tombol simpannya tetap terlihat.
+  ...columns.filter(c=>prefs.widths[c.title]).map(c=>{const w=prefs.widths[c.title]+'px',cell=scope+'>*>tr>:nth-child('+c.child+'):not([colspan])';return cell+'{width:'+w+';min-width:'+w+'}'+cell+':not(:has(input,select)){max-width:'+w+';overflow:hidden;text-overflow:ellipsis}'+cell+' .pf-cell-long{min-width:0}';}),
   prefs.compact?scope+'>tbody>tr>td{padding-top:.125rem!important;padding-bottom:.125rem!important}':'',
   prefs.freeze&&columns.length?scope+'>*>tr>:nth-child('+(columns.find(c=>!isHidden(c))?.child??2)+'):not([colspan]){position:sticky;left:0;z-index:2;background:var(--pf-surface,#fff);box-shadow:1px 0 0 var(--pf-line,#dde4df)}':'',
  ].join('');
  return {table,headRef,columns,view:view as T[],visible:view.filter(shows),shows,active,read,css,
   sort,setSort,query,setQuery,filters,setFilter,prefs,updatePrefs,isHidden,
+  setWidth:(c:GridColumn,width:number|null)=>{const widths={...prefs.widths};if(width===null)delete widths[c.title];else widths[c.title]=Math.round(Math.min(900,Math.max(48,width)));updatePrefs({widths});},
   toggleColumn:(c:GridColumn)=>updatePrefs({hidden:isHidden(c)?prefs.hidden.filter(t=>t!==c.title):[...prefs.hidden,c.title]}),
   reset:()=>{setSort(null);setQuery('');setFilters(new Map());}};
 }

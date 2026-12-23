@@ -67,6 +67,7 @@ export const GrowingAreasPage: React.FC = () => {
   const manage = can('areas.manage');
   const tools = useRowTools<GrowingArea>({name:'Meja tanam',create:manage?openCreate:undefined,duplicate:manage?a=>{openEdit(a);setEditing(null);setForm(f=>({...f,code:''}));}:undefined,
     rows: filtered, id: (a) => a.id, label: (a) => a.code, open: manage ? openEdit : undefined,
+    locked: (_, c) => ['Terisi','Utilisasi','Status'].includes(c) ? 'Kolom “' + c + '” mengikuti catatan tanam di meja ini.' : undefined,
     remove: manage ? {
       note: 'Meja hilang dari daftar dan pilihan input. Riwayat produksi tetap tersimpan.',
       blocked: (a) => a.occupiedHoles ? 'Meja masih terisi tanaman.' : undefined,
@@ -181,7 +182,7 @@ export const GrowingAreasPage: React.FC = () => {
                   <td className="px-4 py-2.5 font-semibold"><InlineEditableCell label={"Kode "+a.code} value={a.code??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"code",v)}>{a.code}</InlineEditableCell></td>
                   <td className="px-4 py-2.5"><InlineEditableCell label={"Nama "+a.code} value={a.name??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"name",v)}>{a.name}</InlineEditableCell></td>
                   <td className="px-4 py-2.5"><InlineEditableCell label={"Zona "+a.code} value={a.zone??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"zone",v)}>Zona {a.zone}</InlineEditableCell></td>
-                  <td className="px-4 py-2.5">{a.installationType}</td>
+                  <td className="px-4 py-2.5"><InlineEditableCell label={"Instalasi "+a.code} options={['NFT','DFT','FLOATING_RAFT','WICK','NURSERY','OTHER'].map(v=>({value:v,label:v}))} value={a.installationType} editable={can("areas.manage")} onSave={v=>saveCell(a,"installationType",v)}>{a.installationType}</InlineEditableCell></td>
                   <td className="px-4 py-2.5 text-right tabular-nums">
                     <InlineEditableCell label={"Kapasitas "+a.code} value={a.capacityHoles??""} editable={can("areas.manage")} kind="number" min={a.occupiedHoles} step={1} required={false} onSave={v=>saveCell(a,"capacityHoles",v)}>{a.capacityHoles !== null ? formatNumber(a.capacityHoles) : '—'}</InlineEditableCell>
                   </td>
@@ -190,9 +191,9 @@ export const GrowingAreasPage: React.FC = () => {
                     {formatPercent(calculateAreaUtilization(a.occupiedHoles, a.capacityHoles))}
                   </td>
                   <td className="px-4 py-2.5">
-                    <Badge tone={a.verificationStatus === 'verified' ? 'success' : 'warning'}>
+                    <InlineEditableCell label={"Verifikasi "+a.code} options={[...(a.verificationStatus==='provisional'?[{value:'provisional',label:'Cek posisi'}]:[]),{value:'verified',label:'Terverifikasi'},{value:'unverified',label:'Belum Verifikasi'}]} value={a.verificationStatus} editable={can("areas.manage")} onSave={v=>saveCell(a,"verificationStatus",v)}><Badge tone={a.verificationStatus === 'verified' ? 'success' : 'warning'}>
                       {a.verificationStatus === 'verified' ? 'Terverifikasi' : 'Belum Verifikasi'}
-                    </Badge>
+                    </Badge></InlineEditableCell>
                   </td>
                   <td className="px-4 py-2.5 text-xs">{AREA_STATUS_LABELS[a.operationalStatus]}</td>
                   {tools.menuCell(a)}

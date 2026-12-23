@@ -42,6 +42,7 @@ export const CustomersPage: React.FC = () => {
   const tools = useRowTools<Customer>({name:'Pelanggan',create:manage?openNew:undefined,duplicate:manage?c=>{openEdit(c);setEditing(null);}:undefined,
     rows, id: (c) => c.id, label: (c) => c.name, open: manage ? openEdit : undefined,
     actions: (c) => manage && !c.isActive ? [{ label: 'Aktifkan kembali', icon: <RotateCcw size={16} />, run: () => { void archiveCustomerTx({ id: c.id, expectedUpdatedAt: c.updatedAt, active: true }, currentUser).then(() => notify(c.name + ' aktif kembali.')).catch((e: Error) => notify(e.message, 'error')); } }] : [],
+    locked: (_, c) => c === 'Tarif khusus' ? 'Tarif khusus bisa berisi beberapa komoditas. Klik kanan, lalu Edit semua isian untuk mengaturnya.' : c === 'Kode' ? 'Kode dibuat otomatis dan tidak bisa diubah.' : undefined,
     remove: manage ? {
       note: 'Pelanggan hilang dari daftar dan pilihan pesanan. Pesanan, faktur, dan pembayaran lama tetap utuh, dan pelanggan bisa diaktifkan kembali kapan saja.',
       askReason: false,

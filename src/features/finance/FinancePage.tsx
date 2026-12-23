@@ -93,6 +93,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     name:titles[view],rows:ledgerRows,paged:true,id:t=>t.id,label:t=>t.transactionCode,
     create:manage?()=>{setError('');setModalOpen(true);}:undefined,
     duplicate:manage?t=>{setError('');setForm({requestId:generateId(),transactionDate:getJakartaToday(),type:t.type==='KOREKSI'?'PENGELUARAN':t.type,category:t.category,description:t.description,amountIdr:String(t.amountIdr),accountId:t.accountId,destinationAccountId:t.destinationAccountId??'',paymentMethod:t.paymentMethod});setModalOpen(true);}:undefined,
+    locked:()=>'Buku kas tidak diketik ulang supaya saldonya selalu cocok. Klik kanan, pilih Batalkan, lalu Duplikat baris untuk mencatat yang benar.',
     remove:manage?{
       verb:'Batalkan',note:'Dibuat transaksi pembalik sehingga saldo kembali seperti semula. Catatan asli tetap ada di buku kas.',
       blocked:t=>t.isReversal?'Ini transaksi pembalik.':t.reversalTransactionId?'Sudah dibalikkan.':t.approvalStatus!=='DISETUJUI'?'Transaksi belum disetujui atau sudah dibatalkan.':t.invoiceId?'Berasal dari pembayaran invoice. Balikkan lewat menu Piutang.':t.purchaseId?'Berasal dari pembelian. Koreksi lewat menu Pembelian.':t.trainingSaleId?'Berasal dari penjualan sayur pelatihan. Koreksi lewat menu Pelatihan.':undefined,

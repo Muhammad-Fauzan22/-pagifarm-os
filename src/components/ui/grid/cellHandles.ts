@@ -10,6 +10,8 @@ export type CellHandle={
  save:(text:string)=>Promise<void>;
 };
 export type CellSaved={handle:CellHandle;from:string;to:string};
+/** Dikirim setelah Enter atau Tab di editor sel, supaya tabel pindah ke sel berikutnya. */
+export const CELL_MOVE='pf-cell-move';
 export const CELL_SAVED='pf-cell-saved';
 const handles=new WeakMap<Element,CellHandle>();
 export const registerCell=(el:Element,handle:CellHandle)=>{handles.set(el,handle);};

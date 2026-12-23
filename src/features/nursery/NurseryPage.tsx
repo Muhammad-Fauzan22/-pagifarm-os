@@ -37,7 +37,7 @@ export const NurseryPage: React.FC = () => {
   }
   const rows=(batches??[]).slice().sort((a,b)=>b.sowingDate.localeCompare(a.sowingDate));
   const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
-  const tools=useRowTools<NurseryBatch>({name:'Persemaian',create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
+  const tools=useRowTools<NurseryBatch>({name:'Persemaian',create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,locked:(_,c)=>['Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari baki dan catatan pindah tanam.':c==='Kode'?'Kode dibuat otomatis dan tidak bisa diubah.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
     remove:{note:'Batch dihapus dari daftar. Batch yang sudah dipakai pindah tanam tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
       blocked:row=>!mayEditOperational(currentUser,{kind:'nursery',row})?'Akun ini tidak berhak menghapus batch ini.':row.transplantedSeedlings||row.actualTransplantDate?'Sudah dipakai pindah tanam. Hapus catatan pindah tanamnya dahulu.':undefined,
       run:(row,reason)=>removeProductionTx({kind:'nursery',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
@@ -46,7 +46,7 @@ export const NurseryPage: React.FC = () => {
   const areaById=new Map(areas.map(a=>[a.id,a]));
   const nurseryAreas=areas.filter(a=>a.areaFunction==='nursery'&&!a.isArchived&&a.verificationStatus!=='provisional');
   const inline=(b:NurseryBatch)=>b.recordingVersion===2&&mayEditOperational(currentUser,{kind:'nursery',row:b});
-  const saveCell=async(b:NurseryBatch,patch:Partial<{sowingDate:string;cropVarietyId:string;nurseryAreaId:string;trayCount:number}>)=>{
+  const saveCell=async(b:NurseryBatch,patch:Partial<{sowingDate:string;cropVarietyId:string;nurseryAreaId:string;trayCount:number;seedLot:string;notes:string}>)=>{
     await editNurseryTx({fields:{requestId:b.id,sowingDate:b.sowingDate,cropVarietyId:b.cropVarietyId,nurseryAreaId:b.nurseryAreaId,trayCount:b.trayCount??0,seedLot:b.seedLot??'',notes:b.notes??'',...patch},responsibleId:b.responsibleId,expectedUpdatedAt:b.updatedAt,reason:CELL_EDIT_REASON},currentUser);
   };
   const cropOptions=crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName})),areaOptions=nurseryAreas.map(a=>({value:a.id,label:a.code}));
@@ -64,15 +64,16 @@ export const NurseryPage: React.FC = () => {
     <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={can('nursery.manage')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Tambah Semai</Button>}/>
     <Card padding="none" className="overflow-x-auto">
       {tools.bar}<table className="w-full text-sm whitespace-nowrap">
-        <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
+        <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah','Lot Benih','Catatan'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
         <tbody className="divide-y divide-line">{tools.view.map(b=><tr key={b.id} {...tools.rowProps(b)}>{tools.cell(b)}
           <td className="px-4 py-3 font-semibold">{b.batchCode}</td><td className="px-4 py-3"><InlineEditableCell label={'Tanggal semai '+b.batchCode} kind="date" value={b.sowingDate} editable={inline(b)} onSave={v=>saveCell(b,{sowingDate:v})}>{formatDateShort(b.sowingDate)}</InlineEditableCell></td>
           <td className="px-4 py-3"><InlineEditableCell label={'Komoditas '+b.batchCode} value={b.cropVarietyId} options={cropOptions} editable={inline(b)} onSave={v=>saveCell(b,{cropVarietyId:v})}>{cropById.get(b.cropVarietyId)?.varietyName??'—'}</InlineEditableCell></td>
           <td className="px-4 py-3"><InlineEditableCell label={'Meja semai '+b.batchCode} value={b.nurseryAreaId} options={areaOptions} editable={inline(b)} onSave={v=>saveCell(b,{nurseryAreaId:v})}>{areaById.get(b.nurseryAreaId)?.code??'—'}</InlineEditableCell></td>
           <td className="px-4 py-3 tabular-nums"><InlineEditableCell label={'Jumlah baki '+b.batchCode} kind="number" min={1} max={100000} step={1} value={b.trayCount??''} editable={inline(b)} onSave={v=>saveCell(b,{trayCount:Number(v)})}>{formatNumber(b.trayCount)}</InlineEditableCell></td>
           {[formatNumber(b.seedsSown),formatNumber(b.successfulSeedlings),formatPercent(calculateGerminationRate(b.successfulSeedlings,b.seedsSown)),formatNumber(b.transplantedSeedlings),formatNumber(calculateRemainingSeedlings(b.successfulSeedlings,b.transplantedSeedlings,b.rejectedSeedlings)),formatDateShort(b.expectedTransplantDate)].map((v,i)=><td key={i} className="px-4 py-3 tabular-nums">{v}</td>)}
+          <td className="px-4 py-3"><InlineEditableCell label={'Lot benih '+b.batchCode} required={false} value={b.seedLot??''} editable={inline(b)} onSave={v=>saveCell(b,{seedLot:v})}/></td><td className="px-4 py-3"><InlineEditableCell label={'Catatan '+b.batchCode} required={false} value={b.notes??''} editable={inline(b)} onSave={v=>saveCell(b,{notes:v})}/></td>
         {tools.menuCell(b)}
-        </tr>)}{!batches.length&&<tr><td colSpan={13} className="p-5 text-ink-secondary">Belum ada batch semai.</td></tr>}</tbody>
+        </tr>)}{!batches.length&&<tr><td colSpan={15} className="p-5 text-ink-secondary">Belum ada batch semai.</td></tr>}</tbody>
       </table>
     </Card>
     {tools.overlay}

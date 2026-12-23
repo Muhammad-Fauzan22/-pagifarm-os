@@ -152,9 +152,9 @@ export const CropsPage: React.FC = () => {
                   <InlineEditableCell label={"Susut "+c.varietyName} value={c.expectedLossPct??""} editable={can("crops.manage")} kind="number" min={0} max={100} step={0.01} required={false} onSave={v=>saveCell(c,"expectedLossPct",v)}>{c.expectedLossPct !== null ? `${c.expectedLossPct}%` : '—'}</InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5">
-                  <Badge tone={c.verificationStatus === 'verified' ? 'success' : 'warning'}>
+                  <InlineEditableCell label={"Status parameter "+c.varietyName} options={[{value:'verified',label:'Terverifikasi'},{value:'unverified',label:'Belum Verifikasi'}]} value={c.verificationStatus==="verified"?"verified":"unverified"} editable={can("crops.manage")} onSave={v=>saveCell(c,"verificationStatus",v)}><Badge tone={c.verificationStatus === 'verified' ? 'success' : 'warning'}>
                     {c.verificationStatus === 'verified' ? 'Terverifikasi' : 'Belum Verifikasi'}
-                  </Badge>
+                  </Badge></InlineEditableCell>
                 </td>
                 {tools.menuCell(c)}
               </tr>

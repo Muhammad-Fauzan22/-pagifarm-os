@@ -23,6 +23,7 @@ export function TrainingProducePanel(){
  const batch=(s:TrainingProduceSale)=>cycles.find(c=>c.id===s.cycleId)?.batchCode??'—';
  const rows:Row[]=eligible.flatMap(event=>(event.produceSales??[]).map(sale=>({event,sale})));
  const tools=useRowTools<Row>({name:'Penjualan sayur pelatihan',rows,id:r=>r.sale.id,label:r=>r.event.title+' · '+batch(r.sale),
+  locked:()=>'Penjualan ini sudah masuk kas. Klik kanan, lalu Edit semua isian untuk mengoreksi beserta kasnya.',
   open:authorized?r=>{if(r.sale.reversedAt)notify('Penjualan ini sudah dibatalkan.','info');else open(r.event,r.sale);}:undefined,create:authorized&&eligible.length?()=>open(eligible[0]):undefined,
   remove:authorized?{verb:'Batalkan',note:'Kas dikoreksi dengan transaksi pembalik dan perkiraan panen mejanya dikembalikan.',blocked:r=>r.sale.reversedAt?'Sudah dibatalkan.':undefined,run:reverse}:undefined});
  return <><Card padding="none"><div className="flex flex-wrap justify-between gap-2 p-4 pb-1"><h2 className="text-lg font-semibold">Penjualan sayur saat pelatihan</h2>{authorized&&<Button disabled={!eligible.length} onClick={()=>open(eligible[0])}>+ Catat penjualan</Button>}</div><p className="text-sm text-ink-secondary px-4 pb-3">Penjualan langsung dari meja, 1 pack = 250 gram. Catat hanya uang yang sudah diterima; jangan catat panen yang sama lagi ke gudang. Total tambahan: {formatCurrency(eligible.reduce((n,e)=>n+trainingProduceRevenue(e),0))}.</p>

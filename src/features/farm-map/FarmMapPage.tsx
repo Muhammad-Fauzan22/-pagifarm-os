@@ -54,6 +54,8 @@ type DrawerMode = 'detail' | 'calc' | 'monitoring' | 'task' | 'edit_area';
 
 const ZONE_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
+import { SharedTable } from '@/components/ui/SharedTable';
+
 export const FarmMapPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, isOnline, can, notify } = useApp();
@@ -738,26 +740,20 @@ export const FarmMapPage: React.FC = () => {
             </Card>
           ) : (
             <Card padding="none" className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <SharedTable name="Daftar meja" rows={filteredAreas} id={a=>a.id} label={a=>'Meja '+a.code} open={selectBed} openOnDouble editable={()=>false}>{tools=><table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-                  <tr>
+                  <tr>{tools.head}
                     <th className="text-left px-4 py-3 font-medium">Kode / Nama</th>
                     <th className="text-left px-4 py-3 font-medium">Zona</th>
                     <th className="text-left px-4 py-3 font-medium">Fungsi / Tipe</th>
                     <th className="text-right px-4 py-3 font-medium">Kapasitas</th>
                     <th className="text-right px-4 py-3 font-medium">Terisi</th>
-                    <th className="text-left px-4 py-3 font-medium">Status</th>
+                    <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {filteredAreas.map((a) => (
-                    <tr
-                      key={a.id}
-                      onClick={() => selectBed(a)}
-                      className={`cursor-pointer hover:bg-forest-surface/40 ${
-                        selectedArea?.id === a.id && !selectedFacility ? 'bg-forest-surface/60' : ''
-                      }`}
-                    >
+                  {tools.view.map((a) => (
+                    <tr key={a.id} {...tools.rowProps(a)}>{tools.cell(a)}
                       <td className="px-4 py-2.5 font-semibold text-ink">
                         {a.code}
                         {a.verificationStatus !== 'verified' ? ' ?' : ''}
@@ -786,7 +782,7 @@ export const FarmMapPage: React.FC = () => {
                             ? 'Cek posisi'
                             : AREA_STATUS_LABELS[a.operationalStatus]}
                         </Badge>
-                      </td>
+                      </td>{tools.menuCell(a)}
                     </tr>
                   ))}
                   {filteredFacilities.map((f) => (
@@ -797,18 +793,18 @@ export const FarmMapPage: React.FC = () => {
                         selectedFacility?.id === f.id ? 'bg-forest-surface/60' : ''
                       }`}
                     >
-                      <td className="px-4 py-2.5 font-semibold text-ink">{f.name}</td>
+                      <td/><td className="px-4 py-2.5 font-semibold text-ink">{f.name}</td>
                       <td className="px-4 py-2.5">Fasilitas</td>
                       <td className="px-4 py-2.5">{f.topic}</td>
                       <td className="px-4 py-2.5 text-right text-ink-muted">—</td>
                       <td className="px-4 py-2.5 text-right text-ink-muted">—</td>
                       <td className="px-4 py-2.5">
                         <Badge tone="neutral">Pendukung</Badge>
-                      </td>
+                      </td><td/>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table>}</SharedTable>
             </Card>
           )}
         </div>

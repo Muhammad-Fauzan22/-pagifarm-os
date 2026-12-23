@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {db} from '@/repositories/local/db';
-import {Button,ErrorBanner,Modal} from '@/components/ui';
+import {Button,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {auditText} from '@/domain/auditText';
 import {columnStats} from '@/domain/gridData';
 import {saveCell,type CellHandle} from './cellHandles';
@@ -56,4 +56,13 @@ export function RowHistoryDialog({title,entityId,onClose}:{title:string;entityId
   {!logs?<p className="text-sm">Memuat…</p>:!logs.length?<p className="text-sm text-ink-secondary">Belum ada perubahan yang tercatat untuk baris ini.</p>
   :<ol className="max-h-96 overflow-y-auto divide-y divide-line text-sm">{logs.map(l=><li key={l.id} className="py-2.5"><p className="[overflow-wrap:anywhere]">{auditText(l)}</p><p className="text-xs text-ink-secondary">{l.actorName} · {time(l.createdAt)}</p></li>)}</ol>}
  </Modal>;
+}
+
+export function ReplaceDialog({columns,onClose,onApply}:{columns:{index:number;title:string}[];onClose:()=>void;onApply:(find:string,replacement:string,column:number|null)=>void}){
+ const [find,setFind]=useState(''),[replacement,setReplacement]=useState(''),[column,setColumn]=useState('');
+ return <Modal open title="Cari dan ganti" maxWidth="sm" onClose={onClose}><form className="space-y-3" onSubmit={e=>{e.preventDefault();onApply(find,replacement,column===''?null:Number(column));}}>
+  <Input label="Cari" required autoFocus value={find} onChange={e=>setFind(e.target.value)}/><Input label="Ganti dengan" value={replacement} onChange={e=>setReplacement(e.target.value)}/>
+  <Select label="Kolom" value={column} onChange={e=>setColumn(e.target.value)} options={[{value:'',label:'Semua kolom'},...columns.map(c=>({value:String(c.index),label:c.title}))]}/>
+  <p className="text-xs text-ink-secondary">Hanya sel yang bisa diedit. Angka, tanggal, dan pilihan diganti bila seluruh isinya sama. Hasilnya diperiksa dulu sebelum disimpan.</p>
+  <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Batal</Button><Button type="submit" disabled={!find.trim()}>Lihat hasil</Button></div></form></Modal>;
 }

@@ -23,8 +23,11 @@ const paste=(el:Element,text:string)=>{const e=new Event('paste',{bubbles:true,c
 beforeEach(()=>{localStorage.clear();});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 
-it('satu klik tidak membuka formulir, klik dua kali pada baris membukanya',()=>{
- render(<Table/>);const td=screen.getByText('Bayam');fireEvent.click(td);expect(opened).not.toHaveBeenCalled();fireEvent.doubleClick(td);expect(opened).toHaveBeenCalledTimes(1);
+it('klik dua kali mengedit di sel atau menjelaskan alasannya, dan tidak pernah membuka formulir',()=>{
+ render(<Table/>);const name=screen.getByText('Bayam');fireEvent.click(name);fireEvent.doubleClick(name);
+ expect(opened).not.toHaveBeenCalled();expect(notify).toHaveBeenCalledWith(expect.stringContaining('Kolom “Nama”'),'info');
+ fireEvent.doubleClick(cell('Jumlah Bayam').closest('td')!);expect(screen.getByLabelText('Jumlah Bayam')).toHaveValue('9');
+ fireEvent.contextMenu(name);fireEvent.click(screen.getByRole('menuitem',{name:/Edit semua isian/}));expect(opened).toHaveBeenCalledTimes(1);
 });
 it('klik kanan membuka menu sel, baris, dan kolom',()=>{
  render(<Table/>);fireEvent.contextMenu(cell('Jumlah Bayam'));const menu=screen.getByRole('menu',{name:'Menu Bayam'});
@@ -63,4 +66,32 @@ it('kolom tersembunyi diingat dan bisa ditampilkan kembali',()=>{
  const page=render(<Table/>);fireEvent.contextMenu(screen.getByText('Catatan'));fireEvent.click(screen.getByRole('menuitem',{name:/Sembunyikan kolom/}));
  expect(document.querySelector('style')!.textContent).toContain(':nth-child(4)');page.unmount();render(<Table/>);
  fireEvent.click(screen.getByLabelText('Tampilkan semua kolom'));expect(document.querySelector('style')!.textContent).not.toContain(':nth-child(4)');
+});
+const press=(el:Element,type:string,init:MouseEventInit={})=>act(()=>{el.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,button:0,...init}));});
+const td=(name:string)=>cell(name).closest('td')!;
+it('menyeret memilih blok sel, menampilkan total, menyalin, dan mengosongkannya',async()=>{
+ const writeText=vi.fn().mockResolvedValue(undefined);vi.stubGlobal('navigator',Object.assign(Object.create(navigator),{clipboard:{writeText}}));
+ render(<Table/>);press(td('Jumlah Bayam'),'pointerdown');press(td('Jumlah Selada'),'pointerover');press(document.body,'pointerup');
+ expect(screen.getByText('3 sel · Total 21 · Rata-rata 7')).toBeInTheDocument();
+ fireEvent.keyDown(cell('Jumlah Bayam'),{key:'c',ctrlKey:true});await waitFor(()=>expect(writeText).toHaveBeenCalledWith('9\n10\n2'));
+ press(td('Catatan Selada'),'pointerdown',{shiftKey:true});expect(document.querySelectorAll('td[data-in-range]')).toHaveLength(6);
+ vi.unstubAllGlobals();
+});
+it('Ctrl+D mengisi ke bawah, lalu bisa diurungkan dan diulangi',async()=>{
+ render(<Table/>);cell('Jumlah Bayam').focus();press(td('Jumlah Bayam'),'pointerdown');press(document.body,'pointerup');
+ fireEvent.keyDown(cell('Jumlah Bayam'),{key:'ArrowDown',shiftKey:true});fireEvent.keyDown(cell('Jumlah Bayam'),{key:'ArrowDown',shiftKey:true});
+ fireEvent.keyDown(cell('Jumlah Bayam'),{key:'d',ctrlKey:true});fireEvent.click(within(screen.getByRole('dialog',{name:'Isi ke bawah'})).getByText('Simpan 2 sel'));
+ await waitFor(()=>expect(cell('Jumlah Selada')).toHaveTextContent('9'));await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+ fireEvent.keyDown(cell('Jumlah Bayam'),{key:'z',ctrlKey:true});await waitFor(()=>expect(cell('Jumlah Kale')).toHaveTextContent('10'));await waitFor(()=>expect(cell('Jumlah Selada')).toHaveTextContent('2'));
+ await waitFor(()=>{fireEvent.keyDown(cell('Jumlah Bayam'),{key:'y',ctrlKey:true});expect(cell('Jumlah Selada')).toHaveTextContent('9');});
+});
+it('Enter menyimpan lalu turun satu sel, dan Tab pindah ke kanan',async()=>{
+ render(<Table/>);fireEvent.keyDown(cell('Jumlah Bayam'),{key:'F2'});const input=screen.getByLabelText('Jumlah Bayam');fireEvent.change(input,{target:{value:'8'}});fireEvent.keyDown(input,{key:'Enter'});
+ await waitFor(()=>expect(cell('Jumlah Kale')).toHaveFocus());expect(cell('Jumlah Bayam')).toHaveTextContent('8');
+ fireEvent.keyDown(cell('Jumlah Kale'),{key:'Tab'});expect(cell('Catatan Kale')).toHaveFocus();
+});
+it('cari dan ganti hanya mengubah sel yang cocok lewat pratinjau',async()=>{
+ render(<Table/>);fireEvent.keyDown(cell('Jumlah Bayam'),{key:'h',ctrlKey:true});
+ fireEvent.change(screen.getByLabelText('Cari'),{target:{value:'x'}});fireEvent.change(screen.getByLabelText('Ganti dengan'),{target:{value:'segar'}});fireEvent.click(screen.getByText('Lihat hasil'));
+ const input=await screen.findByLabelText('Catatan Kale');expect(input).toHaveValue('segar');expect(cell('Catatan Bayam')).toHaveTextContent('—');
 });

@@ -62,6 +62,13 @@ export const TrainingPage: React.FC = () => {
   const history = events.filter(ev=>!!ev.historicalReference).sort((a,b)=>b.eventDate.localeCompare(a.eventDate));
   const edited = events.find(e=>e.id===editId);
   const editingHistory=!!edited?.historicalReference;
+  const canEdit=(ev:StoredTrainingEvent)=>can('training.manage')&&!ev.booking;
+  const saveCell=async(ev:StoredTrainingEvent,patch:Partial<Pick<StoredTrainingEvent,'title'|'syllabus'|'eventDate'|'participants'|'revenueIdr'|'expenseIdr'|'teamFeeIdr'|'marketingBudgetIdr'|'primarySharePct'>>)=>{
+    const next={...ev,...patch};
+    if(isCloud)await cloudCommand('saveTraining',[{...next,expectedUpdatedAt:ev.updatedAt}]);
+    else{if(ev.produceSales?.length&&next.eventDate!==ev.eventDate)throw Error('Tanggal terkait penjualan tidak dapat diubah.');await db.trainingEvents.put({...next,updatedAt:new Date().toISOString()});await db.agendaEvents.put({id:'training-'+next.id,title:next.title,date:next.eventDate,category:'PELATIHAN',source:'training',creatorId:currentUser.id,linkPath:'/pelatihan'});}
+    notify('Sel pelatihan disimpan.');
+  };
   const saveHistoryCell=async(ev:StoredTrainingEvent,key:"title"|"eventDate"|"participants",value:string)=>{
     const next={...ev,[key]:key==="participants"?Number(value):value};
     if(!next.title.trim()||next.title.length>120||!Number.isInteger(next.participants)||next.participants<0||!/^\d{4}-\d{2}-\d{2}$/.test(next.eventDate))throw new Error("Isi program, tanggal dan jumlah yang valid.");
@@ -153,7 +160,7 @@ export const TrainingPage: React.FC = () => {
     blocked: (ev: StoredTrainingEvent) => ev.booking ? 'Berasal dari booking yang sudah dikonfirmasi. Koreksi lewat bagian Booking.' : undefined,
     run: (ev: StoredTrainingEvent) => handleDelete(ev.id),
   } : undefined;
-  const doneTools = useRowTools<StoredTrainingEvent>({name:'Pelatihan terlaksana',create:manage?openNew:undefined, rows: summaries.map((s) => s.raw), id: (e) => e.id, label: (e) => e.title, open: manage ? (e) => { if (e.booking) notify('Program dari booking dikoreksi lewat bagian Booking.', 'info'); else openEdit(e); } : undefined, remove: removal });
+  const doneTools = useRowTools<StoredTrainingEvent>({name:'Pelatihan terlaksana',create:manage?openNew:undefined, rows: summaries.map((s) => s.raw), id: (e) => e.id, label: (e) => e.title, locked: (e, c) => e.booking ? 'Program ini berasal dari booking. Ubah lewat tabel Booking di halaman ini.' : c === 'Profit Bersih' ? 'Profit dihitung otomatis dari pendapatan dan biaya.' : undefined, open: manage ? (e) => { if (e.booking) notify('Program dari booking dikoreksi lewat bagian Booking.', 'info'); else openEdit(e); } : undefined, remove: removal });
   const historyTools = useRowTools<StoredTrainingEvent>({name:'Riwayat pelatihan', rows: history, id: (e) => e.id, label: (e) => e.title, open: manage ? openEdit : undefined, remove: removal });
 
   return (
@@ -202,17 +209,19 @@ export const TrainingPage: React.FC = () => {
             ) : (
               doneTools.view.map((raw) => { const { totalCost, summary } = summaries.find((s) => s.raw.id === raw.id)!; return (
                 <tr key={raw.id} {...doneTools.rowProps(raw)}>{doneTools.cell(raw)}
-                  <td className="px-4 py-2.5 whitespace-nowrap">{formatDateShort(raw.eventDate)}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap"><InlineEditableCell label={'Tanggal '+raw.title} kind="date" value={raw.eventDate} editable={canEdit(raw)} onSave={v=>saveCell(raw,{eventDate:v})}>{formatDateShort(raw.eventDate)}</InlineEditableCell></td>
                   <td className="px-4 py-2.5">
-                    <div className="font-medium">{raw.title}</div>
-                    {raw.syllabus && <div className="text-[11px] text-ink-secondary">{raw.syllabus}</div>}
+                    <div className="font-medium"><InlineEditableCell label={'Program '+raw.title}  value={raw.title} editable={canEdit(raw)} onSave={v=>saveCell(raw,{title:v})}>{raw.title}</InlineEditableCell></div>
+                    <div className="text-[11px] text-ink-secondary"><InlineEditableCell label={'Silabus '+raw.title} required={false} value={raw.syllabus??''} editable={canEdit(raw)} onSave={v=>saveCell(raw,{syllabus:v})}>{raw.syllabus||'—'}</InlineEditableCell></div>
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{summary.participants}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{formatCurrency(summary.revenueIdr)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Peserta '+raw.title} kind="number" min={0} step={1} value={raw.participants} editable={canEdit(raw)} onSave={v=>saveCell(raw,{participants:Number(v)})}>{summary.participants}</InlineEditableCell></td>
+                  <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Pendapatan '+raw.title} kind="number" min={0} step={1} value={raw.revenueIdr} editable={canEdit(raw)} onSave={v=>saveCell(raw,{revenueIdr:Number(v)})}>{formatCurrency(summary.revenueIdr)}</InlineEditableCell></td>
                   <td className="px-4 py-2.5 text-right tabular-nums">
                     <div>{formatCurrency(totalCost)}</div>
                     <div className="text-[10px] text-ink-secondary">
-                      Fee {formatCurrency(raw.teamFeeIdr ?? 0)} · Mkt {formatCurrency(raw.marketingBudgetIdr ?? 0)}
+                      <InlineEditableCell label={'Biaya operasional '+raw.title} kind="number" min={0} step={1} value={raw.expenseIdr} editable={canEdit(raw)} onSave={v=>saveCell(raw,{expenseIdr:Number(v)})}>Operasional {formatCurrency(raw.expenseIdr)}</InlineEditableCell>
+                      <InlineEditableCell label={'Fee tim '+raw.title} kind="number" min={0} step={1} value={raw.teamFeeIdr??0} editable={canEdit(raw)} onSave={v=>saveCell(raw,{teamFeeIdr:Number(v)})}>Fee {formatCurrency(raw.teamFeeIdr ?? 0)}</InlineEditableCell>
+                      <InlineEditableCell label={'Marketing '+raw.title} kind="number" min={0} step={1} value={raw.marketingBudgetIdr??0} editable={canEdit(raw)} onSave={v=>saveCell(raw,{marketingBudgetIdr:Number(v)})}>Mkt {formatCurrency(raw.marketingBudgetIdr ?? 0)}</InlineEditableCell>
                     </div>
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums font-semibold">
@@ -221,8 +230,7 @@ export const TrainingPage: React.FC = () => {
                     </Badge>
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">
-                    {raw.primarySharePct}%: {formatCurrency(summary.primaryShareIdr)}
-                    <br />
+                    <InlineEditableCell label={'Bagi hasil (%) '+raw.title} kind="number" min={0} max={100} step={1} value={raw.primarySharePct} editable={canEdit(raw)} onSave={v=>saveCell(raw,{primarySharePct:Number(v)})}>{raw.primarySharePct}%: {formatCurrency(summary.primaryShareIdr)}</InlineEditableCell>
                     {100 - raw.primarySharePct}%: {formatCurrency(summary.secondaryShareIdr)}
                   </td>
                   {doneTools.menuCell(raw)}
