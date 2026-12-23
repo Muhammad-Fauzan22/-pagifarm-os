@@ -10,9 +10,9 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Contoh PDF: `scripts/qa/invoice-samples.ts`, fixture sintetis di `tests/fixtures/invoices.ts`.
 
 ## Belum selesai
-- Feedback visual Najwa; nomor invoice ramah cetak (INV-T/INV-G masih memakai UUID); rekening, kontak, dan penandatangan di Pengaturan (PDF aplikasi belum mencetak rekening).
+- Feedback visual Najwa; nomor invoice ramah cetak (INV-T/INV-G masih memakai UUID); rekening, kontak, dan penandatangan di Pengaturan (rekening sementara ada di `src/domain/invoicePayment.ts`, nama bank belum diberikan).
 - Editor tabel, merge/unmerge, template/versi, DOCX.
-- `npm audit --omit=dev`: papaparse 5.5.3 (high), fflate 0.8.2 (moderate); langkah audit di CI akan gagal sampai diperbarui.
+- papaparse dinaikkan ke 5.7.2 dan fflate ke 0.8.4 untuk menutup temuan `npm audit`.
 
 ## Produksi
 Tidak ada push, deploy, migrasi, atau perubahan database.

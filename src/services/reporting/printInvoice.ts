@@ -1,4 +1,5 @@
 import { buildInvoiceDocument, type InvoiceDocumentInput } from '@/domain/invoiceDocument';
+import { invoicePaymentLines } from '@/domain/invoicePayment';
 import { renderInvoicePdf } from './invoicePdf';
 
 async function loadLogo(): Promise<string | undefined> {
@@ -16,7 +17,7 @@ async function loadLogo(): Promise<string | undefined> {
 }
 
 export async function printInvoice(input: InvoiceDocumentInput): Promise<void> {
-  const model = buildInvoiceDocument(input);
+  const model = buildInvoiceDocument({ paymentLines: invoicePaymentLines(), ...input });
   const doc = await renderInvoicePdf(model, await loadLogo());
   doc.save(`${model.kind === 'DP' || model.kind === 'PELUNASAN' ? model.kind + '-' : ''}${model.number}.pdf`);
 }

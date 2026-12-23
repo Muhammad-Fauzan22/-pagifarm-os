@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildInvoiceDocument, defaultTrainingKind, type InvoiceDocument } from '@/domain/invoiceDocument';
+import { invoicePaymentLines } from '@/domain/invoicePayment';
 import { renderInvoicePdf } from '@/services/reporting/invoicePdf';
 import { grouped, invoice, manyItems, sale, training } from '../fixtures/invoices';
 
@@ -45,6 +46,11 @@ describe('model dokumen invoice', () => {
     expect(amount(d, 'Selisih dengan rincian')).toBe(-3500);
     expect([d.inactive, d.statusLabel, amount(d, 'Sisa tagihan')]).toEqual([true, 'Dibatalkan', 0]);
     expect(() => buildInvoiceDocument({ ...training('DP'), event: { ...training('DP').event!, id: 'lain' } })).toThrow('tidak sesuai');
+  });
+  it('mencantumkan rekening hanya selama masih ada tagihan', () => {
+    const paymentLines = invoicePaymentLines({ bankName: '', accountNumber: '000', accountHolder: 'Contoh' });
+    expect(buildInvoiceDocument({ ...sale(0), paymentLines }).paymentLines).toEqual(['Bank: [belum diisi]', 'No. rekening: 000', 'a.n. Contoh']);
+    expect(buildInvoiceDocument({ ...sale(373500), paymentLines }).paymentLines).toEqual([]);
   });
   it('tidak mengubah data transaksi sumber', () => {
     const input = grouped(), before = structuredClone(input);

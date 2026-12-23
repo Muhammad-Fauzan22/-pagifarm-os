@@ -156,6 +156,6 @@ export function buildInvoiceDocument({ invoice, customer, orders = [], event, ki
     benefits: booking ? [...booking.facilities] : [],
     dueLabel: outstanding === 0 ? '' : 'Bayar paling lambat ' + formatDateLong(kind === 'DP' && invoice.dpDueDate ? invoice.dpDueDate : invoice.dueDate),
     notes,
-    paymentLines,
+    paymentLines: outstanding > 0 ? paymentLines : [],
   };
 }
