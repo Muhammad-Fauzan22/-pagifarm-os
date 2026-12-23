@@ -1,6 +1,8 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {db} from '@/repositories/local/db';
+import {readAuditArchive} from '@/repositories/local/store';
+import type {AuditLog} from '@/types/entities';
 import {Button,ErrorBanner,Modal} from '@/components/ui';
 import {auditText} from '@/domain/auditText';
 import {columnStats} from '@/domain/gridData';
@@ -51,7 +53,10 @@ export function ColumnStatsDialog({title,texts,scope,onClose}:{title:string;text
 }
 
 export function RowHistoryDialog({title,entityId,onClose}:{title:string;entityId:string;onClose:()=>void}){
- const logs=useLiveQuery(async()=>(await db.auditLogs.filter(l=>l.entityId===entityId).toArray()).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,100),[entityId]);
+ const [old,setOld]=useState<AuditLog[]>([]);
+ useEffect(()=>{let active=true;readAuditArchive(entityId).then(rows=>{if(active)setOld(rows);},()=>undefined);return ()=>{active=false;};},[entityId]);
+ const recent=useLiveQuery(()=>db.auditLogs.filter(l=>l.entityId===entityId).toArray(),[entityId]);
+ const logs=recent&&[...recent,...old.filter(o=>!recent.some(r=>r.id===o.id))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,100);
  return <Modal open title={'Riwayat '+title} maxWidth="md" onClose={onClose}>
   {!logs?<p className="text-sm">Memuat…</p>:!logs.length?<p className="text-sm text-ink-secondary">Belum ada perubahan yang tercatat untuk baris ini.</p>
   :<ol className="max-h-96 overflow-y-auto divide-y divide-line text-sm">{logs.map(l=><li key={l.id} className="py-2.5"><p className="[overflow-wrap:anywhere]">{auditText(l)}</p><p className="text-xs text-ink-secondary">{l.actorName} · {time(l.createdAt)}</p></li>)}</ol>}

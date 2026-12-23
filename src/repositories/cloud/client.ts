@@ -138,7 +138,7 @@ export async function cloudCommand<T>(command: string, args: unknown[]): Promise
   const requestedGeneration = generation;
   return trackCriticalWork(() => enqueue(async () => {
     if (requestedGeneration !== generation) throw sessionChanged();
-    const reading=['cmsPrepareImage','cmsRead','cmsHistory'].includes(command);
+    const reading=['cmsPrepareImage','cmsRead','cmsHistory','readArchive','backupStatus','exportBackup'].includes(command);
     setSync(reading?'Memuat':'Menyimpan');
     try {
       const data=await request(command,args);

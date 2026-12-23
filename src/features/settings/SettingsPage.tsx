@@ -2,6 +2,7 @@ import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
 import { UpdateSettings } from '@/features/updates/UpdateShell';
+import { BackupSettings } from './BackupSettings';
 import { InvoiceProfileSettings } from './InvoiceProfileSettings';
 import { HarvestGradeSettings } from "./HarvestGradeSettings";
 import React, { useState } from 'react';
@@ -138,6 +139,7 @@ export const SettingsPage: React.FC = () => {
       </Card>
 
       <InvoiceProfileSettings />
+      <BackupSettings />
       <UpdateSettings />
       <DynamicOptionsEditor />
       <HarvestGradeSettings />

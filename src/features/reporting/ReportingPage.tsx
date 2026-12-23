@@ -48,7 +48,7 @@ export const ReportingPage: React.FC = () => {
   const allHarvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
   const allAreas = useLiveQuery(() => db.areas.toArray(), []);
-  const allMonitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
+  const { logs: allMonitoring, error: oldMonitoringError } = useMonitoringLogs(range.start, range.end);
   const allIncidents = useLiveQuery(() => db.incidents.toArray(), []);
   const inventory = useLiveQuery(() => db.inventoryItems.toArray(), []);
   const allTransactions = useLiveQuery(() => db.cashTransactions.toArray(), []);

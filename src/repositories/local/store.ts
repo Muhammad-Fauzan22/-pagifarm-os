@@ -107,3 +107,14 @@ import {removeManagedRowTx as removeManagedLocal} from './removeManagedRowEngine
 import {removeOperationalRowTx as removeOperationalLocal} from './removeOperationalEngine';
 export const removeManagedRowTx:typeof removeManagedLocal=(input,actor)=>isCloud?cloudCommand('removeManagedRowTx',[input]):trackCriticalWork(()=>removeManagedLocal(input,actor));
 export const removeOperationalRowTx:typeof removeOperationalLocal=(input,actor)=>isCloud?cloudCommand('removeOperationalRowTx',[input]):trackCriticalWork(()=>removeOperationalLocal(input,actor));
+
+export const readMonitoringArchive=(from:string,to:string):Promise<import('@/types/entities').MonitoringLog[]>=>isCloud?cloudCommand('readArchive',['monitoringLogs',from,to]):Promise.resolve([]);
+export const readAuditArchive=(entityId:string):Promise<import('@/types/entities').AuditLog[]>=>isCloud?cloudCommand('readArchive',['auditLogs',entityId]):Promise.resolve([]);
+export const backupStatus=():Promise<{last:string|null;count:number}>=>isCloud?cloudCommand('backupStatus',[]):Promise.resolve({last:null,count:0});
+/** Salinan demo tidak membawa sesi masuk maupun hash kata sandi. */
+export async function exportBackup():Promise<unknown>{
+ if(isCloud)return cloudCommand('exportBackup',[]);
+ const payload:Record<string,unknown[]>={};
+ for(const t of db.tables)if(!['syncQueue','authSessions','loginAttempts'].includes(t.name))payload[t.name]=(await t.toArray()).map(r=>t.name==='staff'?{...r,passwordHash:undefined,passwordSalt:undefined}:r);
+ return {version:0,payload,archive:[]};
+}

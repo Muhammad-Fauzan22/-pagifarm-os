@@ -7,9 +7,10 @@ import {LineChart,Line,XAxis,YAxis,Tooltip,Legend,ResponsiveContainer} from 'rec
 import {buildCsv,downloadBlob} from '@/utils/csv';
 import {buildExcelReport} from '@/services/reporting/exportExcel';
 import {exportToPdf} from '@/services/reporting/exportPdf';
+import {useMonitoringLogs} from './useMonitoringLogs';
 import {useApp} from '@/app/providers/AppContext';
 export function MonitoringAnalyticsPanel({range,areaFilter='',initialArea=''}:{range:{start:string;end:string};areaFilter?:string;initialArea?:string}){
- const logs=useLiveQuery(()=>db.monitoringLogs.toArray(),[]),cycles=useLiveQuery(()=>db.plantingCycles.toArray(),[]),harvests=useLiveQuery(()=>db.harvestRecords.toArray(),[]),areas=useLiveQuery(()=>db.areas.toArray(),[]);
+ const {logs,error:oldError}=useMonitoringLogs(range.start,range.end),cycles=useLiveQuery(()=>db.plantingCycles.toArray(),[]),harvests=useLiveQuery(()=>db.harvestRecords.toArray(),[]),areas=useLiveQuery(()=>db.areas.toArray(),[]);
  const [area,setArea]=useState(initialArea),[cycle,setCycle]=useState(''),[mode,setMode]=useState('period'),[busy,setBusy]=useState(false);const {notify}=useApp();
  const all=useMemo(()=>monitoringAnalytics(logs??[],cycles??[],harvests??[]),[logs,cycles,harvests]);
  const areaId=areaFilter||area||areas?.find(a=>all.some(r=>r.areaId===a.id))?.id||'',cycleId=cycle&&cycles?.some(c=>c.id===cycle&&c.areaId===areaId)?cycle:'';

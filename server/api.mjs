@@ -19,6 +19,8 @@ import {saveFinancialAccount} from '../src/repositories/local/financialAccountEn
 import * as commerce from '../src/repositories/local/commerceEngine.ts';
 import { BOGOR_BED_COORDS } from '../src/domain/farmLayout.ts';
 import { isDirective, isScheduled, jakartaDateTime, visibleNotification } from '../src/domain/coordination.ts';
+import { splitRuntimeArchive, monitoringCutoff } from '../src/domain/runtimeArchive.ts';
+import { getJakartaToday } from '../src/utils/format.ts';
 import { hasPermission, ALL_PERMISSIONS } from '../src/domain/policies.ts';
 import { generateId, generateCode } from '../src/utils/id.ts';
 import { generateDemoDataset } from '../src/data/demo/seed.ts';
@@ -302,6 +304,12 @@ async function handle(req){
   const ver=row.data.version,state=row.data.payload;
   await hydrate(state);
   const save=async(next,bootstrapHash=row.data.bootstrap_hash)=>{
+   const split=splitRuntimeArchive({...state,...next},getJakartaToday());
+   if(JSON.stringify(split.state).length>6000000)fail('Batas penyimpanan data tercapai. Hubungi administrator.',507);
+   const saved=await admin.rpc('pf_save_runtime',{p_expected:ver,p_payload:split.state,p_bootstrap_hash:bootstrapHash,p_archive:split.archive});
+   if(!saved.error){if(saved.data===null)fail('Data telah berubah. Perbarui halaman dan coba kembali.',409);return ver+1;}
+   // Migrasi 0008 belum terpasang: simpan seperti sebelumnya, tanpa memindahkan apa pun.
+   if(saved.error.code!=='PGRST202')fail('Gagal menyimpan perubahan.',503);
    if(JSON.stringify(next).length>6000000)fail('Batas data pilot tercapai. Hubungi administrator untuk pengarsipan.',507);
    const result=await admin.from('pf_runtime_state').update({payload:{...state,...next},version:ver+1,bootstrap_hash:bootstrapHash,updated_at:now()}).eq('id',1).eq('version',ver).select('version').maybeSingle();
    if(result.error)fail('Gagal menyimpan perubahan.',503);
@@ -365,7 +373,31 @@ async function handle(req){
    const clockChanged=!Number.isFinite(last)||(state.notifications||[]).some(n=>n.scheduledAt&&Date.parse(n.scheduledAt)>last&&Date.parse(n.scheduledAt)<=Date.parse(snapshotAt));
    return reply({user:publicUser(actor),version:ver,snapshotAt,data:body.version===ver&&!clockChanged?undefined:await filterSnapshot(state,actor)});
   }
+  if(['readArchive','backupStatus','exportBackup'].includes(command)){
+   if(actor.mustChangePassword)fail('Ganti kata sandi sementara terlebih dahulu.',403);
+   let rpc='pf_backup_status',params={};
+   if(command==='readArchive'){
+    const kind=en(args[0],['auditLogs','monitoringLogs']);if(!visible(actor,kind))fail('Akses ditolak.',403);
+    rpc='pf_read_archive';params={p_kind:kind,p_entity:null,p_from:null,p_to:null,...(kind==='auditLogs'?{p_entity:id(args[1])}:{p_from:date(args[1]),p_to:date(args[2])})};
+   }else if(actor.role!=='OWNER')fail('Hanya Pemilik yang dapat mengakses cadangan.',403);
+   if(command==='exportBackup')rpc='pf_export_backup';
+   const found=await admin.rpc(rpc,params),missing=found.error?.code==='PGRST202';
+   if(found.error&&!missing)fail('Arsip belum dapat dibaca. Coba kembali.',503);
+   let result=found.data;
+   if(missing)result=command==='readArchive'?[]:command==='backupStatus'?{last:null,count:0}:{version:ver,payload:state,archive:[]};
+   if(command==='readArchive'&&args[0]==='monitoringLogs')result=result.filter(r=>!r.historicalSource);
+   return reply({user:publicUser(actor),version:ver,result,data:body.version===ver?undefined:await filterSnapshot(state,actor)});
+  }
   if(body.version!==ver)fail('Data telah berubah. Perbarui halaman dan coba kembali.',409);
+  if(command==='createMonitoringLogV2Tx'||command==='createMonitoringLogTx'){
+   // Tanggal lama bisa sudah berada di arsip, jadi catatan ganda diperiksa di sana juga.
+   const v=args[0]??{};
+   if(typeof v.inspectionDate==='string'&&v.inspectionDate<monitoringCutoff(getJakartaToday())){
+    const found=await admin.rpc('pf_read_archive',{p_kind:'monitoringLogs',p_entity:id(v.areaId),p_from:date(v.inspectionDate),p_to:v.inspectionDate});
+    if(found.error&&found.error.code!=='PGRST202')fail('Arsip belum dapat dibaca. Coba kembali.',503);
+    if((found.data||[]).some(r=>r.shift===v.shift))fail('Monitoring untuk area ini pada tanggal dan shift tersebut sudah tercatat.');
+   }
+  }
   const result=await run(admin,actor,command,args);
   const next=await serialize();
   try{await save(next);}catch(e){if(command==='createUserTx'&&result?.id)await admin.auth.admin.deleteUser(result.id);throw e;}
