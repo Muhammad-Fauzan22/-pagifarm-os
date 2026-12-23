@@ -47,3 +47,7 @@
 ## P2/P3 ide baru (eksplorasi, tidak wajib dan belum disetujui)
 - [IDE] AI lokal Voice Assistant: mic → speech-to-text Bahasa Indonesia → parser TypeScript draft tugas → konfirmasi/edit → save lewat workflow role existing. Whisper Tiny multilingual quantized 31 MiB, Base 57 MiB alternatif, WASM. Download opsional/media permission, no audio cloud fallback tanpa approval, no paid AI API; test perangkat Android/iOS/desktop, noise kebun, nama meja, ambigu PIC/tanggal, storage/performance, offline draft dan sync; draf tidak boleh auto-submit. Peningkatan voice monitoring/panen/inventory setelah task pilot berhasil. Refs https://huggingface.co/ggerganov/whisper.cpp dan https://github.com/ggml-org/whisper.cpp/tree/master/examples/whisper.wasm.
 - [IDE] Mahasiswa Rp4 juta: Smart Crop Planner terpisah, satu area/dua crop, target siap jual dikurangi panen sudah tersedia, kapasitas lubang tersedia over dates, jadwal mundur, editable loss/yield, demo sintetis 10kg target - 4kg tersedia = 6kg; 150g x 80% survival => 50 lubang, 90% seed readiness => 56 benih, 40 lubang hanya 4,8kg → 1,2kg short. Rencana bukan aktual; CSV review, no API paid or prod DB access. Alternatif QR Edu-Tour dan engineering calculator/RAB. Belum dipilih; jangan jadikan blocker OS.
+
+## Catatan 23 Des (Claude)
+- [x] Rekening, kontak, dan penanda tangan invoice di Pengaturan; nomor invoice PF-YYMMDD-001 (di kode, belum tayang).
+- [x] Rekap monitoring semua meja; tabel dengan klik kanan dan edit dobel klik (di kode, belum tayang).

@@ -11,3 +11,12 @@
 | Produksi 2.2.6: versi, rute, database tujuan, logo | LULUS (tanpa login) |
 | Produksi setelah login, peran selain Owner, HP fisik, staging, cetak kertas | BELUM DIUJI |
 | DOCX, editor tabel | BELUM ADA |
+
+## 23 Desember 2026 | batch 1-4 (commit 6517741)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, build:edge | LULUS |
+| Unit/regresi | LULUS, 250 tes |
+| Bundle Edge | BERUBAH di batch 4, belum di-deploy |
+| Demo lokal, Owner, desktop gelap: tabel, rekap monitoring, form rekening, menu WhatsApp | LULUS (tampilan; form rekening belum disimpan dan tautan WhatsApp belum dibuka lewat layar) |
+| Build produksi batch 2-4, mode cloud, peran selain Owner, tema terang, HP fisik, cetak kertas | BELUM DIUJI |

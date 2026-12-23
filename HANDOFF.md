@@ -9,10 +9,16 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Mode demo: tombol Pemasok dan Barang ditampilkan dan disimpan lokal lewat `demoMasterCreateEngine.ts` (terpisah agar bundle Edge tidak berubah).
 - Contoh PDF: `scripts/qa/invoice-samples.ts`, fixture sintetis di `tests/fixtures/invoices.ts`.
 
+## Batch 1-4 setelah v2.2.6 (sudah di GitHub, BELUM tayang)
+- Batch 1-3 (sampai commit a76fe71, frontend saja): tabel ala Google Sheets (dobel klik, klik kanan, menu, pilih banyak) di modul operasional, Piutang, Pelatihan, Pengguna, Riwayat; invoice di Penjualan dan Pelatihan; rekap monitoring semua meja; rekening Bank Mandiri a.n. Firdaus.
+- Batch 4 (commit 6517741, PERLU deploy Edge sebelum frontend): `invoiceProfile` di Pengaturan (khusus Pemilik), nomor `PF-YYMMDD-001` untuk invoice baru, pengingat WhatsApp dari Piutang, panel RAB dihapus. Nomor invoice lama tidak diubah.
+- Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
+- Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
+
 ## Belum selesai
-- Feedback visual Najwa; nomor invoice ramah cetak (INV-T/INV-G masih memakai UUID); rekening, kontak, dan penandatangan di Pengaturan (rekening sementara ada di `src/domain/invoicePayment.ts`).
-- Editor tabel, merge/unmerge, template/versi, DOCX.
-- papaparse dinaikkan ke 5.7.2 dan fflate ke 0.8.4 untuk menutup temuan `npm audit`.
+- Feedback visual Najwa; editor tabel invoice, merge/unmerge, template/versi, DOCX.
+- Tahap 1 rencana: cadangan, batas penyimpanan 6 juta karakter, simpan bersamaan, staging, uji peran dan HP fisik.
+- `window.confirm/prompt` masih ada di Kalender, Impor, Notifikasi, Pengaturan, dan beberapa panel.
 
 ## Produksi
 Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhammad. Deploy Netlify 6b2bcdf409f468a2a6762025 dari commit 98e53e5; sebelumnya 6b29096458b96a81001111c9 (2.2.5). Edge API tetap v18, tanpa migrasi atau perubahan database.

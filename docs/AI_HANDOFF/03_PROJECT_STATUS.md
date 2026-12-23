@@ -14,3 +14,4 @@ OS v2.2.5 Batch35 saat pemeriksaan Netlify 23 Des current-ready. Website tetap B
 - Semua file kode dan aset runtime existing telah dicocokkan byte demi byte; tidak ada perubahan produksi, tidak ada credential baru atau dump live. Aset optional besar ditautkan.
 
 - 23 Des, Claude: Batch 36 tahap awal di branch lokal feature/invoice-builder (PDF A4 lima jenis, perbaikan booking, mode demo). Sudah di GitHub dan tayang di produksi sebagai v2.2.6 (frontend saja).
+- 23 Des, Claude: batch 1-4 setelah v2.2.6 di branch feature/invoice-builder, belum tayang. Batch 4 perlu deploy Edge lebih dulu. Rincian di HANDOFF.md.
