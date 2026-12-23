@@ -16,7 +16,6 @@ import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } 
 import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
-import { MonitoringMeasurementSummary } from './MonitoringMeasurementSummary';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { generateId } from '@/utils/id';
@@ -139,35 +138,7 @@ export const MonitoringPage: React.FC = () => {
       {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} range={range} areaFilter={areaFilter} initialArea={chartArea} />}
       {view === 'catatan' && <>
 
-      <div className="space-y-2 md:hidden">
-        {tools.view.map(l => (
-          <div key={l.id} {...tools.rowProps(l)}><Card>
-            <div className="flex justify-between gap-2 items-start">
-              <div className="min-w-0">
-                <div className="font-semibold">{areaById.get(l.areaId)?.code ?? '—'} · {formatDateShort(l.inspectionDate)}</div>
-                <div className="text-xs text-ink-secondary">{formatTimeWib(l.inspectionTime)} · {monitoringStatusLabel(l.shift)}</div>
-              </div>
-              {l.historicalSource && <Badge tone="neutral">Excel</Badge>}{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
-              <div className="flex shrink-0">{tools.checkbox(l)}{tools.menuButton(l)}</div>
-            </div>
-            <div className="mt-2"><MonitoringMeasurementSummary log={l} /></div>
-            <details className="mt-2 text-sm break-words">
-              <summary className="cursor-pointer text-ink-secondary py-2">Lihat detail</summary>
-              <p>Pompa: {monitoringStatusLabel(l.pumpCondition)}</p>
-              <p>Sirkulasi air: {monitoringStatusLabel(l.waterCirculation)}</p>
-              <p>Kebersihan gully / area: {monitoringStatusLabel(l.gullyCleanliness)} / {monitoringStatusLabel(l.areaCleanliness)}</p>
-              <p>Tanaman: {monitoringPlantLabel(l)}</p>
-              {l.historicalSource && <>
-                <p className="text-xs text-ink-muted">Sumber: {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</p>
-              </>}
-              {l.pestObservation && <p>Hama: {l.pestObservation}</p>}
-              {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
-              {l.notes && <p>Catatan: {l.notes}</p>}
-            </details>
-          </Card></div>
-        ))}
-      </div>
-      <Card padding="none" className="hidden md:block overflow-x-auto">
+      <Card padding="none" className="overflow-x-auto">
         {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}

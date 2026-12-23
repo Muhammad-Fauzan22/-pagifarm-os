@@ -30,5 +30,6 @@
 | Klik dua kali setiap kolom di 18 halaman (`all_tables.test.tsx`) | LULUS |
 | Chrome 1366 px dan 390 px, 26 halaman: tombol keluar layar, geser samping, menu tabel terpotong | LULUS; bukti skrip menangkap kerusakan juga diuji |
 | Chrome 1366 px, Pelanggan: seret blok, edit di sel, Enter turun, klik kanan, lebar kolom | LULUS |
-| Panjang halaman Monitoring dan Kalender | BELUM MEMENUHI standar |
+| Panjang halaman di HP (Beranda, Monitoring) | LULUS setelah diperbaiki |
+| Panjang Beranda di laptop | SEDIKIT di atas batas 5 layar |
 | iPhone fisik, mode cloud setelah login, peran selain Owner | BELUM DIUJI |

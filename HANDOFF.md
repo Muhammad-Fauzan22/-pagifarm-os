@@ -23,7 +23,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - `npm run qa:kenyamanan`: 26 halaman, laptop dan HP, sekitar 20 detik, hanya mencetak masalah.
 
 ## Belum selesai
-- Halaman panjang di HP: Monitoring 12 layar, Kalender 9 layar.
+- Beranda di laptop masih lebih dari 5 layar (batas skrip); peringatan sengaja tidak dipangkas. Di HP grafik dibuka lewat tombol, dan Monitoring memakai tabel bersama.
 - Feedback visual Najwa; editor tabel invoice, merge/unmerge, template/versi, DOCX.
 - Tahap 1 rencana: cadangan, batas penyimpanan 6 juta karakter, simpan bersamaan, staging, uji peran dan HP fisik.
 - `window.confirm/prompt` masih ada di Kalender, Impor, Notifikasi, Pengaturan, dan beberapa panel.

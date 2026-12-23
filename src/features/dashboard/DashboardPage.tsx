@@ -1,6 +1,6 @@
 import { auditText } from '@/domain/auditText';
 import {forecastRemaining} from '@/domain/trainingProduce';
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -47,7 +47,7 @@ import {
   formatPercent,
   getJakartaToday,
 } from '@/utils/format';
-import { Badge, Card, KpiCard, LoadingState, PageHeader } from '@/components/ui';
+import { Badge, Button, Card, KpiCard, LoadingState, PageHeader } from '@/components/ui';
 
 import { DateRangeControls } from '@/components/ui/DateRangeControls';
 import { OwnerAnnouncementCard } from '@/features/dashboard/OwnerAnnouncementCard';
@@ -59,6 +59,8 @@ import { inDateRange } from '@/domain/dateRange';
 const CHART_COLORS = ['#164B35', '#3D9B65', '#68B48A', '#B7791F', '#2865AC', '#C43D3D'];
 
 export const DashboardPage: React.FC = () => {
+  // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
+  const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
   const navigate = useNavigate();
   const { can } = useApp();
   const [periodRange, setPeriodRange] = useReportDateRange();
@@ -76,7 +78,7 @@ export const DashboardPage: React.FC = () => {
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
-  const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(8).toArray(), []);
+  const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(3).toArray(), []);
 
   if (!areas || !cycles || !harvests || !monitoring || !incidents || !tasks || !inventory || !invoices || !accounts || !transactions || !staff) {
     return <LoadingState label="Menghitung ringkasan dashboard..." />;
@@ -293,7 +295,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* Section B — Production Charts */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {charts > 0 && <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {can('forecast.view') && <ChartLink to="/estimasi-panen" title="Estimasi vs realisasi panen"><Card>
           <h2 className="text-base font-semibold text-ink mb-1">Estimasi vs Realisasi Panen (kg)</h2>
           <p className="text-xs text-ink-muted mb-4">Perbandingan per komoditas pada periode terpilih</p>
@@ -378,9 +380,12 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </Card></ChartLink>}
-      </section>
+      </section>}
 
-      <DashboardAnalytics harvests={harvests} monitoring={monitoring} incidents={incidents} transactions={transactions} range={periodRange}/>
+      {charts > 1 && <DashboardAnalytics harvests={harvests} monitoring={monitoring} incidents={incidents} transactions={transactions} range={periodRange}/>}
+      <Button variant="outline" aria-expanded={charts > 1} onClick={() => setCharts(charts > 1 ? 0 : charts + 1)}>
+        {charts === 0 ? 'Tampilkan grafik' : charts === 1 ? 'Tampilkan grafik lainnya' : 'Sembunyikan grafik'}
+      </Button>
 
       {/* Section C & D — Harvest Agenda + Operational Health */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">

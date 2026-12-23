@@ -10,7 +10,7 @@
 - [ ] Semua fitur OS harus bisa dipakai pada HP dan desktop; feedback milestone awal. Dua perangkat telah dilaporkan memasang aplikasi, uji update soft/hard yang tidak menghilangkan data. Jangan klaim deployed/QA tanpa bukti.
 
 - [x] Laporan tim 23 Des: pesan "belum bisa dihapus" membingungkan (kini bahasa sehari-hari, tombol ke catatan terkait, pilihan hapus sekaligus) dan menu tabel terpotong di HP. [ ] Uji di iPhone asli setelah tayang.
-- [ ] Persingkat halaman Monitoring dan Kalender di HP.
+- [x] Persingkat Beranda (alamat Kalender membuka Beranda) dan Monitoring di HP.
 
 ## M1 — P1 Invoice Builder (tugas utama berikutnya)
 - [x] Batch29–30 harga per pelanggan/komoditas kg/pack, invoice dasar/gabungan, DP/partial, pembayaran kas; [x] Batch31 booking pelatihan. [ ] Audit integrasi existing, gambar/template 2 DOCX anonim + 3 referensi layout. Perbaiki booking invoice item kosong. (23 Des: rincian booking diperbaiki dan preview PDF awal dibuat di feature/invoice-builder; lihat HANDOFF.md dan QA_REPORT.md. Menunggu feedback Najwa.)
