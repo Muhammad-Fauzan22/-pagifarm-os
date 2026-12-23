@@ -125,7 +125,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
         title={titles[view]}
         subtitle="Seluruh nominal menggunakan aritmetika integer IDR. Transaksi yang disetujui tidak dihapus permanen melainkan dibalikkan (reversal)."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Select
               aria-label="Filter akun kas"
               value={accountFilter}

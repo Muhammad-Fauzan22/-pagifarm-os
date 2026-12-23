@@ -728,6 +728,7 @@ export interface AuditLog {
 }
 
 export interface AppSettings {
+  invoiceProfile?: import("@/domain/invoicePayment").InvoiceProfile;
   paymentMapping?: import("@/domain/commercialWorkflow").PaymentMapping;
   trainingPackages?: import("@/domain/commercialWorkflow").TrainingPackage[];
   id: string;

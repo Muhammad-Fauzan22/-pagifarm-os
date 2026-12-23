@@ -1,3 +1,4 @@
+import { invoiceNumberFor } from '@/domain/invoicePayment';
 import {resolveAccount} from '@/domain/commercialWorkflow';
 import { db } from './db';
 import { generateDemoDataset } from '@/data/demo/seed';
@@ -698,7 +699,7 @@ export async function createSalesOrderTx(
 
   const invoice: Invoice = {
     id: generateId(),
-    invoiceNumber: `INV-${input.orderDate.slice(0, 4)}-${String(count + 1).padStart(4, '0')}`,
+    invoiceNumber: invoiceNumberFor(input.orderDate, (await db.invoices.toArray()).map((i) => i.invoiceNumber)),
     salesOrderId: order.id,
     customerId: input.customerId,
     invoiceDate: input.orderDate,

@@ -80,7 +80,7 @@ async function filterSnapshot(state,u) {
   if(!visible(u,name))continue;
   let rows=state[name]||[];
   if(name==='staff')rows=rows.filter(r=>!u.mustChangePassword||r.id===u.id).map(r=>publicUser(r,r.id===u.id||can(u,'users.manage')));
-  if(name==='settings')rows=rows.map(r=>({...projectSharedSettings(r),...(can(u,'receivables.manage')||can(u,'finance.manage')?{paymentMapping:r.paymentMapping}:{}),...(can(u,'training.view')?{trainingPackages:r.trainingPackages}:{}),worktables:visibleWorktables(r.worktables||{},permission=>can(u,permission))}));
+  if(name==='settings')rows=rows.map(r=>({...projectSharedSettings(r),...(can(u,'receivables.manage')||can(u,'finance.manage')?{paymentMapping:r.paymentMapping}:{}),...(can(u,'receivables.view')||can(u,'sales.view')||can(u,'training.view')?{invoiceProfile:r.invoiceProfile}:{}),...(can(u,'training.view')?{trainingPackages:r.trainingPackages}:{}),worktables:visibleWorktables(r.worktables||{},permission=>can(u,permission))}));
   if(name==='tasks'&&!can(u,'tasks.manage'))rows=rows.filter(t=>t.assignedToId===u.id);
   if(name==='notifications')rows=rows.filter(t=>targeted(t,u,state.staff||[],true) && !(t.taskId&&t.scheduledAt&&(state.tasks||[]).some(x=>x.id===t.taskId&&['SELESAI','DIBATALKAN'].includes(x.status))));
   if(name==='agendaEvents')rows=rows.filter(t=>!t.cancelledAt&&(t.category!=='PERSONAL'||t.creatorId===u.id));
@@ -197,6 +197,7 @@ async function run(admin,actor,command,args){
  case 'correctMonitoringTx':return correctMonitoringTx(a,actor);
  case 'cancelSaleDraftTx':return workflow.cancelSaleDraftTx(a,actor);
  case 'archiveCustomerTx':return workflow.archiveCustomerTx(a,actor);
+ case 'setInvoiceProfileTx':return workflow.setInvoiceProfileTx(a,actor);
  case 'setPaymentMappingTx':return workflow.setPaymentMappingTx(a,actor);
  case 'splitInvoiceGroupTx':return workflow.splitInvoiceGroupTx(a,actor);
  case 'groupInvoicesTx':return workflow.groupInvoicesTx(a,actor);

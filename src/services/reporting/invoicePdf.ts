@@ -113,7 +113,7 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   const sx = M + inner - 55;
   font(9); doc.text('Hormat kami,', sx, y);
   doc.setDrawColor(...MUTED); doc.setLineWidth(0.2); doc.line(sx, y + 25, M + inner, y + 25);
-  font(9, INK, true); doc.text('Supervisor Pagi Farm', sx, y + 30);
+  font(9, INK, true); doc.text(wrap(model.signer, 55), sx, y + 30);
 
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {

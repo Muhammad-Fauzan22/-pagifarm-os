@@ -1,7 +1,8 @@
-import {FileDown,Wallet} from 'lucide-react';
+import {FileDown,MessageCircle,Wallet} from 'lucide-react';
 import {printInvoice} from '@/services/reporting/printInvoice';
 import {InvoiceTools} from './InvoiceTools';
 import {resolveAccount} from '@/domain/commercialWorkflow';
+import { INVOICE_PAYMENT, invoicePaymentLines, whatsAppLink } from '@/domain/invoicePayment';
 import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -61,12 +62,23 @@ export const ReceivablesPage: React.FC = () => {
       await printInvoice({ invoice, customer: custById.get(invoice.customerId), orders: await db.salesOrders.toArray(), event: invoice.trainingEventId ? await db.trainingEvents.get(invoice.trainingEventId) : undefined });
     } catch (e) { notify(e instanceof Error ? e.message : 'Gagal membuat PDF.', 'error'); }
   };
+  const remind = (invoice: Invoice, outstanding: number, due: string) => {
+    const customer = custById.get(invoice.customerId);
+    const link = whatsAppLink(customer?.phone, [
+      `Halo ${customer?.contactPerson || customer?.name || ''}, kami dari Pagi Farm.`,
+      `Invoice ${invoice.invoiceNumber} masih memiliki sisa tagihan ${formatCurrency(outstanding)}, ${due < today ? 'jatuh tempo sejak' : 'jatuh tempo'} ${formatDateShort(due)}.`,
+      'Pembayaran bisa ditransfer ke:', ...invoicePaymentLines(settings?.invoiceProfile ?? INVOICE_PAYMENT), 'Terima kasih.',
+    ].join('\n'));
+    if (!link) { notify('Nomor WhatsApp pelanggan belum diisi atau tidak valid. Lengkapi di menu Pelanggan.', 'error'); return; }
+    window.open(link, '_blank', 'noopener,noreferrer');
+  };
   type OpenRow = (typeof openInvoices)[number];
   const billTools = useRowTools<OpenRow>({
     name: 'Tagihan', rows: openInvoices, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
     actions: (x) => [
       ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
       { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
+      ...(manage ? [{ label: 'Ingatkan lewat WhatsApp', icon: <MessageCircle size={16} />, run: () => remind(x.invoice, x.outstanding, x.due) }] : []),
     ],
     remove: manage ? {
       verb: 'Batalkan',

@@ -26,6 +26,7 @@ export interface InvoiceDocument {
   notes: string[];
   /** Diisi hanya dari data resmi; jangan menebak rekening. */
   paymentLines: string[];
+  signer: string;
 }
 export interface InvoiceDocumentInput {
   invoice: Invoice;
@@ -34,6 +35,8 @@ export interface InvoiceDocumentInput {
   event?: TrainingEvent;
   kind?: TrainingInvoiceKind;
   paymentLines?: string[];
+  signer?: string;
+  contactPhone?: string;
 }
 
 const TITLES: Record<InvoiceDocumentKind, string> = {
@@ -66,7 +69,7 @@ function statusLabel(invoice: Invoice, outstanding: number): string {
   return invoice.paidAmountIdr > 0 ? 'Dibayar sebagian' : 'Belum dibayar';
 }
 
-export function buildInvoiceDocument({ invoice, customer, orders = [], event, kind: requested, paymentLines = [] }: InvoiceDocumentInput): InvoiceDocument {
+export function buildInvoiceDocument({ invoice, customer, orders = [], event, kind: requested, paymentLines = [], signer = 'Supervisor Pagi Farm', contactPhone }: InvoiceDocumentInput): InvoiceDocument {
   const training = !!invoice.trainingEventId;
   const booking = event?.booking;
   if (event && event.id !== invoice.trainingEventId) throw new Error('Data pelatihan tidak sesuai dengan faktur.');
@@ -141,7 +144,7 @@ export function buildInvoiceDocument({ invoice, customer, orders = [], event, ki
   const notes: string[] = [];
   if (training && !booking && invoice.billingDescription) notes.push(invoice.billingDescription);
   if (invoice.notes) notes.push(invoice.notes);
-  if (!inactive && outstanding > 0) notes.push('Mohon kirim bukti transfer ke admin PagiFarm setelah melakukan pembayaran.');
+  if (!inactive && outstanding > 0) notes.push(`Mohon kirim bukti transfer ke admin PagiFarm${contactPhone ? ' (WA ' + contactPhone + ')' : ''} setelah melakukan pembayaran.`);
   return {
     kind,
     category: training ? 'Outing Class & Agro-Education' : 'Hydroponic Store',
@@ -157,5 +160,6 @@ export function buildInvoiceDocument({ invoice, customer, orders = [], event, ki
     dueLabel: outstanding === 0 ? '' : 'Bayar paling lambat ' + formatDateLong(kind === 'DP' && invoice.dpDueDate ? invoice.dpDueDate : invoice.dueDate),
     notes,
     paymentLines: outstanding > 0 ? paymentLines : [],
+    signer,
   };
 }

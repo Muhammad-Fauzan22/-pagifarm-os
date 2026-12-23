@@ -3,6 +3,7 @@ import {db} from './db';
 import {writeAuditLog} from './engine';
 import {hasPermission,type Permission} from '@/domain/policies';
 import {bookingSchema,bookingTotal,trainingPackageSchema,mappingSchema,compatibleAccount,paymentMethods,type BookingInput,type PaymentMapping,type TrainingPackage,money} from '@/domain/commercialWorkflow';
+import {invoiceNumberFor,invoiceProfileSchema,type InvoiceProfile} from '@/domain/invoicePayment';
 import {getJakartaToday} from '@/utils/format';
 import type {Invoice,StaffProfile,TrainingEvent} from '@/types/entities';
 const need=(a:StaffProfile,p:Permission)=>{if(!a.isActive||a.mustChangePassword||!hasPermission(a.role,p,!!a.financeDelegated,a.permissionOverrides))throw Error('Akses ditolak.');};
@@ -11,6 +12,11 @@ const next=(old='')=>new Date(Math.max(Date.now(),(Date.parse(old)||0)+1)).toISO
 export async function archiveCustomerTx(input:{id:string;expectedUpdatedAt:string;active:boolean},actor:StaffProfile){
  need(actor,'customers.manage');const v=z.strictObject({id:key,expectedUpdatedAt:stamp,active:z.boolean()}).parse(input);
  return db.transaction('rw',[db.customers,db.auditLogs],async()=>{const c=await db.customers.get(v.id);if(!c||c.updatedAt!==v.expectedUpdatedAt)throw Error('Pelanggan berubah. Muat ulang.');await db.customers.update(c.id,{isActive:v.active,updatedAt:next(c.updatedAt)});await writeAuditLog(actor,'CUSTOMER_STATUS','customers',c.id,v.active?'Aktifkan kembali':'Arsip pelanggan; referensi transaksi dipertahankan.');});
+}
+export async function setInvoiceProfileTx(input:{expectedUpdatedAt:string;profile:InvoiceProfile},actor:StaffProfile){
+ if(!actor.isActive||actor.mustChangePassword||actor.role!=='OWNER')throw Error('Hanya Pemilik yang dapat mengganti rekening invoice.');
+ const v=z.strictObject({expectedUpdatedAt:stamp,profile:invoiceProfileSchema}).parse(input);
+ return db.transaction('rw',[db.settings,db.auditLogs],async()=>{const s=await db.settings.toCollection().first();if(!s||s.updatedAt!==v.expectedUpdatedAt)throw Error('Pengaturan berubah. Muat ulang.');await db.settings.update(s.id,{invoiceProfile:v.profile,updatedAt:next(s.updatedAt)});await writeAuditLog(actor,'INVOICE_PROFILE','settings',s.id,'Rekening invoice: '+v.profile.bankName+' '+v.profile.accountNumber+' a.n. '+v.profile.accountHolder);});
 }
 export async function setPaymentMappingTx(input:{expectedUpdatedAt:string;mapping:PaymentMapping},actor:StaffProfile){
  need(actor,'finance.manage');const v=z.strictObject({expectedUpdatedAt:stamp,mapping:mappingSchema}).parse(input);
@@ -27,7 +33,7 @@ export async function groupInvoicesTx(input:{requestId:string;invoiceIds:string[
    if(sources.length&&sources[0].customerId!==inv.customerId)throw Error('Gabungkan hanya faktur pelanggan yang sama.');sources.push(inv);orderIds.push(o.id);}
   if(new Set(orderIds).size!==orderIds.length)throw Error('Pesanan sudah tercatat lebih dari sekali.');
   const total=money.parse(sources.reduce((n,i)=>n+i.originalAmountIdr,0)),now=next(),date=getJakartaToday(),due=sources.map(i=>i.dueDate).sort()[0];
-  const inv:Invoice={id:v.requestId,invoiceNumber:'INV-G-'+v.requestId.toUpperCase(),salesOrderId:'group:'+v.requestId,salesOrderIds:orderIds,sourceInvoiceIds:v.invoiceIds,customerId:sources[0].customerId,invoiceDate:date,dueDate:due,originalAmountIdr:total,paidAmountIdr:0,creditAmountIdr:0,createdAt:now,updatedAt:now};
+  const inv:Invoice={id:v.requestId,invoiceNumber:invoiceNumberFor(date,(await db.invoices.toArray()).map(i=>i.invoiceNumber)),salesOrderId:'group:'+v.requestId,salesOrderIds:orderIds,sourceInvoiceIds:v.invoiceIds,customerId:sources[0].customerId,invoiceDate:date,dueDate:due,originalAmountIdr:total,paidAmountIdr:0,creditAmountIdr:0,createdAt:now,updatedAt:now};
   await db.invoices.add(inv);
   for(const old of sources){await db.invoices.update(old.id,{supersededByInvoiceId:inv.id,updatedAt:next(old.updatedAt)});await db.salesOrders.update(old.salesOrderId,{groupedInvoiceId:inv.id,updatedAt:now});}
   await writeAuditLog(actor,'GROUP_INVOICES','invoices',inv.id,'Gabungan '+sources.map(i=>i.invoiceNumber).join(', '));return inv;
@@ -52,7 +58,7 @@ export async function saveBookingTx(input:BookingInput,actor:StaffProfile){
   const now=next(old?.updatedAt),booking={...fields,invoiceId:invId,status:'BOOKED' as const};
   if(old?.produceSales?.length&&(old.eventDate!==v.eventDate||old.booking?.customerId!==v.customerId))throw Error("Tanggal atau pelanggan terkait penjualan tidak dapat diubah.");
   const ev:TrainingEvent={produceSales:old?.produceSales,id:v.id,title:v.title,syllabus:v.syllabus,packageName:pkg?.name??old?.packageName??'Custom',eventDate:v.eventDate,participants:v.participants,revenueIdr:0,expenseIdr:0,primarySharePct:60,booking,updatedAt:now};
-  const invoice:Invoice={id:invId,invoiceNumber:'INV-T-'+v.id.toUpperCase(),trainingEventId:v.id,dpRequiredIdr:v.dpRequiredIdr,dpDueDate:v.dpDueDate,billingDescription:v.title+' • '+v.participants+' peserta + '+v.companions+' pendamping • '+v.facilities.join(', '),salesOrderId:'training:'+v.id,customerId:v.customerId,invoiceDate:v.bookingDate,dueDate:v.dueDate,originalAmountIdr:total,paidAmountIdr:previous?.paidAmountIdr??0,creditAmountIdr:previous?.creditAmountIdr??0,createdAt:previous?.createdAt??now,updatedAt:now};
+  const invoice:Invoice={id:invId,invoiceNumber:previous?.invoiceNumber??invoiceNumberFor(v.bookingDate,(await db.invoices.toArray()).map(i=>i.invoiceNumber)),trainingEventId:v.id,dpRequiredIdr:v.dpRequiredIdr,dpDueDate:v.dpDueDate,billingDescription:v.title+' • '+v.participants+' peserta + '+v.companions+' pendamping • '+v.facilities.join(', '),salesOrderId:'training:'+v.id,customerId:v.customerId,invoiceDate:v.bookingDate,dueDate:v.dueDate,originalAmountIdr:total,paidAmountIdr:previous?.paidAmountIdr??0,creditAmountIdr:previous?.creditAmountIdr??0,createdAt:previous?.createdAt??now,updatedAt:now};
   await db.trainingEvents.put(ev);await db.invoices.put(invoice);await db.agendaEvents.put({id:'training-'+v.id,title:v.title,date:v.eventDate,category:'PELATIHAN',source:'training',creatorId:actor.id,linkPath:'/pelatihan'});await writeAuditLog(actor,'SAVE_BOOKING','trainingEvents',ev.id,v.title);return ev;
  });
 }

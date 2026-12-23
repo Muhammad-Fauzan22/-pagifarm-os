@@ -92,6 +92,7 @@ export const removeHarvestTx:typeof local.removeHarvestTx=(input,actor)=>isCloud
 
 import * as workflow from './commercialWorkflowEngine';
 export const archiveCustomerTx:typeof workflow.archiveCustomerTx=(input,actor)=>isCloud?cloudCommand('archiveCustomerTx',[input]):trackCriticalWork(()=>workflow.archiveCustomerTx(input,actor));
+export const setInvoiceProfileTx:typeof workflow.setInvoiceProfileTx=(input,actor)=>isCloud?cloudCommand('setInvoiceProfileTx',[input]):trackCriticalWork(()=>workflow.setInvoiceProfileTx(input,actor));
 export const setPaymentMappingTx:typeof workflow.setPaymentMappingTx=(input,actor)=>isCloud?cloudCommand('setPaymentMappingTx',[input]):trackCriticalWork(()=>workflow.setPaymentMappingTx(input,actor));
 export const groupInvoicesTx:typeof workflow.groupInvoicesTx=(input,actor)=>isCloud?cloudCommand('groupInvoicesTx',[input]):trackCriticalWork(()=>workflow.groupInvoicesTx(input,actor));
 export const setTrainingPackageTx:typeof workflow.setTrainingPackageTx=(input,actor)=>isCloud?cloudCommand('setTrainingPackageTx',[input]):trackCriticalWork(()=>workflow.setTrainingPackageTx(input,actor));

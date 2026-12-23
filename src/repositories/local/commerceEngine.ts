@@ -2,6 +2,7 @@ import { db } from './db';
 import { writeAuditLog,createCashReversalInTx } from './engine';
 import { hasPermission, type Permission } from '@/domain/policies';
 import { generateId,generateCode } from '@/utils/id';
+import { invoiceNumberFor } from '@/domain/invoicePayment';
 import { addCalendarDays,getJakartaToday } from '@/utils/format';
 import { cashV2Schema,type CashV2Input,salesV2Schema,dispatchSaleSchema,purchaseV2Schema,receivePurchaseSchema,payPurchaseSchema,reimbursePurchaseSchema,saleSubtotal,moneyFromMilli,totalMoney,type SalesV2Input,type DispatchSaleInput,type PurchaseV2Input,type ReceivePurchaseInput,type PayPurchaseInput,type ReimbursePurchaseInput } from '@/domain/commerceV2';
 import {saleDraftCorrectionSchema,purchaseDraftCorrectionSchema,canCorrectSaleDraft,canCorrectPurchaseDraft,type SaleDraftCorrectionInput,type PurchaseDraftCorrectionInput,partialPurchaseReceiptSchema,partialSalesDispatchSchema,purchaseReceivedMilli,salesDispatchedGrams,reversePurchasePaymentSchema,reverseReimbursementSchema,type ReverseReimbursementInput,type PartialPurchaseReceiptInput,type PartialSalesDispatchInput,type ReversePurchasePaymentInput} from '@/domain/commerceV2';
@@ -52,7 +53,7 @@ export async function createSalesV2Tx(input:SalesV2Input,actor:StaffProfile):Pro
   }
   const total=totalMoney(lines.map(l=>l.subtotalIdr),v.discountIdr,v.deliveryFeeIdr),stamp=new Date().toISOString(),seq=await db.salesOrders.count()+1;
   const order:SalesOrder={id:v.requestId,recordingVersion:2,requestSignature:sig,orderCode:generateCode('PJL',seq,v.orderDate),customerId:customer.id,orderDate:v.orderDate,deliveryDate:v.deliveryDate,items:lines,discountIdr:v.discountIdr,deliveryFeeIdr:v.deliveryFeeIdr,totalIdr:total,paymentTermsDays:customer.paymentTermsDays,orderStatus:'DIKONFIRMASI',paymentStatus:'BELUM_DIBAYAR',inventoryDispatched:false,notes:v.notes||undefined,createdById:actor.id,createdAt:stamp,updatedAt:stamp};
-  const invoice:Invoice={id:generateId(),invoiceNumber:'INV-'+v.orderDate.slice(0,4)+'-'+String(seq).padStart(4,'0'),salesOrderId:order.id,customerId:customer.id,invoiceDate:v.orderDate,dueDate:addCalendarDays(v.orderDate,customer.paymentTermsDays),originalAmountIdr:total,paidAmountIdr:0,creditAmountIdr:0,createdAt:stamp,updatedAt:stamp};
+  const invoice:Invoice={id:generateId(),invoiceNumber:invoiceNumberFor(v.orderDate,(await db.invoices.toArray()).map(i=>i.invoiceNumber)),salesOrderId:order.id,customerId:customer.id,invoiceDate:v.orderDate,dueDate:addCalendarDays(v.orderDate,customer.paymentTermsDays),originalAmountIdr:total,paidAmountIdr:0,creditAmountIdr:0,createdAt:stamp,updatedAt:stamp};
   await db.salesOrders.add(order);await db.invoices.add(invoice);
   await writeAuditLog(actor,'CREATE_SALES_V2','sales_orders',order.id,'Pesanan '+order.orderCode+' dan '+invoice.invoiceNumber+' Rp '+total+'.');
   return {order,invoice};
