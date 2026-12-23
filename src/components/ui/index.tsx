@@ -1,5 +1,7 @@
 import { createPortal } from 'react-dom';
-import React from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { IntegerInput } from './IntegerInput';
+import { isIntegerField } from '@/domain/integerText';
 import { ModalUpdateNotice } from '@/features/updates/ModalUpdateNotice';
 import { X, AlertCircle, Inbox } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -143,6 +145,7 @@ export const Input = React.forwardRef<
   React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }
 >(({ label, error, hint, className, id, ...props }, ref) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const Field = isIntegerField(props.type, props.step) && props.value !== undefined ? IntegerInput : 'input';
   return (
     <div className="w-full min-w-0">
       {label && (
@@ -150,7 +153,7 @@ export const Input = React.forwardRef<
           {label}
         </label>
       )}
-      <input
+      <Field
         ref={ref}
         id={inputId}
         placeholder={props.placeholder ?? (props.type === undefined || ["text","number","search"].includes(props.type) ? fieldHint(label) : undefined)}
@@ -240,14 +243,49 @@ export const Textarea = React.forwardRef<
 });
 Textarea.displayName = 'Textarea';
 
-export const Modal: React.FC<{
+type ModalProps = {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
-}> = ({ open, onClose, title, children, maxWidth = 'lg' }) => {
-  if (!open) return null;
+};
+const openModals: string[] = [];
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+export const Modal: React.FC<ModalProps> = ({ open, ...props }) => (open ? <ModalPanel {...props} /> : null);
+
+const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, children, maxWidth = 'lg' }) => {
+  const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const edited = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  // Isian yang sudah diubah tidak boleh hilang hanya karena klik di luar atau Esc.
+  const leave = () => { if (edited.current) setAsking(true); else close.current(); };
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    openModals.push(id);
+    if (!panel.current?.contains(before)) panel.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (openModals[openModals.length - 1] !== id || e.defaultPrevented) return;
+      if (e.key === 'Escape') { e.preventDefault(); if (edited.current) setAsking(true); else close.current(); }
+      if (e.key === 'Tab' && panel.current) {
+        const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+        const first = items[0], last = items[items.length - 1], now = document.activeElement;
+        if (!first) return;
+        if (e.shiftKey && (now === first || now === panel.current)) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && now === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      openModals.splice(openModals.indexOf(id), 1);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [id]);
   const widths = {
     sm: 'max-w-md',
     md: 'max-w-lg',
@@ -262,12 +300,15 @@ export const Modal: React.FC<{
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) leave();
       }}
     >
       <div
+        ref={panel}
+        tabIndex={-1}
+        onChange={() => { edited.current = true; }}
         className={clsx(
-          'w-full min-w-0 bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col overflow-hidden',
+          'w-full min-w-0 bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col overflow-hidden outline-none',
           widths[maxWidth]
         )}
       >
@@ -275,7 +316,7 @@ export const Modal: React.FC<{
           <h2 className="text-base sm:text-lg font-semibold text-ink">{title}</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             className="p-2 rounded-input text-ink-muted hover:bg-canvas hover:text-ink"
             aria-label="Tutup dialog"
           >
@@ -283,6 +324,15 @@ export const Modal: React.FC<{
           </button>
         </div>
         <ModalUpdateNotice />
+        {asking && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-b border-line bg-canvas text-sm shrink-0">
+            <span>Isian belum disimpan. Tutup tanpa menyimpan?</span>
+            <span className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setAsking(false)}>Lanjut mengisi</Button>
+              <Button size="sm" variant="danger" onClick={() => close.current()}>Buang isian</Button>
+            </span>
+          </div>
+        )}
         <div className="pf-modal-body min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden pb-safe">{children}</div>
       </div>
     </div>,

@@ -55,7 +55,7 @@ it('tempel banyak sel lewat pratinjau, melewati nilai salah, dan bisa diurungkan
  await waitFor(()=>expect(cell('Catatan Selada')).toHaveTextContent('—'));await waitFor(()=>expect(cell('Jumlah Bayam')).toHaveTextContent('9'));
 });
 it('mengetik langsung mengganti isi sel, Enter menyimpan, dan nilai salah ditolak',async()=>{
- render(<Table/>);fireEvent.keyDown(cell('Jumlah Kale'),{key:'4'});const input=screen.getByLabelText('Jumlah Kale');expect(input).toHaveValue(4);
+ render(<Table/>);fireEvent.keyDown(cell('Jumlah Kale'),{key:'4'});const input=screen.getByLabelText('Jumlah Kale');expect(input).toHaveValue('4');
  fireEvent.change(input,{target:{value:'0'}});fireEvent.keyDown(input,{key:'Enter'});expect(screen.getByText('Angka di luar batas.')).toBeInTheDocument();
  fireEvent.change(input,{target:{value:'44'}});fireEvent.keyDown(input,{key:'Enter'});await waitFor(()=>expect(cell('Jumlah Kale')).toHaveTextContent('44'));
 });
