@@ -15,4 +15,6 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - papaparse dinaikkan ke 5.7.2 dan fflate ke 0.8.4 untuk menutup temuan `npm audit`.
 
 ## Produksi
-Tidak ada push, deploy, migrasi, atau perubahan database.
+Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhammad. Deploy Netlify 6b2bcdf409f468a2a6762025 dari commit 98e53e5; sebelumnya 6b29096458b96a81001111c9 (2.2.5). Edge API tetap v18, tanpa migrasi atau perubahan database.
+- Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
+- Staging Edge v4 belum mengenal booking dan faktur gabungan.

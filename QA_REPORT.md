@@ -8,5 +8,6 @@
 | PDF 1, 25, 100 item; booking, DP, pelunasan, gabungan | LULUS (render dilihat; data sintetis) |
 | Demo lokal, Owner, desktop: tambah pemasok/barang, unduh PDF | LULUS (nama file unduhan dan kas tidak berubah) |
 | Demo lokal, Owner, lebar 375 px: tombol booking | LULUS (tampilan saja) |
-| Peran selain Owner, HP fisik, staging, produksi, cetak kertas | BELUM DIUJI |
+| Produksi 2.2.6: versi, rute, database tujuan, logo | LULUS (tanpa login) |
+| Produksi setelah login, peran selain Owner, HP fisik, staging, cetak kertas | BELUM DIUJI |
 | DOCX, editor tabel | BELUM ADA |
