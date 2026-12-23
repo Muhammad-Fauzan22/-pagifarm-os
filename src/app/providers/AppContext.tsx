@@ -91,6 +91,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.removeItem('pagifarm_demo_role');
 
         await ensureDemoDataSeeded();
+        await (await import('@/data/demo/currentFormat')).upgradeDemoRows().catch(() => { /* Data contoh lama tetap bisa dipakai. */ });
         const hasOwner = await hasOwnerWithPassword();
         if (!hasOwner) {
           localStorage.removeItem(SESSION_TOKEN_KEY);
@@ -107,7 +108,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (validUser && active) {
           setCurrentUser(validUser);
           setIsAuthenticated(true);
-        } else {
+        } else if (!validUser) {
           localStorage.removeItem(SESSION_TOKEN_KEY);
         }
       }

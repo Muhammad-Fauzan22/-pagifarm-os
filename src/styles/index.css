@@ -157,3 +157,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .pf-filter-row button{min-height:42px;flex-shrink:0}
   .pf-filter-row input,.pf-filter-row select{min-height:42px}
 }
+
+/* Baris rapat satu garis seperti spreadsheet. Teks panjang tetap boleh turun baris. */
+.pf-app main table[data-grid]{white-space:nowrap}
+.pf-app main table[data-grid] .pf-cell-long{white-space:normal;min-width:14rem;max-width:26rem}
+.pf-app main table[data-grid] .pf-row-actions{width:2.75rem;padding:0 .25rem;background:var(--pf-surface)}
+.pf-app main table[data-grid]>thead .pf-row-actions{background:var(--pf-canvas)}
+.pf-app main table[data-grid] td [data-cell]:hover{box-shadow:0 0 0 1px var(--pf-line-strong)}
