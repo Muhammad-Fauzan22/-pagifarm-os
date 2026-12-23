@@ -12,3 +12,5 @@ OS v2.2.5 Batch35 saat pemeriksaan Netlify 23 Des current-ready. Website tetap B
 - Website: CMS snapshot rev68 terverifikasi 21 Des (9 product, 3 program, 22 strings). Dokumen historis yang menyatakan belum terbit sudah superseded, namun QA live flow belum lengkap.
 - Riset AI free dan Antigravity report disertakan sebagai historical audit, bukan instruksi. Tidak gunakan komponen berlisensi berbayar tanpa izin; RevoGrid/AG Grid advanced feature cek lisensi yang berlaku. Jangan ubah arsitektur JSONB langsung, optimalkan setelah bukti kebutuhan.
 - Semua file kode dan aset runtime existing telah dicocokkan byte demi byte; tidak ada perubahan produksi, tidak ada credential baru atau dump live. Aset optional besar ditautkan.
+
+- 23 Des, Claude: Batch 36 tahap awal di branch lokal feature/invoice-builder (PDF A4 lima jenis, perbaikan booking, mode demo). Belum push atau deploy.

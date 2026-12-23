@@ -15,7 +15,7 @@ import { formatNumber, getJakartaToday } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 export const InventoryPage: React.FC = () => {
-  const { currentUser, can, notify, dataMode } = useApp();
+  const { currentUser, can, notify } = useApp();
   const items = useLiveQuery(() => db.inventoryItems.toArray(), []);
   const [tab, setTab] = useState<'STOCK' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
   const [search, setSearch] = useState('');
@@ -77,7 +77,7 @@ export const InventoryPage: React.FC = () => {
         subtitle="Buku besar stok masuk/keluar dengan pencegahan saldo negatif dan peringatan stok minimum."
         actions={
           can('inventory.manage') && (<div className="flex flex-wrap gap-2">
-            {dataMode === 'supabase' && <Button variant="outline" onClick={() => setItemOpen(true)}><Plus className="w-4 h-4" /> Barang</Button>}
+            <Button variant="outline" onClick={() => setItemOpen(true)}><Plus className="w-4 h-4" /> Barang</Button>
             <Button onClick={() => { setForm({ itemId: items[0]?.id ?? '', movementDate: getJakartaToday(), direction: 'OUT', quantity: '1', notes: '' }); setError(''); setModalOpen(true); }}>
               <ArrowLeftRight className="w-4 h-4" /> Catat Mutasi Stok
             </Button></div>
@@ -186,7 +186,7 @@ export const InventoryPage: React.FC = () => {
        <Button type="submit" disabled={savingItem}>Simpan Perubahan</Button>
       </form>}</Modal>
       <Modal open={itemOpen} onClose={() => setItemOpen(false)} title="Tambah Barang">
-        <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setSavingItem(true);try {await createInventoryItem({...newItem,minStock:Number(newItem.minStock)});notify('Barang ditambahkan.');setItemOpen(false);setNewItem({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});}catch(err){notify(err instanceof Error?err.message:'Gagal menambahkan barang.','error');}finally{setSavingItem(false);}}}>
+        <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setSavingItem(true);try {await createInventoryItem({...newItem,minStock:Number(newItem.minStock)},currentUser);notify('Barang ditambahkan.');setItemOpen(false);setNewItem({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});}catch(err){notify(err instanceof Error?err.message:'Gagal menambahkan barang.','error');}finally{setSavingItem(false);}}}>
           <Input label="SKU" required value={newItem.sku} onChange={e=>setNewItem({...newItem,sku:e.target.value})}/>
           <Input label="Nama barang" required value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})}/>
           <Select label="Kategori" value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})} options={Object.entries(INVENTORY_CATEGORY_LABELS).map(([value,label])=>({value,label}))}/>

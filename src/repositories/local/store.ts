@@ -5,6 +5,7 @@ import {correctIncidentTx as correctIncidentLocal} from './incidentCorrectionEng
 import {editOperationalRowTx as editOperationalLocal} from './operationalRowEngine';
 import * as monitoringCorrections from './monitoringCorrectionEngine';
 import * as master from './masterDataEngine';
+import * as demoMaster from './demoMasterCreateEngine';
 import * as commerce from './commerceEngine';
 import { isCloud, cloudCommand } from '../cloud/client';
 export { SESSION_TTL_MS, MAX_LOGIN_FAILURES, ensureDemoDataSeeded, hasOwnerWithPassword, clearDemoDatabase, resetDemoDatabase, writeAuditLog, setupInitialOwnerTx, validateSessionToken, revokeSessionToken, authenticateUser, changeOwnPasswordTx, reconcileInventoryBalance } from './engine';
@@ -28,8 +29,8 @@ export const resetUserPasswordTx: typeof local.resetUserPasswordTx = (...args) =
 export const toggleUserActiveTx: typeof local.toggleUserActiveTx = (...args) => isCloud ? cloudCommand('toggleUserActiveTx', args) : trackCriticalWork(() => local.toggleUserActiveTx(...args));
 export const updateUserPermissionsTx: typeof local.updateUserPermissionsTx = (...args) => isCloud ? cloudCommand('updateUserPermissionsTx', args) : trackCriticalWork(() => local.updateUserPermissionsTx(...args));
 export const createNotificationDirectiveTx: typeof local.createNotificationDirectiveTx = (...args) => isCloud ? cloudCommand('createNotificationDirectiveTx', args) : trackCriticalWork(() => local.createNotificationDirectiveTx(...args));
-export const createSupplier = (input: {name:string; contactPerson?:string; phone?:string; address?:string}) => cloudCommand('createSupplier',[input]);
-export const createInventoryItem = (input: {sku:string;name:string;category:string;unit:string;minStock:number;storageLocation?:string}) => cloudCommand('createInventoryItem',[input]);
+export const createSupplier: typeof demoMaster.createSupplierTx = (...args) => isCloud ? cloudCommand('createSupplier',[args[0]]) : trackCriticalWork(() => demoMaster.createSupplierTx(...args));
+export const createInventoryItem: typeof demoMaster.createInventoryItemTx = (...args) => isCloud ? cloudCommand('createInventoryItem',[args[0]]) : trackCriticalWork(() => demoMaster.createInventoryItemTx(...args));
 
 export const createNurseryBatchV2Tx: typeof local.createNurseryBatchV2Tx = (...args) => isCloud ? cloudCommand('createNurseryBatchV2Tx',[args[0]]) : trackCriticalWork(() => local.createNurseryBatchV2Tx(...args));
 export const recordHarvestV2Tx: typeof local.recordHarvestV2Tx = (...args) => isCloud ? cloudCommand('recordHarvestV2Tx',[args[0]]) : trackCriticalWork(() => local.recordHarvestV2Tx(...args));
