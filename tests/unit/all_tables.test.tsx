@@ -34,6 +34,8 @@ beforeAll(async()=>{
  await db.settings.toCollection().modify(s=>{s.worktables={facilities:[{id:crypto.randomUUID(),updatedAt:'2025-03-01T00:00:00Z',values:{name:'Pompa',qty:1,condition:'Baik'}}]};});
  await db.trainingEvents.put({id:crypto.randomUUID(),title:'Pelatihan uji',syllabus:'',packageName:'Kustom',eventDate:'2025-03-01',participants:10,revenueIdr:1000000,expenseIdr:100000,teamFeeIdr:0,marketingBudgetIdr:0,primarySharePct:60,updatedAt:'2025-03-01T00:00:00Z'} as TrainingEvent);
  await db.nurseryBatches.toCollection().modify(b=>{b.recordingVersion=2;b.trayCount=b.trayCount??10;});
+ await db.plantingCycles.toCollection().modify(c=>{Object.assign(c,{recordingVersion:2,status:'PINDAH_TANAM',isArchived:false});});
+ await db.harvestRecords.toCollection().modify(h=>{Object.assign(h,{recordingVersion:2,gradeWeights:h.gradeWeights??{A:h.saleableWeightGrams,B:0,OFF:0,ROMPESAN:0},gradeDisposition:h.gradeDisposition??{A:'SALEABLE',B:'SALEABLE',OFF:'REJECT',ROMPESAN:'REJECT'}});});
  await db.salesOrders.toCollection().modify(o=>{Object.assign(o,{recordingVersion:2,orderStatus:'DIKONFIRMASI',paymentStatus:'BELUM_DIBAYAR',inventoryDispatched:false,actualDeliveryDate:undefined,dispatchEntries:undefined});});
  await db.purchases.toCollection().modify(p=>{Object.assign(p,{recordingVersion:2,paymentStatus:'BELUM_DIBAYAR',paidAmountIdr:0,inventoryReceived:false,receivedDate:undefined,receiptEntries:undefined,paymentEntries:undefined});});
 });
@@ -42,8 +44,8 @@ afterEach(()=>{cleanup();vi.clearAllMocks();});
 /** Nama halaman, isi, dan kolom yang minimal harus bisa diketik langsung. */
 const pages:[string,ReactElement,string[]][]=[
  ['Persemaian',<NurseryPage/>,['Tanggal Semai','Komoditas','Meja Semai','Baki','Lot Benih','Catatan']],
- ['Penanaman',<PlantingPage/>,[]],
- ['Panen',<HarvestingPage/>,[]],
+ ['Penanaman',<PlantingPage/>,['Lubang','Area','Pindah Tanam','Tanaman Pindah','PIC','Catatan']],
+ ['Panen',<HarvestingPage/>,['Tanggal','Grade A','Grade B','Off Grade','Rompesan','Catatan']],
  ['Pengemasan',<PackingPage/>,['Ukuran','Jumlah Pack','Susut','Catatan']],
  ['Monitoring',<MonitoringPage/>,['Tanggal & Jam','Shift','Area','Pompa','Tanaman','Catatan']],
  ['Persediaan',<InventoryPage/>,['SKU','Nama Item','Saldo Saat Ini','Minimum']],
