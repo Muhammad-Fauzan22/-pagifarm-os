@@ -1,0 +1,41 @@
+import 'fake-indexeddb/auto';
+import {beforeEach,afterEach,it,expect} from 'vitest';
+import {db} from '@/repositories/local/db';
+import {saveTrainingProduceTx,reverseTrainingProduceTx} from '@/repositories/local/trainingProduceEngine';
+import {reverseCashTransactionTx} from '@/repositories/local/engine';
+import {forecastRemaining,trainingProduceRevenue} from '@/domain/trainingProduce';
+import {monitoringAnalytics,monitoringTotals} from '@/domain/monitoringAnalytics';
+import {getJakartaToday} from '@/utils/format';
+import {generateId} from '@/utils/id';
+import type {AppSettings,FinancialAccount,PlantingCycle,StaffProfile,TrainingEvent,MonitoringLog,HarvestRecord} from '@/types/entities';
+const owner={id:'owner',fullName:'QA',role:'OWNER',isActive:true} as StaffProfile;
+const today=getJakartaToday(),stamp='2025-01-01T00:00:00Z';
+const ev={id:'ev',title:'QA training',eventDate:today,participants:1,revenueIdr:500000,expenseIdr:0,primarySharePct:60,updatedAt:stamp} as TrainingEvent;
+const cycle={id:'cy',areaId:'A1',transplantDate:'2025-01-01',status:'PINDAH_TANAM',originalEstimatedNetGrams:2000,updatedAt:stamp} as PlantingCycle;
+const clear=async()=>{for(const t of [db.trainingEvents,db.plantingCycles,db.cashTransactions,db.auditLogs,db.settings,db.financialAccounts])await t.clear();};
+beforeEach(async()=>{await clear();await db.trainingEvents.add(ev);await db.plantingCycles.add(cycle);await db.settings.add({id:'set',paymentMapping:{TUNAI:'acc'}} as AppSettings);await db.financialAccounts.add({id:'acc',name:'QA',type:'KAS_TUNAI',isActive:true,openingBalanceIdr:0} as FinancialAccount);});
+afterEach(clear);
+it('records direct sale once, preserves base revenue, reverses/adjusts atomically and rejects unsafe cash reversal',async()=>{
+ const v={requestId:generateId(),eventId:'ev',expectedUpdatedAt:stamp,cycleId:'cy',packCount:3,unitPriceIdr:5000,method:'TUNAI' as const};
+ const s=await saveTrainingProduceTx(v,owner);expect(await saveTrainingProduceTx(v,owner)).toEqual(s);expect(await db.cashTransactions.count()).toBe(1);expect(forecastRemaining((await db.plantingCycles.get('cy'))!)).toBe(1250);expect(trainingProduceRevenue((await db.trainingEvents.get('ev'))!)).toBe(15000);
+ await expect(reverseCashTransactionTx(s.cashId,'Salah input',owner)).rejects.toThrow();await expect(saveTrainingProduceTx({...v,requestId:generateId()},owner)).rejects.toThrow('berubah');
+ const edit={...v,requestId:generateId(),expectedUpdatedAt:(await db.trainingEvents.get('ev'))!.updatedAt!,priorSaleId:s.id,packCount:2,reason:'Koreksi pack'};
+ const corrected=await saveTrainingProduceTx(edit,owner);expect(forecastRemaining((await db.plantingCycles.get('cy'))!)).toBe(1500);expect(await db.cashTransactions.count()).toBe(3);
+ await reverseTrainingProduceTx({eventId:'ev',saleId:corrected.id,expectedUpdatedAt:(await db.trainingEvents.get('ev'))!.updatedAt!,reason:'Salah catat'},owner);expect(forecastRemaining((await db.plantingCycles.get('cy'))!)).toBe(2000);expect(trainingProduceRevenue((await db.trainingEvents.get('ev'))!)).toBe(0);expect((await db.trainingEvents.get('ev'))!.revenueIdr).toBe(500000);
+});
+it('blocks unauthorized or missing account without partial write',async()=>{const v={requestId:generateId(),eventId:'ev',expectedUpdatedAt:stamp,cycleId:'cy',packCount:1,unitPriceIdr:5000,method:'TUNAI' as const};await expect(saveTrainingProduceTx(v,{...owner,role:'OPERATOR'} as StaffProfile)).rejects.toThrow();await db.financialAccounts.clear();await expect(saveTrainingProduceTx(v,owner)).rejects.toThrow('akun kas');expect(await db.cashTransactions.count()).toBe(0);expect((await db.plantingCycles.get('cy'))!.trainingSales).toBeUndefined();});
+it('preserves missing readings and estimates, computes rates only across actual timestamp and unique cycle',()=>{
+ const base={areaId:'A1',inspectionDate:today,measurementVersion:2,phBefore:6,phAfter:6.5,ppmBefore:1000,ppmAfter:1100,nutrientAddedMl:0,phUpAddedMl:null} as MonitoringLog;
+ const logs=[{...base,id:'1',inspectionTime:'08:00'},{...base,id:'2',inspectionTime:'10:00',phBefore:7.5,ppmBefore:1000},{...base,id:'3',inspectionTime:''}];
+ const rows=monitoringAnalytics(logs,[cycle],[]);expect(rows.find(r=>r.id==='2')?.phRate).toBe(.5);expect(rows.find(r=>r.id==='2')?.ppmRate).toBe(-50);expect(rows.find(r=>r.id==='3')?.phRate).toBeNull();expect(monitoringTotals(rows).nutrient.value).toBe(0);expect(monitoringTotals(rows).up.value).toBeNull();expect(monitoringAnalytics(logs,[cycle,{...cycle,id:'ambiguous'}],[]).every(r=>r.cycleId==null&&r.phRate==null)).toBe(true);
+ expect(forecastRemaining({...cycle,originalEstimatedNetGrams:null})).toBeNull();expect(forecastRemaining(cycle,[{plantingCycleId:'cy',saleableWeightGrams:500} as HarvestRecord])).toBe(1500);
+});
+it('removes operational monitoring only with permission and matching revision, retaining audit',async()=>{
+ const {removeOperationalRowTx}=await import('@/repositories/local/removeOperationalEngine');
+ const entry={id:'qa-monitoring-remove',employeeId:'someone',updatedAt:stamp} as MonitoringLog;
+ await db.monitoringLogs.put(entry);
+ const v={kind:'monitoring' as const,id:entry.id,expectedUpdatedAt:stamp,reason:'Salah catat'};
+ await expect(removeOperationalRowTx(v,{...owner,role:'OPERATOR'})).rejects.toThrow();
+ await expect(removeOperationalRowTx({...v,expectedUpdatedAt:'wrong'},owner)).rejects.toThrow();
+ await removeOperationalRowTx(v,owner);expect(await db.monitoringLogs.get(entry.id)).toBeUndefined();expect((await db.auditLogs.toArray()).some(a=>a.action==='REMOVE_MONITORING'&&a.summary.includes(entry.id))).toBe(true);
+});

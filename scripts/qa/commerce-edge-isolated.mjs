@@ -1,0 +1,121 @@
+// Execute the compiled Edge handler with an in-memory, version-checked Supabase
+// adapter. No real network/Auth/Postgres used; intentionally not staging E2E.
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
+const owner={id:'qa-owner',fullName:'QA only',role:'OWNER',isActive:true};
+const op={id:'qa-op',fullName:'QA operator',role:'OPERATOR',isActive:true};
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let minimumClient,version=1, conflict=false, payload={staff:[owner,op],customers:[{id:'customer',name:'QA only',isActive:true,paymentTermsDays:7}],crops:[{id:'crop',varietyName:'QA only',isActive:true}],inventoryItems:[{id:'stock',name:'QA only',unit:'kg',category:'HASIL_PANEN',openingBalance:0,currentStock:0,isActive:true}],suppliers:[{id:'supplier',name:'QA only',isActive:true}],financialAccounts:[{id:'cash',name:'QA only',openingBalanceIdr:100000,isActive:true}]};
+let handler;
+globalThis.Deno={env:{get:key=>key==='PF_MIN_CLIENT_VERSION'?minimumClient:'isolated-test-not-a-secret'},serve:fn=>{handler=fn;}};
+globalThis.__pfQaClient=()=>{
+ const from=table=>{assert.equal(table,'pf_runtime_state');let expected, update;
+  const q={select:()=>q,eq:(key,value)=>{if(key==='version')expected=value;return q;},single:async()=>({data:{version,payload:structuredClone(payload),bootstrap_hash:null},error:null}),update:v=>{update=v;return q;},maybeSingle:async()=>{assert(update);if(conflict||expected!==version){conflict=false;return {data:null,error:null};}payload=structuredClone(update.payload);version=update.version;return {data:{version},error:null};}};
+  return q;
+ };
+ return {from,auth:{getUser:async token=>['qa-owner','qa-op','qa-manager'].includes(token)?{data:{user:{id:token}},error:null}:{data:{user:null},error:{message:'unauthorized'}}}};
+};
+const dir=await fs.mkdtemp(path.join(os.tmpdir(),'pf-edge-isolation-'));
+try{
+ const bundle=await fs.readFile('supabase/functions/pagifarm-api/index.js','utf8');
+ const spec='npm:@supabase/supabase-js@2.98.0';
+ assert(bundle.includes(spec));
+ const mock=path.join(dir,'mock.mjs');await fs.writeFile(mock,'export function createClient(){return globalThis.__pfQaClient();}\n');
+ const file=path.join(dir,'index.mjs');await fs.writeFile(file,bundle.replace(spec,pathToFileURL(mock).href));
+ await import(pathToFileURL(file).href);assert.equal(typeof handler,'function');
+ async function req(command,args=[],token='qa-owner',v=version,expected=200,clientVersion){
+  const response=await handler(new Request('http://localhost/functions/v1/pagifarm-api',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({command,args,version:v,clientVersion})}));
+  const json=await response.json();
+  assert.equal(response.status,expected,JSON.stringify(json));return json;
+ }
+ const purchase={requestId:randomUUID(),supplierId:'supplier',purchaseDate:today,receivedDate:null,items:[{inventoryItemId:'stock',quantityMilli:1000,unitPriceIdr:10000}],discountIdr:0,additionalCostIdr:0,notes:'QA ONLY'};
+ minimumClient='2.1.0';
+ await req('snapshot',[],'qa-owner',null,200);
+ await req('createPurchaseV2Tx',[purchase],'qa-owner',version,426,'2.0.1');
+ await req('createPurchaseV2Tx',[purchase],'qa-owner',version,426);
+ assert.equal(version,1);
+ await req('createPurchaseV2Tx',[purchase],'qa-owner',version,200,'2.1.0');
+ minimumClient=undefined;
+ console.log('PASS compiled Edge optional minimum version gate; old/unversioned write denied without state mutation, read remains available');
+ const r={requestId:randomUUID(),purchaseId:purchase.requestId,receivedDate:today,items:[{inventoryItemId:'stock',quantityMilli:400}]};
+ const startV=version;
+ await req('receivePurchasePartialTx',[r],'unknown',version,401);
+ await req('receivePurchasePartialTx',[r],'qa-op',version,403);assert.equal(version,startV);
+ await req('receivePurchasePartialTx',[r],'qa-owner',version-1,409);assert.equal(version,startV);
+ conflict=true;await req('receivePurchasePartialTx',[r],'qa-owner',version,409);assert.equal(version,startV);assert.equal(payload.inventoryItems[0].currentStock,0);
+ await req('receivePurchasePartialTx',[r]);await req('receivePurchasePartialTx',[r]);assert.equal(payload.inventoryItems[0].currentStock,.4);
+ await req('receivePurchasePartialTx',[{...r,requestId:randomUUID(),items:[{inventoryItemId:'stock',quantityMilli:600}]}]);
+ assert.equal(payload.inventoryItems[0].currentStock,1);assert.equal(payload.inventoryMovements.length,2);
+ console.log('PASS compiled Edge receipt, auth denial, role denial, stale version, simulated CAS rejection, retry and exact stock');
+ const sale={requestId:randomUUID(),customerId:'customer',orderDate:today,deliveryDate:today,items:[{cropVarietyId:'crop',inventoryItemId:'stock',quantityGrams:750,packCount:3,packWeightGrams:250,unitPriceIdr:10000}],discountIdr:0,deliveryFeeIdr:0,notes:'QA ONLY'};
+ const created=await req('createSalesV2Tx',[sale]);const invoice=created.result.invoice;
+ const d={requestId:randomUUID(),salesOrderId:sale.requestId,deliveryDate:today,items:[{lineIndex:0,inventoryItemId:'stock',quantityGrams:250}]};
+ await req('dispatchSalesPartialTx',[d]);await req('dispatchSalesPartialTx',[d]);
+ await req('dispatchSalesPartialTx',[{...d,requestId:randomUUID(),items:[{...d.items[0],quantityGrams:500}]}]);
+ assert.equal(payload.inventoryItems[0].currentStock,.25);assert.deepEqual(payload.invoices[0],invoice);
+ console.log('PASS compiled Edge dispatch retries and unchanged invoice');
+ const pay={requestId:randomUUID(),purchaseId:purchase.requestId,paymentDate:today,amountIdr:10000,source:'FARM_CASH',cashAccountId:'cash',paidByStaffId:null,method:'TUNAI',notes:'QA ONLY'};
+ await req('payPurchaseV2Tx',[pay]);const rev={requestId:randomUUID(),purchaseId:purchase.requestId,purchasePaymentId:pay.requestId,reason:'QA correction'};
+ await req('reversePurchasePaymentTx',[rev],'qa-op',version,403);
+ await req('reversePurchasePaymentTx',[rev]);await req('reversePurchasePaymentTx',[rev]);
+ assert.equal(payload.purchases[0].paidAmountIdr,0);assert.equal(payload.cashTransactions.length,2);assert(payload.cashTransactions.some(c=>c.isReversal));
+ const snap=await req('snapshot',[],'qa-op',null);assert(!snap.data.purchases&&!snap.data.cashTransactions);
+ console.log('PASS compiled Edge supplier reversal and role-filtered snapshot; no real credentials, network or DB');
+ const stamp=new Date().toISOString();
+ payload.areas=[{id:'qa-area',code:'QA',name:'QA',verificationStatus:'verified',isArchived:false}];
+ payload.monitoringLogs=[{id:'qa-monitor',areaId:'qa-area',employeeId:'qa-owner',inspectionDate:today,inspectionTime:'',shift:'PAGI',measurementVersion:2,phBefore:6.1,ppmBefore:700,phAfter:6.4,ppmAfter:800,ph:null,ppm:null,ec:null,waterTempC:null,ambientTempC:null,humidityPct:null,waterLevel:null,pumpCondition:'TIDAK_TERCATAT',waterCirculation:'TIDAK_TERCATAT',gullyCleanliness:'TIDAK_TERCATAT',areaCleanliness:'TIDAK_TERCATAT',plantCondition:'TIDAK_TERCATAT',syncStatus:'LOCAL_SAVED',createdAt:stamp,updatedAt:stamp}];
+ const correction={id:'qa-monitor',expectedUpdatedAt:stamp,requestId:randomUUID(),reason:'QA correction',fields:{phAfter:6.6}};
+ const oldVersion=version;
+ await req('correctMonitoringTx',[correction],'qa-op',version,403);assert.equal(version,oldVersion);
+ await req('correctMonitoringTx',[correction]);await req('correctMonitoringTx',[correction]);
+ assert.equal(payload.monitoringLogs.length,1);assert.equal(payload.monitoringLogs[0].phAfter,6.6);assert.equal(payload.monitoringLogs[0].correctionHistory.length,1);
+ await req('correctMonitoringTx',[{...correction,requestId:randomUUID(),fields:{phAfter:6.8}}],'qa-owner',version,409);
+ console.log('PASS compiled Edge monitoring row authorization, correction, replay and stale revision');
+ const draftPurchase={...purchase,requestId:randomUUID()};const pd=(await req('createPurchaseV2Tx',[draftPurchase])).result;
+ const pc={id:pd.id,expectedUpdatedAt:pd.createdAt,reason:'QA unit price correction',data:{...draftPurchase,requestId:randomUUID(),items:[{...draftPurchase.items[0],unitPriceIdr:12000}]}};
+ await req('correctPurchaseDraftTx',[pc],'qa-op',version,403);
+ await req('correctPurchaseDraftTx',[pc]);await req('correctPurchaseDraftTx',[pc]);
+ const correctedP=payload.purchases.find(p=>p.id===pd.id);assert.equal(correctedP.totalIdr,12000);assert.equal(correctedP.draftCorrections.length,1);
+ const draftSale={...sale,requestId:randomUUID()};const sd=(await req('createSalesV2Tx',[draftSale])).result;
+ const sc={id:sd.order.id,expectedUpdatedAt:sd.order.updatedAt,reason:'QA unit price correction',data:{...draftSale,requestId:randomUUID(),items:[{...draftSale.items[0],unitPriceIdr:12000}]}};
+ await req('correctSaleDraftTx',[sc],'qa-op',version,403);
+ await req('correctSaleDraftTx',[sc]);await req('correctSaleDraftTx',[sc]);
+ const correctedS=payload.salesOrders.find(o=>o.id===sd.order.id),correctedI=payload.invoices.find(i=>i.id===sd.invoice.id);
+ assert.equal(correctedS.totalIdr,36000);assert.equal(correctedI.originalAmountIdr,36000);assert.equal(correctedS.draftCorrections.length,1);
+ await req('correctSaleDraftTx',[{...sc,data:{...sc.data,requestId:randomUUID()}}],'qa-owner',version,409);
+ assert.equal(payload.inventoryItems[0].currentStock,.25);assert.equal(payload.cashTransactions.length,2);
+ console.log('PASS compiled Edge sale and purchase draft correction auth/role, replay, stale, invoice sync, no cash or inventory movement');
+
+ payload.settings=[{id:'default',farmName:'QA only'}];
+ const rowId=randomUUID(),wr={group:'fixed',id:rowId,expectedUpdatedAt:null,values:{label:'QA only',monthlyIdr:100},archive:false};
+ await req('saveWorktableRow',[wr],'qa-op',version,403);
+ await req('saveWorktableRow',[wr]);const first=payload.settings[0].worktables.fixed[0];assert.equal(first.values.monthlyIdr,100);
+ await req('saveWorktableRow',[{...wr,expectedUpdatedAt:first.updatedAt,values:{label:'QA only',monthlyIdr:200}}]);
+ assert.equal(payload.settings[0].worktables.fixed[0].values.monthlyIdr,200);
+ const operatorSnap=await req('snapshot',[],'qa-op',null);assert.equal(operatorSnap.data.settings[0].worktables.fixed,undefined);
+ const acc={id:randomUUID(),expected:null,name:'QA account',type:'KAS_TUNAI',openingBalanceIdr:0,isActive:true};
+ await req('saveFinancialAccount',[acc],'qa-op',version,403);
+ await req('saveFinancialAccount',[acc]);assert(payload.financialAccounts.some(a=>a.id===acc.id));
+ console.log('PASS worktable create/edit, permission denial, per-role projection and cash account setup');
+
+
+
+ payload.staff.push({...op,id:'qa-manager',role:'MANAGER'});
+ const batch={kind:'inventory',rows:[['NEW01','QA item','BENIH','pcs','0',''],['NEW02','QA item 2','BENIH','pcs','0','']]};
+ await req('importBatch',[batch],'invalid',version,401);
+ await req('importBatch',[batch],'qa-op',version,403);
+ const before=version;
+ await req('importBatch',[{...batch,rows:[batch.rows[0],batch.rows[0]]}],'qa-owner',version,400);
+ assert.equal(version,before);
+ await req('importBatch',[batch],'qa-manager');
+ await req('importBatch',[batch],'qa-manager',version,400);
+ const snap2=await req('snapshot',[],'qa-owner',null);
+ assert.equal(snap2.data.inventoryItems.filter(i=>i.sku?.startsWith('NEW')).length,2);
+ await req('importBatch',[{kind:'cash',rows:[['2026-01-01','PEMASUKAN','QA','QA test','100','QA','TUNAI']]}],'qa-manager',version,403);
+ console.log('PASS imports atomic and duplicate rejection, manager stock, owner reload, manager cash forbidden, unauthenticated 401');
+ if(process.env.PF_IMPORT_BROWSER)await (await import("./import-browser.mjs")).exercise(handler);
+}finally{await fs.rm(dir,{recursive:true,force:true});}

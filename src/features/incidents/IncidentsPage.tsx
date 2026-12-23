@@ -1,0 +1,309 @@
+import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
+import {selectableRow} from '@/components/ui/selectableRow';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus } from 'lucide-react';
+import { db } from '@/repositories/local/db';
+import { isCloud, cloudCommand } from '@/repositories/cloud/client';
+import { correctIncidentTx, writeAuditLog } from '@/repositories/local/store';
+import { useApp } from '@/app/providers/AppContext';
+import { INCIDENT_CATEGORY_LABELS, INCIDENT_STATUS_LABELS, RISK_LEVEL_LABELS } from '@/domain/constants';
+import { incidentSchema } from '@/domain/validation';
+import { formatDateShort } from '@/utils/format';
+import { generateCode, generateId } from '@/utils/id';
+import type { Incident, IncidentCategory, IncidentStatus, RiskLevel } from '@/types/entities';
+import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+
+export const IncidentsPage: React.FC = () => {
+  const { currentUser, notify, can } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const incidents = useLiveQuery(() => db.incidents.toArray(), []);
+  const areas = useLiveQuery(() => db.areas.toArray(), []);
+  const staff = useLiveQuery(() => db.staff.toArray(), []);
+  const historyAll = useLiveQuery(() => db.incidentHistory.toArray(), []);
+
+  const [statusFilter, setStatusFilter] = useState('OPEN');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedInc, setSelectedInc] = useState<Incident | null>(null);
+  const [busy,setBusy]=useState(false);
+  const [editForm,setEditForm]=useState({areaId:'',title:'',description:'',category:'LAINNYA' as IncidentCategory,riskLevel:'SEDANG' as RiskLevel,affectedPlants:'',responsibleId:'',deadlineDate:'',suspectedCause:'',correctiveAction:'',status:'BARU_DILAPORKAN' as IncidentStatus});
+  const openIncident=(inc:Incident)=>{setSelectedInc(inc);setEditForm({areaId:inc.areaId,title:inc.title,description:inc.description,category:inc.category,riskLevel:inc.riskLevel,affectedPlants:inc.affectedPlants==null?'':String(inc.affectedPlants),responsibleId:inc.responsibleId,deadlineDate:inc.deadlineDate??'',suspectedCause:inc.suspectedCause??'',correctiveAction:inc.correctiveAction??'',status:inc.status});setStatusNote('');setError('');};
+  const [statusNote, setStatusNote] = useState('');
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({
+    areaId: '',
+    category: 'KUALITAS_AIR_DAN_NUTRISI' as IncidentCategory,
+    title: '',
+    description: '',
+    riskLevel: 'SEDANG' as RiskLevel,
+    affectedPlants: '',
+    responsibleId: '',
+    deadlineDate: '',
+  });
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'new' && areas && staff) {
+      setForm((p) => ({
+        ...p,
+        areaId: searchParams.get('area') ?? areas[0]?.id ?? '',
+        responsibleId: currentUser.id,
+      }));
+      setModalOpen(true);
+      searchParams.delete('action');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, areas, staff, currentUser.id]);
+
+  if (!incidents || !areas || !staff || !historyAll) return <LoadingState />;
+
+  const areaById = new Map(areas.map((a) => [a.id, a]));
+  const staffById = new Map(staff.map((s) => [s.id, s]));
+
+  const filtered = incidents
+    .filter((i) => (statusFilter === 'OPEN' ? i.status !== 'SELESAI' : statusFilter === 'ALL' ? true : i.status === statusFilter))
+    .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const parsed = incidentSchema.safeParse(form);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
+      return;
+    }
+    if (isCloud) { try { await cloudCommand('createIncident', [parsed.data]); notify('Temuan tersimpan.'); setModalOpen(false); } catch (e) { setError((e as Error).message); } return; }
+    const nowIso = new Date().toISOString();
+    const id = generateId();
+    const count = await db.incidents.count();
+    await db.transaction('rw', [db.incidents, db.incidentHistory, db.auditLogs], async () => {
+      await db.incidents.add({
+        id,
+        incidentCode: generateCode('TMN', count + 1),
+        detectedAt: nowIso,
+        areaId: parsed.data.areaId,
+        category: parsed.data.category,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        suspectedCause: parsed.data.suspectedCause,
+        riskLevel: parsed.data.riskLevel,
+        affectedPlants: parsed.data.affectedPlants,
+        reporterId: currentUser.id,
+        responsibleId: parsed.data.responsibleId,
+        deadlineDate: parsed.data.deadlineDate || undefined,
+        status: 'BARU_DILAPORKAN',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+      await db.incidentHistory.add({
+        id: generateId(),
+        incidentId: id,
+        actorId: currentUser.id,
+        fromStatus: null,
+        toStatus: 'BARU_DILAPORKAN',
+        note: 'Temuan baru dilaporkan.',
+        createdAt: nowIso,
+      });
+      await writeAuditLog(currentUser, 'CREATE_INCIDENT', 'incidents', id, `Melaporkan temuan: ${parsed.data.title}.`);
+    });
+    notify('Temuan masalah berhasil dilaporkan.');
+    setModalOpen(false);
+  };
+
+  const handleUpdateStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInc||busy||!can('incidents.manage')) return;
+    setBusy(true);setError('');
+    try{await correctIncidentTx({id:selectedInc.id,expectedUpdatedAt:selectedInc.updatedAt,reason:statusNote,fields:editForm},currentUser);
+    notify(`Koreksi temuan ${selectedInc.incidentCode} disimpan.`);
+    setSelectedInc(null);setStatusNote('');}
+    catch(err){setError(err instanceof Error?err.message:'Gagal menyimpan koreksi.');}finally{setBusy(false);}
+  };
+
+  const selectedHistory = selectedInc
+    ? historyAll.filter((h) => h.incidentId === selectedInc.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    : [];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Temuan & Masalah Operasional"
+        subtitle="Pelacakan insiden kebun, penanggung jawab, tindakan korektif, dan riwayat perubahan status permanen."
+        actions={
+          <Button
+            onClick={() => {
+              setForm({
+                areaId: areas[0]?.id ?? '',
+                category: 'KUALITAS_AIR_DAN_NUTRISI',
+                title: '',
+                description: '',
+                riskLevel: 'SEDANG',
+                affectedPlants: '',
+                responsibleId: currentUser.id,
+                deadlineDate: '',
+              });
+              setError('');
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4" /> Laporkan Temuan
+          </Button>
+        }
+      />
+
+      <Card padding="sm">
+        <div className="w-56">
+          <Select
+            aria-label="Filter status temuan"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            options={[
+              { value: 'OPEN', label: 'Belum Selesai' },
+              { value: 'ALL', label: 'Semua Temuan' },
+              ...(Object.keys(INCIDENT_STATUS_LABELS) as IncidentStatus[]).map((s) => ({
+                value: s,
+                label: INCIDENT_STATUS_LABELS[s],
+              })),
+            ]}
+          />
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {filtered.map((inc) => (
+          <div key={inc.id} {...selectableRow('Buka temuan '+inc.incidentCode,()=>openIncident(inc),true)}><Card className="flex flex-col justify-between gap-3">
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-xs text-ink-muted">
+                    {inc.incidentCode} · Area {areaById.get(inc.areaId)?.code ?? '—'} · {formatDateShort(inc.detectedAt)}
+                  </div>
+                  <h3 className="text-sm font-semibold text-ink mt-0.5">{inc.title}</h3>
+                </div>
+                <Badge tone={inc.riskLevel === 'TINGGI' ? 'danger' : inc.riskLevel === 'SEDANG' ? 'warning' : 'neutral'}>
+                  Risiko {RISK_LEVEL_LABELS[inc.riskLevel]}
+                </Badge>
+              </div>
+              <p className="text-xs text-ink-secondary mt-2">{inc.description}</p>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-line">
+              <div className="flex items-center gap-2">
+                <Badge tone={inc.status === 'SELESAI' ? 'success' : 'info'}>
+                  {INCIDENT_STATUS_LABELS[inc.status]}
+                </Badge>
+                <span className="text-[11px] text-ink-muted">
+                  PIC: {staffById.get(inc.responsibleId)?.fullName.split(' ')[0] ?? '—'}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={()=>openIncident(inc)}
+              >
+                Edit / Detail
+              </Button>{can("incidents.manage")&&<ManagedRemoveButton kind="incident" id={inc.id} expectedUpdatedAt={inc.updatedAt??inc.createdAt} label={inc.incidentCode} />}
+            </div>
+          </Card></div>
+        ))}
+      </div>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Laporkan Temuan Baru">
+        <form onSubmit={handleCreate} className="space-y-4">
+          {error && <ErrorBanner message={error} />}
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Area"
+              value={form.areaId}
+              onChange={(e) => setForm({ ...form, areaId: e.target.value })}
+              options={areas.filter((a) => !a.isArchived).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+            />
+            <Select
+              label="Kategori"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value as IncidentCategory })}
+              options={(Object.keys(INCIDENT_CATEGORY_LABELS) as IncidentCategory[]).map((k) => ({
+                value: k,
+                label: INCIDENT_CATEGORY_LABELS[k],
+              }))}
+            />
+          </div>
+          <Input label="Judul Temuan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          <Textarea label="Deskripsi" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+          <div className="grid grid-cols-3 gap-3">
+            <Select
+              label="Tingkat Risiko"
+              value={form.riskLevel}
+              onChange={(e) => setForm({ ...form, riskLevel: e.target.value as RiskLevel })}
+              options={[
+                { value: 'RENDAH', label: 'Rendah' },
+                { value: 'SEDANG', label: 'Sedang' },
+                { value: 'TINGGI', label: 'Tinggi' },
+              ]}
+            />
+            <div className="col-span-2">
+              <Input label="Jumlah tanaman terdampak (opsional)" type="number" min={0} step={1} value={form.affectedPlants} onChange={(e) => setForm({ ...form, affectedPlants: e.target.value })} placeholder="Belum diketahui" />
+            </div>
+          </div>
+          <Select
+            label="Penanggung Jawab"
+            value={form.responsibleId}
+            onChange={(e) => setForm({ ...form, responsibleId: e.target.value })}
+            options={staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))}
+          />
+          <Input label="Batas tindak lanjut (opsional)" type="date" value={form.deadlineDate} onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })} />
+          <p className="text-xs text-ink-secondary">Lampiran foto privat belum tersedia. Catat kondisi aktual pada deskripsi.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <Button type="submit">Kirim Laporan</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(selectedInc)} onClose={() => {if(!busy)setSelectedInc(null);}} title={`Detail Temuan ${selectedInc?.incidentCode ?? ''}`}>
+        {selectedInc && (
+          <div className="space-y-4">
+            <div className="text-sm">
+              <div className="font-semibold text-ink">{selectedInc.title}</div>
+              <p className="text-ink-secondary mt-1">{selectedInc.description}</p>
+            </div>
+            {can('incidents.manage')&&<form onSubmit={handleUpdateStatus} className="space-y-3 border-t border-line pt-3">
+              {error&&<ErrorBanner message={error}/>}
+              <Input label="Judul temuan" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} disabled={busy} required/>
+              <Textarea label="Deskripsi" value={editForm.description} onChange={e=>setEditForm({...editForm,description:e.target.value})} disabled={busy} required/>
+              <Select label="Area" value={editForm.areaId} onChange={e=>setEditForm({...editForm,areaId:e.target.value})} disabled={busy} options={areas.filter(a=>!a.isArchived||a.id===selectedInc.areaId).map(a=>({value:a.id,label:a.code+' — '+a.name}))}/>
+              <Select label="Kategori" value={editForm.category} onChange={e=>setEditForm({...editForm,category:e.target.value as IncidentCategory})} disabled={busy} options={Object.entries(INCIDENT_CATEGORY_LABELS).map(([value,label])=>({value,label}))}/>
+              <Select label="Risiko" value={editForm.riskLevel} onChange={e=>setEditForm({...editForm,riskLevel:e.target.value as RiskLevel})} disabled={busy} options={Object.entries(RISK_LEVEL_LABELS).map(([value,label])=>({value,label}))}/>
+              <Input label="Tanaman terdampak (opsional)" type="number" min="0" step="1" value={editForm.affectedPlants} onChange={e=>setEditForm({...editForm,affectedPlants:e.target.value})} disabled={busy}/>
+              <Select label="Penanggung jawab" value={editForm.responsibleId} onChange={e=>setEditForm({...editForm,responsibleId:e.target.value})} disabled={busy} options={staff.filter(s=>s.isActive||s.id===selectedInc.responsibleId).map(s=>({value:s.id,label:s.fullName}))}/>
+              <Input label="Tenggat" type="date" value={editForm.deadlineDate} onChange={e=>setEditForm({...editForm,deadlineDate:e.target.value})} disabled={busy}/>
+              <Textarea label="Dugaan penyebab" value={editForm.suspectedCause} onChange={e=>setEditForm({...editForm,suspectedCause:e.target.value})} disabled={busy}/>
+              <Textarea label="Tindakan korektif" value={editForm.correctiveAction} onChange={e=>setEditForm({...editForm,correctiveAction:e.target.value})} disabled={busy}/>
+              <Select label="Perbarui Status" value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value as IncidentStatus})} disabled={busy} options={Object.entries(INCIDENT_STATUS_LABELS).map(([value,label])=>({value,label}))}/>
+              <Textarea label="Alasan koreksi / catatan tindakan" value={statusNote} onChange={e=>setStatusNote(e.target.value)} required minLength={5} maxLength={500} disabled={busy}/>
+              <div className="flex justify-end"><Button type="submit" size="sm" disabled={busy}>{busy?'Menyimpan…':'Simpan Koreksi Temuan'}</Button></div>
+            </form>}
+            <div className="border-t border-line pt-3">
+              <div className="text-xs font-semibold text-ink-secondary mb-2">Riwayat Perubahan Status</div>
+              <div className="space-y-2">
+                {selectedHistory.map((h) => (
+                  <div key={h.id} className="p-2.5 rounded-input bg-canvas border border-line text-xs">
+                    <div className="font-medium text-ink">
+                      {h.fromStatus ? `${INCIDENT_STATUS_LABELS[h.fromStatus]} → ` : ''}
+                      {INCIDENT_STATUS_LABELS[h.toStatus]}
+                    </div>
+                    <div className="text-ink-secondary mt-0.5">{h.note}</div>
+                    <div className="text-ink-muted mt-0.5">
+                      {formatDateShort(h.createdAt)} · {staffById.get(h.actorId)?.fullName ?? '—'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+export default IncidentsPage;

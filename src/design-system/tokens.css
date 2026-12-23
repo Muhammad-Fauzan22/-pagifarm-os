@@ -1,0 +1,137 @@
+/* PagiFarm OS — Three-Tier DTCG CSS Custom Properties (OKLCH, Light & Dark) */
+/* Single CSS runtime mirror of src/design-system/tokens.ts */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Tier 2 — Semantic Colors (Light) */
+  --pf-canvas: oklch(0.982 0.005 100);
+  --pf-surface: oklch(1 0 150);
+  --pf-surface-subtle: oklch(0.964 0.007 150);
+  --pf-ink: oklch(0.245 0.030 158);
+  --pf-ink-secondary: oklch(0.395 0.028 156);
+  --pf-ink-muted: oklch(0.465 0.022 156);
+  --pf-line: oklch(0.895 0.012 152);
+  --pf-line-strong: oklch(0.560 0.024 155);
+
+  --pf-brand: oklch(0.365 0.065 188);
+  --pf-brand-hover: oklch(0.295 0.055 188);
+  --pf-brand-secondary: oklch(0.625 0.105 183);
+  --pf-brand-soft: oklch(0.842 0.055 183);
+  --pf-brand-surface: oklch(0.962 0.019 183);
+  --pf-on-brand: oklch(1 0 150);
+  --pf-focus-ring: oklch(0.365 0.065 188);
+
+  --pf-status-success: oklch(0.465 0.115 152);
+  --pf-status-warning: oklch(0.515 0.125 68);
+  --pf-status-danger: oklch(0.495 0.178 25);
+  --pf-status-info: oklch(0.455 0.132 252);
+
+  /* Overlay-only translucent glass (with solid fallback below) */
+  --pf-overlay-bg: oklch(1 0 150 / 0.84);
+  --pf-overlay-solid: oklch(1 0 150);
+  --pf-shadow-card: 0 1px 2px 0 oklch(0.245 0.030 158 / 0.05), 0 1px 3px 0 oklch(0.245 0.030 158 / 0.04);
+
+  /* Fluid Type Scale (clamp, minimum 12px floor) */
+  --pf-text-xs: clamp(0.75rem, 0.73rem + 0.10vw, 0.8125rem);
+  --pf-text-sm: clamp(0.8125rem, 0.79rem + 0.12vw, 0.875rem);
+  --pf-text-base: clamp(0.875rem, 0.84rem + 0.18vw, 1rem);
+  --pf-text-lg: clamp(1rem, 0.94rem + 0.28vw, 1.125rem);
+  --pf-text-xl: clamp(1.1875rem, 1.08rem + 0.48vw, 1.375rem);
+  --pf-text-2xl: clamp(1.375rem, 1.20rem + 0.85vw, 1.75rem);
+
+  /* Tier 3 — Shape & Concentric Radii */
+  --pf-radius-card: 16px;
+  --pf-radius-input: 8px;
+  --pf-radius-pill: 9999px;
+
+  /* Motion Ladder (CSS-first, spring easing default) */
+  --pf-duration-fast: 140ms;
+  --pf-duration-base: 220ms;
+  --pf-duration-slow: 360ms;
+  --pf-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --pf-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --pf-canvas: oklch(0.142 0.011 158);
+  --pf-surface: oklch(0.178 0.013 158);
+  --pf-surface-subtle: oklch(0.215 0.014 158);
+  --pf-ink: oklch(0.945 0.010 150);
+  --pf-ink-secondary: oklch(0.810 0.016 152);
+  --pf-ink-muted: oklch(0.715 0.018 152);
+  --pf-line: oklch(0.295 0.016 156);
+  --pf-line-strong: oklch(0.580 0.024 155);
+
+  --pf-brand: oklch(0.705 0.105 183);
+  --pf-brand-hover: oklch(0.760 0.108 183);
+  --pf-brand-secondary: oklch(0.725 0.135 152);
+  --pf-brand-soft: oklch(0.420 0.075 155);
+  --pf-brand-surface: oklch(0.255 0.042 183);
+  --pf-on-brand: oklch(0.165 0.025 158);
+  --pf-focus-ring: oklch(0.770 0.108 183);
+
+  --pf-status-success: oklch(0.725 0.135 152);
+  --pf-status-warning: oklch(0.790 0.130 74);
+  --pf-status-danger: oklch(0.710 0.165 24);
+  --pf-status-info: oklch(0.740 0.120 248);
+
+  --pf-overlay-bg: oklch(0.178 0.013 158 / 0.86);
+  --pf-overlay-solid: oklch(0.178 0.013 158);
+  --pf-shadow-card: 0 1px 2px 0 oklch(0 0 0 / 0.35), 0 0 0 1px oklch(0.295 0.016 156 / 0.6);
+}
+
+/* Continuous superellipse corners (progressive enhancement) */
+.pf-squircle {
+  border-radius: var(--pf-radius-card);
+  corner-shape: superellipse(1.75);
+}
+
+/* Overlay-only glass with automatic accessible solid degradation */
+.pf-glass-overlay {
+  background-color: var(--pf-overlay-solid);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .pf-glass-overlay {
+    background-color: var(--pf-overlay-bg);
+    backdrop-filter: blur(12px) saturate(1.2);
+  }
+}
+
+/* Accessible prose measure */
+.pf-prose {
+  max-width: 65ch;
+}
+
+/* Keyboard skip link */
+.pf-skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: var(--pf-radius-input);
+  background: var(--pf-brand);
+  color: var(--pf-on-brand);
+  font-size: var(--pf-text-sm);
+  font-weight: 600;
+  transition: top var(--pf-duration-fast) var(--pf-ease-spring);
+}
+.pf-skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Motion accessibility guarantee */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

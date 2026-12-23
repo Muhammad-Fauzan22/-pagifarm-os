@@ -1,0 +1,12 @@
+# HANDOFF_STATUS — Planning gate PagiFarm OS
+**19 Desember 2026 WIB | status: baseline read-only dan planning selesai; implementasi belum dimulai pada checkpoint ini**
+
+- Primary input: PagiFarm_OS_01_Source_dan_Handover.zip (snapshot Module History), Master Prompt V2 REAL DATA sebagai requirement + handover 19 Des yang mengoreksi fakta lama. Source aplikasi lama dan paket Gemini dipertahankan sebagai pembanding. Seluruh ZIP lokal diperiksa CRC; manifest handover 197 dan private 37 entri lolos. Kandidat Excel Archive dan Module History nested CRC pass.
+- GitHub existing private dapat diakses; main 625723816846285ad35efc5a6c3c8464153026cb initial commit, package.json main 404; branch Batch02 624ac89a43909207a51ea2b1ecbf529eede70e75. Jangan push ke main.
+- Supabase existing ACTIVE_HEALTHY; runtime version 50; 81 cash, 925 monitoring, 9 workbooks, 9.974 source rows, 23 historical datasets. Edge version 7 active, exact index.js SHA-256 local vs server matched ce30b5200b08fb7f3f12464b4c5297caa4f539258ed3fadec20792bffbbe5c51. Five CMS tables absent from catalog. No mutations.
+- Netlify plugin connected; team/2 sites visible, but target pagifarm-os/site ID handover not visible; INVALID_ARGUMENT. Confirm existing account/site before release. No deployment.
+- Figma authenticated, GitHub/Supabase read access established; Google Drive/Sheets not installed; Superdesign/Kite not found. Local Node, npm, Python/openpyxl and Blender available.
+- Independently scanned nine originals; 9/9 byte identical Gemini vs private, 79 sheets incl 4 hidden, 9.974 nonempty rows, 12.093 formulas, 5.815 nonempty cached values; source hashes/count match live manifest. No formulas executed; row-level semantic/monetary reconciliation not redone now.
+- Previous QA: handover reported 106 tests/21 suites PASS; on this checkpoint 21 local test files observed, build/tests/auth/mobile not run. No current release certification.
+- Next batch: compare source against branch Batch02, run offline/local npm lifecycle and QA candidate Module History, no production writes; resolve Netlify access independently. Then native migration proposals sales/payment→purchase/reimburse/stock/finance→production/training. Do not reimport posted 924 monitoring and 80 historical cash. User asked application planning first, no production deploy or database modification.
+- Deliverable: PagiFarm_OS_MasterPlan_2026-12-19.md. The implementation ZIP, private migration handoff, SQL handoff, QA report and changelog are pending actual implementation/testing; do not label finished now.

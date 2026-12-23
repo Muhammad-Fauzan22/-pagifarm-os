@@ -1,0 +1,644 @@
+# MASTER PROMPT — PAGI FARM HYDROPONIC FARM MANAGEMENT DASHBOARD
+
+Act as a Senior Full-Stack Developer, UI/UX Designer, Data Analyst, and Agricultural Technology Specialist.
+
+I want you to design and build a professional, modern, fully functional web-based dashboard application for managing and monitoring a hydroponic farm called **PAGI FARM**.
+
+This application is intended to be used by farm management and operational staff to monitor planting activities, estimate harvest schedules, record actual harvest production, monitor crop performance, and document operational problems found in the field.
+
+Do not create merely a static dashboard or visual prototype. Build a functional application with working forms, data tables, calculations, filters, charts, and interactive features.
+
+All user-facing text, labels, menus, notifications, forms, and reports MUST be in Bahasa Indonesia.
+
+---
+
+## 1. APPLICATION OBJECTIVES
+
+The application must serve as a centralized farm monitoring and reporting system.
+
+Its main objectives are:
+
+1. Monitor all active hydroponic planting activities.
+2. Track planting dates, crop varieties, growing locations, and planting quantities.
+3. Automatically calculate estimated harvest dates.
+4. Estimate potential harvest quantities based on planting data and configurable crop parameters.
+5. Compare estimated harvest with actual harvest results.
+6. Record harvest quality, rejected crops, and production losses.
+7. Record operational problems and findings discovered during farm inspections.
+8. Track corrective actions and problem resolution status.
+9. Generate structured daily, weekly, and monthly farm performance reports.
+10. Provide management with a clear overview of farm productivity and operational conditions.
+
+The application should be scalable, allowing additional crops, growing areas, and planting cycles to be added in the future.
+
+## 2. DESIGN DIRECTION AND VISUAL IDENTITY
+
+Create a premium agricultural management dashboard with a clean, modern, professional corporate appearance.
+
+Design references:
+- Modern SaaS analytics dashboard.
+- Agricultural technology management platform.
+- Professional greenhouse management system.
+
+Visual identity:
+- Primary color: Dark Forest Green (#164B35).
+- Secondary color: Fresh Green (#3D9B65).
+- Accent color: Light Green (#A8D5B5).
+- Background: Off-white (#F7F9F6).
+- Cards: White with subtle borders and soft shadows.
+- Typography: Inter or a similar modern sans-serif font.
+
+Design requirements:
+- Clean and minimalistic interface.
+- Professional data visualization.
+- Consistent spacing and typography.
+- Rounded cards with subtle shadows.
+- Clear hierarchy between headings, KPIs, charts, and tables.
+- Avoid excessive gradients and decorative elements.
+- Use appropriate icons for navigation and data categories.
+- Responsive layout for desktop, tablet, and mobile.
+- Sidebar navigation on desktop and collapsible navigation on smaller screens.
+
+The interface must look like a real commercial farm management application, not a generic admin template.
+
+## 3. APPLICATION STRUCTURE
+
+Create the following main navigation menus:
+
+A. Dashboard Overview
+B. Data Kebun & Area Tanam
+C. Data Penanaman
+D. Estimasi Panen
+E. Realisasi Panen
+F. Temuan & Permasalahan
+G. Laporan
+H. Master Data & Pengaturan
+
+Each menu must have its own dedicated page and working functionality.
+
+---
+
+## 4. MODULE 1 — DASHBOARD OVERVIEW
+
+This is the main landing page.
+
+Display a summary of the farm's current operational condition.
+
+### KPI Cards
+
+Display these key indicators:
+
+1. Total Area Tanam
+2. Total Tanaman Aktif
+3. Total Siklus Tanam Berjalan
+4. Estimasi Panen Bulan Ini (kg)
+5. Realisasi Panen Bulan Ini (kg)
+6. Total Temuan Belum Selesai
+
+Each KPI should have:
+- Main numerical value.
+- Unit of measurement.
+- Comparison with the previous period where applicable.
+- Small supporting icon.
+
+### Main Charts
+
+Create these visualizations:
+
+1. Grafik Estimasi vs Realisasi Panen
+   - Daily, weekly, and monthly views.
+   - Bar chart comparing estimated and actual harvest.
+
+2. Grafik Produktivitas per Komoditas
+   - Compare harvest production across crop varieties.
+
+3. Kalender Panen
+   - Show upcoming harvest schedules.
+   - Use different colors to distinguish harvest status.
+
+4. Status Operasional Kebun
+   - Active planting cycles.
+   - Ready-to-harvest crops.
+   - Crops approaching harvest.
+   - Crops requiring attention.
+
+5. Ringkasan Temuan
+   - Open problems.
+   - High-priority problems.
+   - Problems being handled.
+   - Resolved problems.
+
+Add a recent activity section showing the latest planting, harvesting, and problem reports.
+
+All dashboard data must update automatically when users add, edit, or delete records.
+
+---
+
+## 5. MODULE 2 — DATA KEBUN & AREA TANAM
+
+Create a module to manage farm locations and growing areas.
+
+Each area should have:
+
+- Nama area / blok kebun.
+- Kode area.
+- Jenis instalasi hidroponik.
+- Kapasitas lubang tanam.
+- Jumlah lubang aktif.
+- Jumlah lubang kosong.
+- Status area.
+- Keterangan.
+
+Support multiple growing areas and installation types.
+
+Provide:
+- Add area.
+- Edit area.
+- Delete area.
+- View area details.
+- Search and filter areas.
+
+Show a summary of total growing capacity and utilization percentage.
+
+Do not assume the farm has a specific number of areas. All area data must be configurable.
+
+---
+
+## 6. MODULE 3 — DATA PENANAMAN
+
+This module records every planting cycle.
+
+Create an input form with the following fields:
+
+- ID Penanaman (automatically generated).
+- Tanggal semai.
+- Tanggal pindah tanam.
+- Jenis komoditas.
+- Varietas tanaman.
+- Area / blok tanam.
+- Jumlah lubang tanam.
+- Jumlah benih disemai.
+- Jumlah bibit berhasil tumbuh.
+- Jumlah tanaman yang dipindahkan.
+- Target berat panen per tanaman (gram).
+- Estimasi umur panen (hari).
+- Target tanggal panen.
+- PIC / penanggung jawab.
+- Catatan.
+
+Crop examples:
+- Pakcoy.
+- Bayam hijau.
+- Bayam merah.
+- Kangkung.
+- Selada keriting.
+
+These are initial examples only. Users must be able to add more crop varieties.
+
+### Planting Status
+
+Automatically categorize planting records into:
+
+- Penyemaian.
+- Pembibitan.
+- Pindah Tanam.
+- Masa Pertumbuhan.
+- Mendekati Panen.
+- Siap Panen.
+- Selesai.
+- Gagal / Tidak Produktif.
+
+Allow authorized users to update planting status.
+
+Provide searchable data tables and filters by crop, area, date, and status.
+
+---
+
+## 7. MODULE 4 — ESTIMASI PANEN
+
+This is one of the most important features.
+
+Build a dynamic harvest forecasting system based on planting records.
+
+### Automatic Harvest Date Calculation
+
+Calculate:
+
+Tanggal Estimasi Panen = Tanggal Acuan Tanam + Umur Panen (hari).
+
+Allow users to select whether the harvest age is calculated from:
+- Tanggal semai, or
+- Tanggal pindah tanam.
+
+The calculation reference must be configurable for each crop variety.
+
+### Estimated Harvest Quantity
+
+Calculate potential harvest weight using:
+
+Estimasi Berat Panen (kg) =
+Jumlah Tanaman Produktif × Target Berat per Tanaman (gram) / 1,000.
+
+Allow users to adjust:
+- Expected survival rate.
+- Estimated productive plant population.
+- Average weight per plant.
+- Expected harvest loss percentage.
+
+The system should calculate the estimated net harvest quantity after applying the expected loss percentage.
+
+### Forecast Dashboard
+
+Display:
+
+- Estimated harvest this week.
+- Estimated harvest next week.
+- Estimated harvest this month.
+- Harvest forecast for the next 30 days.
+- Harvest forecast by crop variety.
+- Harvest forecast by growing area.
+- Number of planting cycles approaching harvest.
+
+### Harvest Calendar
+
+Build an interactive calendar with:
+- Estimated harvest date.
+- Crop name.
+- Estimated quantity.
+- Growing area.
+- Planting ID.
+- Harvest status.
+
+Use status indicators:
+- Green: Ready to harvest.
+- Yellow: Approaching harvest.
+- Blue: Still growing.
+- Red: Overdue harvest.
+
+Allow users to click a calendar entry to view its planting details.
+
+IMPORTANT:
+Do not generate arbitrary harvest estimates. Every forecast must be calculated from actual planting records and configurable crop parameters.
+
+If a planting record lacks sufficient information, mark its forecast as incomplete rather than inventing a value.
+
+---
+
+## 8. MODULE 5 — REALISASI PANEN
+
+Build a dedicated harvest reporting system.
+
+Users must be able to create a harvest report for each planting cycle.
+
+### Harvest Input Form
+
+Fields:
+
+- ID Panen (automatically generated).
+- ID Penanaman.
+- Tanggal panen.
+- Komoditas.
+- Area tanam.
+- Jumlah tanaman dipanen.
+- Berat panen kotor (kg).
+- Berat hasil sortir (kg).
+- Berat produk layak jual (kg).
+- Berat produk reject (kg).
+- Berat susut / kehilangan (kg).
+- Grade kualitas.
+- PIC panen.
+- Catatan.
+
+### Automatic Calculations
+
+Calculate:
+
+1. Total hasil panen.
+2. Berat produk layak jual.
+3. Persentase reject.
+4. Persentase keberhasilan panen.
+5. Selisih estimasi dan realisasi.
+6. Tingkat pencapaian target panen.
+
+### Harvest Analysis
+
+Display:
+- Estimated vs actual harvest.
+- Harvest productivity by crop.
+- Harvest productivity by area.
+- Harvest production trends.
+- Crop quality distribution.
+- Reject and production loss trends.
+
+Allow multiple harvest records for a single planting cycle if harvesting is performed gradually.
+
+---
+
+## 9. MODULE 6 — TEMUAN & PERMASALAHAN KEBUN
+
+This module is designed to document operational findings and problems discovered during farm inspections and daily activities.
+
+Create a structured problem-reporting system.
+
+### Problem Reporting Form
+
+Fields:
+
+- ID Temuan (automatically generated).
+- Tanggal ditemukan.
+- Waktu ditemukan.
+- Area / lokasi.
+- Kategori permasalahan.
+- Judul temuan.
+- Deskripsi permasalahan.
+- Dugaan penyebab.
+- Tingkat risiko.
+- Dampak terhadap tanaman.
+- Jumlah tanaman terdampak.
+- Foto dokumentasi.
+- Nama pelapor.
+- PIC penanganan.
+- Tindakan perbaikan.
+- Target penyelesaian.
+- Tanggal penyelesaian.
+- Status penyelesaian.
+
+### Problem Categories
+
+Provide editable categories, with initial examples:
+
+1. Kualitas Air dan Nutrisi
+   - pH tidak sesuai.
+   - EC/TDS tidak sesuai.
+   - Nutrisi tidak tercampur dengan baik.
+
+2. Instalasi Hidroponik
+   - Pompa tidak berfungsi.
+   - Aliran air tersumbat.
+   - Kebocoran pipa.
+   - Gangguan sirkulasi air.
+
+3. Kondisi Tanaman
+   - Daun menguning.
+   - Pertumbuhan terhambat.
+   - Akar membusuk.
+   - Tanaman layu.
+   - Serangan hama dan penyakit.
+
+4. Lingkungan Kebun
+   - Suhu terlalu tinggi.
+   - Kelembapan tidak sesuai.
+   - Intensitas cahaya kurang.
+
+5. Operasional
+   - Keterlambatan pemeliharaan.
+   - Kesalahan penyemaian.
+   - Kesalahan pindah tanam.
+   - Kekurangan bahan operasional.
+
+6. Lainnya.
+
+### Risk Classification
+
+Provide three risk levels:
+
+- Rendah.
+- Sedang.
+- Tinggi.
+
+### Problem Status
+
+- Baru Dilaporkan.
+- Dalam Pemeriksaan.
+- Dalam Penanganan.
+- Menunggu Tindak Lanjut.
+- Selesai.
+
+### Problem Monitoring
+
+Create a dedicated table and dashboard displaying:
+
+- Total reported problems.
+- Problems by category.
+- Problems by risk level.
+- Problems by growing area.
+- Unresolved problems.
+- Overdue corrective actions.
+- Average resolution time.
+
+Provide a detailed view for each report, including its history and corrective actions.
+
+Allow users to upload photos as supporting documentation.
+
+The system must preserve the problem history and record changes in status.
+
+---
+
+## 10. MODULE 7 — REPORTING & ANALYTICS
+
+Create a professional reporting center.
+
+Users should be able to generate reports based on:
+
+- Daily.
+- Weekly.
+- Monthly.
+- Custom date range.
+
+### Available Reports
+
+1. Laporan Aktivitas Penanaman.
+2. Laporan Estimasi Panen.
+3. Laporan Realisasi Panen.
+4. Laporan Produktivitas Kebun.
+5. Laporan Reject dan Kehilangan Hasil Panen.
+6. Laporan Temuan dan Permasalahan.
+7. Laporan Tindakan Perbaikan.
+8. Laporan Kinerja Keseluruhan Kebun.
+
+### Report Features
+
+- Filter by date range.
+- Filter by crop.
+- Filter by growing area.
+- Filter by planting cycle.
+- Interactive charts.
+- Summary statistics.
+- Detailed data tables.
+- Export to CSV and Excel where supported.
+- Print-friendly report layout.
+- PDF export if supported by the chosen technology.
+
+Reports must be based on actual application records, not static sample data.
+
+---
+
+## 11. MODULE 8 — MASTER DATA & SETTINGS
+
+Create a settings module to manage:
+
+- Crop master data.
+- Crop varieties.
+- Estimated growing duration.
+- Harvest age calculation reference.
+- Target average plant weight.
+- Expected survival rate.
+- Expected harvest loss.
+- Growing area master data.
+- Problem categories.
+- Risk classifications.
+- User and staff data.
+
+All master data must be editable.
+
+Changing a crop's growing duration should affect future calculations without silently changing historical harvest records.
+
+---
+
+## 12. DATA MANAGEMENT AND APPLICATION LOGIC
+
+The application must have consistent data relationships.
+
+Recommended data entities:
+
+1. Crops.
+2. Crop Varieties.
+3. Growing Areas.
+4. Planting Cycles.
+5. Harvest Records.
+6. Problem Reports.
+7. Corrective Actions.
+8. Users.
+9. Activity Logs.
+
+Important business rules:
+
+- Each planting cycle must have a unique ID.
+- Each harvest record must be linked to its planting cycle.
+- Each problem report must be linked to its location.
+- A planting cycle can have multiple harvest records.
+- Forecast data must update automatically when planting data changes.
+- Actual harvest data must not overwrite estimated harvest data.
+- Completed harvest cycles must remain accessible as historical records.
+- Deleting related records must not silently destroy important historical reporting data.
+- Validate required fields and prevent invalid calculations.
+
+Use appropriate date, number, and currency formatting for Indonesia.
+
+---
+
+## 13. TECHNICAL REQUIREMENTS
+
+Choose an appropriate modern technology stack.
+
+Preferred:
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Recharts for data visualization.
+- Lucide icons.
+- A structured database such as Supabase if backend integration is available.
+
+If this environment does not support a backend, implement a functional local-first version using localStorage or IndexedDB.
+
+Requirements:
+- Modular component architecture.
+- Reusable components.
+- Consistent data model.
+- Proper state management.
+- Form validation.
+- Search, sorting, and filtering.
+- CRUD functionality.
+- Responsive interface.
+- Error handling.
+- Empty states.
+- Loading states where applicable.
+
+Make the application easy to extend with a real database and authentication system in the future.
+
+---
+
+## 14. SAMPLE DATA AND DEMONSTRATION
+
+Populate the initial application with realistic demonstration data so the dashboard does not look empty.
+
+Use hydroponic crop examples such as pakcoy, kangkung, bayam hijau, bayam merah, and selada keriting.
+
+Include:
+- Several growing areas.
+- Different planting dates.
+- Different planting statuses.
+- Upcoming harvest schedules.
+- Actual harvest records.
+- A variety of operational problem reports.
+
+IMPORTANT:
+Clearly label all generated data as DEMO DATA.
+
+Never present demonstration data as actual farm performance.
+
+Provide a reset or clear-demo-data function.
+
+---
+
+## 15. USER EXPERIENCE REQUIREMENTS
+
+The application must be intuitive for farm managers and field operators.
+
+Prioritize:
+- Quick data entry.
+- Easy-to-understand tables.
+- Clear status indicators.
+- Fast access to upcoming harvests.
+- Easy problem reporting.
+- Clear management-level summaries.
+
+Forms should not be unnecessarily complicated.
+
+Use dropdowns, date pickers, number inputs, and automatic calculations where appropriate.
+
+Users should be able to navigate from a dashboard KPI or chart to the relevant detailed records.
+
+---
+
+## 16. FINAL DELIVERABLE
+
+Build the complete working application.
+
+Do not stop after presenting:
+- A design concept.
+- A wireframe.
+- A component list.
+- A technical explanation.
+- A static screenshot.
+
+I want the actual interactive application with functioning pages and features.
+
+Before finishing, verify:
+1. All navigation links work.
+2. All CRUD operations work.
+3. Harvest estimation calculations are correct.
+4. Harvest reports are connected to planting records.
+5. Problem reports can be created and updated.
+6. Dashboard KPIs update when data changes.
+7. Filters work correctly.
+8. Data persists after refreshing the application.
+9. The layout is responsive.
+10. No major buttons are decorative or non-functional.
+
+### DESIGN PRIORITY
+
+The most important features are:
+
+Priority 1: Dashboard Overview.
+Priority 2: Data Penanaman.
+Priority 3: Estimasi Panen.
+Priority 4: Realisasi Panen.
+Priority 5: Temuan & Permasalahan.
+Priority 6: Reporting & Analytics.
+
+Build these modules with proper data relationships.
+
+Make the final result look polished, professional, reliable, and ready for real-world hydroponic farm operations.
+
+Start by building the application, not by merely explaining how you would build it.

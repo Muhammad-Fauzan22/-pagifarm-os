@@ -1,0 +1,274 @@
+import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { RowActionButton } from '@/components/ui/RowActionButton';
+import { selectableRow } from '@/components/ui/selectableRow';
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus, Edit2 } from 'lucide-react';
+import { db } from '@/repositories/local/db';
+import { isCloud, cloudCommand } from '@/repositories/cloud/client';
+import { useApp } from '@/app/providers/AppContext';
+import { AREA_STATUS_LABELS } from '@/domain/constants';
+import { calculateAreaUtilization, calculateConfirmedCapacity } from '@/domain/calculations';
+import { formatNumber, formatPercent } from '@/utils/format';
+import { generateId } from '@/utils/id';
+import type { GrowingArea, InstallationType, VerificationStatus } from '@/types/entities';
+import { Badge, Button, Card, Input, KpiCard, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+
+export const GrowingAreasPage: React.FC = () => {
+  const { can, notify } = useApp();
+  const areas = useLiveQuery(() => db.areas.toArray(), []);
+  const [search, setSearch] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<GrowingArea | null>(null);
+  const [form, setForm] = useState({
+    code: '',
+    name: '',
+    zone: 'A',
+    installationType: 'NFT' as InstallationType,
+    capacityHoles: '',
+    verificationStatus: 'unverified' as VerificationStatus,
+    notes: '',
+  });
+
+  if (!areas) return <LoadingState />;
+
+  const stats = calculateConfirmedCapacity(areas);
+  const filtered = areas
+    .filter((a) => !a.isArchived)
+    .filter((a) => `${a.code} ${a.name} ${a.zone}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => a.code.localeCompare(b.code));
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      code: '',
+      name: '',
+      zone: 'A',
+      installationType: 'NFT',
+      capacityHoles: '',
+      verificationStatus: 'unverified',
+      notes: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (area: GrowingArea) => {
+    setEditing(area);
+    setForm({
+      code: area.code,
+      name: area.name,
+      zone: area.zone,
+      installationType: area.installationType,
+      capacityHoles: area.capacityHoles !== null ? String(area.capacityHoles) : '',
+      verificationStatus: area.verificationStatus,
+      notes: area.notes ?? '',
+    });
+    setModalOpen(true);
+  };
+
+  const saveCell=async(a:GrowingArea,key:string,raw:string)=>{
+    const value=key==='capacityHoles'?(raw.trim()?Number(raw):null):raw.trim();
+    if(key==='capacityHoles'&&value!==null&&(!Number.isInteger(value)||Number(value)<a.occupiedHoles))throw Error('Kapasitas harus bilangan bulat dan tidak lebih kecil dari lubang terisi.');
+    const data={code:a.code,name:a.name,zone:a.zone,installationType:a.installationType,capacityHoles:a.capacityHoles,verificationStatus:a.verificationStatus,notes:a.notes??'',expectedUpdatedAt:a.updatedAt,[key]:value};
+    if(isCloud)await cloudCommand('saveArea',[a.id,data]);else{const old=await db.areas.get(a.id);if(old?.updatedAt!==a.updatedAt)throw Error('Data telah berubah. Muat ulang.');await db.areas.update(a.id,{[key]:value,updatedAt:new Date().toISOString()});}notify('Sel area disimpan.');
+  };
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cap = form.capacityHoles.trim() ? Number(form.capacityHoles) : null;
+    if (cap !== null && (Number.isNaN(cap) || cap < 0)) {
+      notify('Kapasitas lubang tidak valid.', 'error');
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    if (isCloud) { try { await cloudCommand('saveArea', [editing?.id ?? null, {...form, capacityHoles: cap,expectedUpdatedAt:editing?.updatedAt}]); notify('Area tersimpan.'); setModalOpen(false); } catch (e) { notify((e as Error).message, 'error'); } return; }
+    if (editing) {
+      await db.areas.update(editing.id, {
+        code: form.code.trim().toUpperCase(),
+        name: form.name.trim(),
+        zone: form.zone,
+        installationType: form.installationType,
+        capacityHoles: cap,
+        verificationStatus: form.verificationStatus,
+        notes: form.notes.trim() || undefined,
+        updatedAt: nowIso,
+      });
+      notify(`Area ${form.code} berhasil diperbarui.`);
+    } else {
+      await db.areas.add({
+        id: generateId(),
+        code: form.code.trim().toUpperCase(),
+        name: form.name.trim() || `Meja ${form.code.toUpperCase()}`,
+        zone: form.zone,
+        installationType: form.installationType,
+        areaFunction: form.installationType === 'NURSERY' ? 'nursery' : 'production',
+        capacityHoles: cap,
+        occupiedHoles: 0,
+        verificationStatus: form.verificationStatus,
+        operationalStatus: form.verificationStatus === 'verified' ? 'empty' : 'unverified',
+        notes: form.notes.trim() || undefined,
+        mapX: 80,
+        mapY: 80,
+        mapW: 54,
+        mapH: 42,
+        isArchived: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+      notify(`Area baru ${form.code} ditambahkan.`);
+    }
+    setModalOpen(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Data Area Tanam"
+        subtitle="Kelola kapasitas lubang, tipe instalasi, dan status verifikasi fisik tiap meja."
+        actions={
+          can('areas.manage') && (
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4" /> Tambah Area
+            </Button>
+          )
+        }
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <KpiCard label="Area Terverifikasi" value={formatNumber(stats.verifiedAreasCount)} tone="success" />
+        <KpiCard label="Belum Terverifikasi" value={formatNumber(stats.unverifiedAreasCount)} tone="warning" />
+        <KpiCard label="Total Kapasitas Sah" value={`${formatNumber(stats.totalVerifiedCapacity)} lubang`} />
+        <KpiCard label="Utilisasi Keseluruhan" value={formatPercent(stats.overallUtilizationPct)} tone="info" />
+      </div>
+
+      <Card padding="none">
+        <div className="p-4 border-b border-line">
+          <div className="max-w-xs">
+            <Input
+              placeholder="Cari kode atau nama area..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
+              <tr>
+                <th className="text-left px-4 py-3 font-medium">Kode</th>
+                <th className="text-left px-4 py-3 font-medium">Nama</th>
+                <th className="text-left px-4 py-3 font-medium">Zona</th>
+                <th className="text-left px-4 py-3 font-medium">Instalasi</th>
+                <th className="text-right px-4 py-3 font-medium">Kapasitas</th>
+                <th className="text-right px-4 py-3 font-medium">Terisi</th>
+                <th className="text-right px-4 py-3 font-medium">Utilisasi</th>
+                <th className="text-left px-4 py-3 font-medium">Verifikasi</th>
+                <th className="text-left px-4 py-3 font-medium">Status</th>
+                {can('areas.manage') && <th className="pf-row-actions p-2">Aksi</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {filtered.map((a) => (
+                <tr key={a.id} {...selectableRow("Edit "+a.code,()=>openEdit(a),can("areas.manage"))}>
+                  <td className="px-4 py-2.5 font-semibold"><InlineEditableCell label={"Kode "+a.code} value={a.code??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"code",v)}>{a.code}</InlineEditableCell>{can("areas.manage")&&<div><RowActionButton label={a.code} onClick={()=>openEdit(a)}/></div>}</td>
+                  <td className="px-4 py-2.5"><InlineEditableCell label={"Nama "+a.code} value={a.name??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"name",v)}>{a.name}</InlineEditableCell></td>
+                  <td className="px-4 py-2.5"><InlineEditableCell label={"Zona "+a.code} value={a.zone??""} editable={can("areas.manage")} onSave={v=>saveCell(a,"zone",v)}>Zona {a.zone}</InlineEditableCell></td>
+                  <td className="px-4 py-2.5">{a.installationType}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">
+                    <InlineEditableCell label={"Kapasitas "+a.code} value={a.capacityHoles??""} editable={can("areas.manage")} kind="number" min={a.occupiedHoles} step={1} required={false} onSave={v=>saveCell(a,"capacityHoles",v)}>{a.capacityHoles !== null ? formatNumber(a.capacityHoles) : '—'}</InlineEditableCell>
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(a.occupiedHoles)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">
+                    {formatPercent(calculateAreaUtilization(a.occupiedHoles, a.capacityHoles))}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={a.verificationStatus === 'verified' ? 'success' : 'warning'}>
+                      {a.verificationStatus === 'verified' ? 'Terverifikasi' : 'Belum Verifikasi'}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-2.5 text-xs">{AREA_STATUS_LABELS[a.operationalStatus]}</td>
+                  {can('areas.manage') && (
+                    <td className="pf-row-actions p-2">
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(a)}>
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </Button><ManagedRemoveButton kind="area" id={a.id} expectedUpdatedAt={a.updatedAt??a.createdAt} label={a.code} blocked={a.occupiedHoles?"Area masih terisi.":undefined}/>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit Area ${editing.code}` : 'Tambah Area Tanam'}>
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Kode Area"
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value })}
+              required
+            />
+            <Input
+              label="Nama Area"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Select
+              label="Zona"
+              value={form.zone}
+              onChange={(e) => setForm({ ...form, zone: e.target.value })}
+              options={['A', 'B', 'C', 'D', 'E', 'F'].map((z) => ({ value: z, label: `Zona ${z}` }))}
+            />
+            <Select
+              label="Tipe Instalasi"
+              value={form.installationType}
+              onChange={(e) => setForm({ ...form, installationType: e.target.value as InstallationType })}
+              options={[
+                { value: 'NFT', label: 'NFT' },
+                { value: 'DFT', label: 'DFT' },
+                { value: 'FLOATING_RAFT', label: 'Rakit Apung' },
+                { value: 'WICK', label: 'Wick' },
+                { value: 'NURSERY', label: 'Persemaian' },
+                { value: 'OTHER', label: 'Lainnya' },
+              ]}
+            />
+            <Input
+              label="Kapasitas Lubang"
+              type="number"
+              min="0"
+              placeholder="Kosongkan jika belum tahu"
+              value={form.capacityHoles}
+              onChange={(e) => setForm({ ...form, capacityHoles: e.target.value })}
+            />
+          </div>
+          <Select
+            label="Status Verifikasi Fisik"
+            value={form.verificationStatus}
+            onChange={(e) => setForm({ ...form, verificationStatus: e.target.value as VerificationStatus })}
+            options={[
+              { value: 'verified', label: 'Terverifikasi' },
+              { value: 'unverified', label: 'Belum Terverifikasi' },
+              { value: 'provisional', label: 'Sementara' },
+            ]}
+          />
+          <Textarea
+            label="Catatan"
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <Button type="submit">Simpan</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
+
+export default GrowingAreasPage;

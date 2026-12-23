@@ -1,0 +1,279 @@
+{
+  "products": [
+    {
+      "id": "selada-romaine",
+      "preview": "/catalog-source/selada-romaine.webp",
+      "data": {
+        "name": "Selada Romaine",
+        "description": "Selada Romaine Hidroponik Segar",
+        "image": "/images/catalog/selada-romaine.webp",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 16500,
+        "reference_price_idr": 17500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "kale-nero",
+      "preview": "/catalog-source/kale-nero.webp",
+      "data": {
+        "name": "Kale Nero",
+        "description": "Kale Nero superfood",
+        "image": "/images/catalog/kale-nero.webp",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 17500,
+        "reference_price_idr": 18500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "mix-herbs-basil-mint",
+      "preview": "/catalog-source/mix-herbs-basil-mint.webp",
+      "data": {
+        "name": "Mix Herbs (Basil & Mint)",
+        "description": "Basil & mint hidroponik segar",
+        "image": "/images/catalog/mix-herbs-basil-mint.webp",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 10000,
+        "reference_price_idr": 12500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "100 g / pack",
+        "weight_grams": 100
+      }
+    },
+    {
+      "id": "pakcoy",
+      "preview": "/catalog-source/pakcoy.png",
+      "data": {
+        "name": "Pakcoy",
+        "description": "Pakcoy hidroponik segar",
+        "image": "/images/catalog/pakcoy.png",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 10000,
+        "reference_price_idr": 11500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "kale-curly",
+      "preview": "/catalog-source/kale-curly.webp",
+      "data": {
+        "name": "Kale Curly",
+        "description": "Kale curly superfood",
+        "image": "/images/catalog/kale-curly.webp",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 17500,
+        "reference_price_idr": 18500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "selada-keriting-merah",
+      "preview": "/catalog-source/selada-keriting-merah.webp",
+      "data": {
+        "name": "Selada Keriting Merah",
+        "description": "Selada Keriting Merah Hidroponik",
+        "image": "/images/catalog/selada-keriting-merah.webp",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 16500,
+        "reference_price_idr": 17500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "bayam-merah",
+      "preview": "/catalog-source/bayam-merah.png",
+      "data": {
+        "name": "Bayam Merah",
+        "description": "Bayam merah hidroponik segar",
+        "image": "/images/catalog/bayam-merah.png",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 10000,
+        "reference_price_idr": 11500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "bayam-hijau",
+      "preview": "/catalog-source/bayam-hijau.png",
+      "data": {
+        "name": "Bayam Hijau",
+        "description": "Bayam Hijau Hidroponik segar",
+        "image": "/images/catalog/bayam-hijau.png",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 10000,
+        "reference_price_idr": 11500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    },
+    {
+      "id": "selada-keriting-hijau",
+      "preview": "/catalog-source/selada-keriting-hijau.png",
+      "data": {
+        "name": "Selada Keriting Hijau",
+        "description": "Selada Keriting Hijau",
+        "image": "/images/catalog/selada-keriting-hijau.png",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 16000,
+        "reference_price_idr": 16500,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Harga dari katalog pemilik; masa berlaku dan item persediaan perlu dikonfirmasi.",
+        "inventory_item_id": "",
+        "category": "sayuran-segar",
+        "unit_label": "250 g / pack",
+        "weight_grams": 250
+      }
+    }
+  ],
+  "programs": [
+    {
+      "id": "private-hidroponik",
+      "preview": "",
+      "data": {
+        "name": "Pelatihan Private Hidroponik",
+        "description": "Belajar hidroponik dari dasar melalui materi dan praktik semai, pindah tanam, hingga panen.",
+        "image": "",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 550000,
+        "reference_price_idr": 650000,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Tanggal promo berbeda antara caption dan poster; verifikasi. Jadwal sudah lewat; tidak membuktikan acara berlangsung. Poster mengandung jadwal dan harga lama; jangan digunakan sebagai hero penawaran aktif. Foto peserta perlu izin publikasi.",
+        "category": "private-class",
+        "audience": "Perorangan / pemula",
+        "duration": "360 menit",
+        "benefits": [
+          "Materi hidroponik fundamental",
+          "Praktik semai, pindah tanam, panen",
+          "Wick system (poster)",
+          "Farm tour",
+          "Pest management / tips atasi hama",
+          "E-modul lifetime access",
+          "E-certificate",
+          "Konsultasi berkelanjutan",
+          "Snack dan makan siang",
+          "1 pack sayuran 250 g"
+        ],
+        "min_participants": null,
+        "max_participants": 6
+      }
+    },
+    {
+      "id": "soy-veggie",
+      "preview": "",
+      "data": {
+        "name": "Soy & Veggie | Pelatihan Hidroponik & Produksi Tempe",
+        "description": "Materi hidroponik dasar dan pengenalan pembuatan tempe melalui praktik langsung.",
+        "image": "",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 225000,
+        "reference_price_idr": 250000,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Konfirmasi harga yang berlaku, lingkup penjemputan, benefit caption/poster dan izin foto.",
+        "category": "workshop",
+        "audience": "Rombongan; peserta dewasa khususnya persiapan pensiun (poster)",
+        "duration": "120–180 menit",
+        "benefits": [
+          "Snack (caption)",
+          "Materi hidroponik dasar",
+          "Farm tour didampingi tour guide",
+          "1 pack sayur hidroponik segar 250 g/pax (poster)",
+          "Materi pembuatan tempe: kedelai, fermentasi, ragi",
+          "Tempe segar siap panen (caption)",
+          "Tempe siap fermentasi (caption)",
+          "Hands-on learning: praktik membuat tempe dan dibawa pulang",
+          "Penjemputan di rest area/titik kumpul bus (poster)"
+        ],
+        "min_participants": 30,
+        "max_participants": null
+      }
+    },
+    {
+      "id": "purnabakti-hidroponik",
+      "preview": "",
+      "data": {
+        "name": "Pelatihan Hidroponik Persiapan Masa Pensiun/Purnabakti",
+        "description": "Kunjungan edukasi untuk mengenal budidaya hidroponik dan wirausaha hidroponik.",
+        "image": "",
+        "status": "draft",
+        "rights_confirmed": false,
+        "price_idr": 165000,
+        "reference_price_idr": 200000,
+        "price_confirmed": false,
+        "price_valid_until": null,
+        "review_note": "Konfirmasi apakah paket terpisah dari MPP & MPP Plus; jangan menimpa paket lain. Klaim trainer bersertifikasi BNSP perlu verifikasi dokumen; bukan jaminan sertifikasi BNSP untuk peserta. Izin publikasi foto.",
+        "category": "institusi-korporasi",
+        "audience": "Rombongan persiapan masa pensiun/purnabakti",
+        "duration": "60–120 menit",
+        "benefits": [
+          "Materi interaktif Why Hydroponic?",
+          "Farm tour didampingi tour guide",
+          "E-modul pemula hidroponik (PDF)",
+          "1 pack sayur 250 g/pax",
+          "Wirausaha hidroponik: cerita sukses bisnis hidroponik"
+        ],
+        "min_participants": 30,
+        "max_participants": null
+      }
+    }
+  ]
+}

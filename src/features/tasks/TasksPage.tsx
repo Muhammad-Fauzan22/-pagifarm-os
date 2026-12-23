@@ -1,0 +1,209 @@
+import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus, CheckCircle2 } from 'lucide-react';
+import { db } from '@/repositories/local/db';
+import { isCloud, cloudCommand } from '@/repositories/cloud/client';
+import { createTaskTx, editTaskRowTx } from '@/repositories/local/store';
+import { useApp } from '@/app/providers/AppContext';
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/domain/constants';
+import { isTaskOverdue, jakartaDateTime, reminderTime } from '@/domain/coordination';
+import { hasPermission } from '@/domain/policies';
+import { formatDateShort, getJakartaToday } from '@/utils/format';
+import type { FarmTask, TaskPriority, TaskStatus } from '@/types/entities';
+import { selectableRow } from '@/components/ui/selectableRow';
+import { Badge, Button, Card, ErrorBanner, Textarea, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+
+export const TasksPage: React.FC = () => {
+  const { currentUser, can, notify } = useApp();
+  const today = getJakartaToday();
+  const tasks = useLiveQuery(() => db.tasks.toArray(), []);
+  const settings=useLiveQuery(()=>db.settings.toCollection().first(),[]);
+  const staff = useLiveQuery(() => db.staff.toArray(), []);
+  const [view, setView] = useState<'ALL' | 'MINE' | 'TODAY' | 'OVERDUE'>('MINE');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing,setEditing]=useState<FarmTask|null>(null),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    assignedToId: '',
+    dueDate: today,
+    dueTime: '17:00',
+    reminder: '',
+    priority: 'SEDANG' as TaskPriority,
+  });
+
+  const openTask=(t:FarmTask)=>{setEditing(t);setReason('');setError('');setForm({title:t.title,description:t.description??'',assignedToId:t.assignedToId,dueDate:t.dueDate,dueTime:t.dueTime??'',reminder:t.reminderAt?new Date(Date.parse(t.reminderAt)+7*3600000).toISOString().slice(0,16):'',priority:t.priority});setModalOpen(true);};
+  const editable=!editing||(can('tasks.manage')&&!['SELESAI','DIBATALKAN'].includes(editing.status));
+  if (!tasks || !staff) return <LoadingState />;
+
+  const staffById = new Map(staff.map((s) => [s.id, s]));
+  const filtered = tasks
+    .filter(t=>t.status!=="DIBATALKAN").filter(t=>can('tasks.manage')||t.assignedToId===currentUser.id)
+    .filter((t) => {
+      if (view === 'MINE') return t.assignedToId === currentUser.id;
+      if (view === 'TODAY') return t.dueDate === today;
+      if (view === 'OVERDUE') return isTaskOverdue(t);
+      return true;
+    })
+    .sort((a, b) => (a.dueDate+(a.dueTime||'23:59')).localeCompare(b.dueDate+(b.dueTime||'23:59')));
+
+  const toggleDone = async (id: string, cur: TaskStatus) => {
+    const existing=tasks.find(t=>t.id===id);if(!existing||existing.status==='DIBATALKAN'||(!can('tasks.manage')&&existing.assignedToId!==currentUser.id))return;
+    const next: TaskStatus = cur === 'SELESAI' ? 'BELUM_DIKERJAKAN' : 'SELESAI';
+    if (isCloud) { try { await cloudCommand('taskStatus', [id, next]); notify('Status tugas diperbarui.'); } catch (e) { notify((e as Error).message, 'error'); } return; }
+    await db.tasks.update(id, {
+      status: next,
+      completedAt: next === 'SELESAI' ? new Date().toISOString() : undefined,
+      updatedAt: new Date().toISOString(),
+    });
+    notify(`Status tugas diubah menjadi ${TASK_STATUS_LABELS[next]}.`);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if(busy||!editable)return;setBusy(true);setError('');
+    try {
+    if(editing){const reminderAt=form.reminder?jakartaDateTime(...form.reminder.split('T') as [string,string]):null;await editTaskRowTx({id:editing.id,expectedUpdatedAt:editing.updatedAt,reason,fields:{title:form.title,description:form.description,assignedToId:form.assignedToId,dueDate:form.dueDate,dueTime:form.dueTime,reminderAt,priority:form.priority}},currentUser);notify('Tugas diperbarui.');setModalOpen(false);return;}
+    const configured=settings?.reminderLeadMinutes;
+    const candidate=form.reminder?jakartaDateTime(...form.reminder.split('T') as [string,string]):configured!=null?reminderTime(form.dueDate,form.dueTime,configured):undefined;
+    const reminderAt=candidate&&Date.parse(candidate)>Date.now()?candidate:undefined;
+    if(form.reminder&&!reminderAt)throw new Error('Pengingat khusus harus di masa depan.');
+    if(reminderAt&&Date.parse(reminderAt)>Date.parse(jakartaDateTime(form.dueDate,form.dueTime)))throw new Error('Pengingat tidak boleh setelah tenggat.');
+    await createTaskTx(
+      {
+        title: form.title,
+        description: form.description || undefined,
+        assignedToId: form.assignedToId || currentUser.id,
+        startDate: today,
+        dueDate: form.dueDate,
+        dueTime: form.dueTime,
+        reminderAt,
+        priority: form.priority,
+        status: 'BELUM_DIKERJAKAN',
+        isRecurring: false,
+      },
+      currentUser
+    );
+    notify('Tugas tim baru berhasil ditambahkan.');
+    setModalOpen(false);
+    } catch(e) { setError((e as Error).message); }finally{setBusy(false);}
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Tugas Tim"
+        subtitle="Daftar pekerjaan harian, pengecekan rutin, dan tindak lanjut lapangan."
+        actions={
+          can('tasks.manage') && (
+            <Button onClick={() => { setEditing(null);setError('');setForm({ title: '', description: '', assignedToId: staff.find(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides))?.id ?? '', dueDate: today, dueTime:'17:00', reminder:'', priority: 'SEDANG' }); setModalOpen(true); }}>
+              <Plus className="w-4 h-4" /> Tambah Tugas
+            </Button>
+          )
+        }
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {([
+          ['TODAY', 'Hari Ini'],
+          ['OVERDUE', 'Terlambat'],
+          ['MINE', 'Tugas Saya'],
+          ['ALL', 'Semua Tugas'],
+        ] as const).map(([key, label]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={view === key ? 'primary' : 'outline'}
+            onClick={() => setView(key)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      <Card padding="none" className="divide-y divide-line">
+        {filtered.length === 0 ? (
+          <p className="p-8 text-center text-sm text-ink-muted">Tidak ada tugas pada tampilan ini.</p>
+        ) : (
+          filtered.map((t) => (
+            <div key={t.id} {...selectableRow('Buka tugas '+t.taskCode,()=>openTask(t),true)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-canvas/60 focus-visible:outline focus-visible:outline-2">
+              <div className="flex items-start gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => toggleDone(t.id, t.status)}
+                  className={`mt-0.5 p-1 rounded-full border ${
+                    t.status === 'SELESAI'
+                      ? 'bg-forest border-forest text-white'
+                      : 'border-line text-ink-muted hover:border-forest'
+                  }`}
+                  aria-label="Tandai selesai"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                </button>
+                <div className="min-w-0">
+                  <div className={`text-sm font-medium ${t.status === 'SELESAI' ? 'line-through text-ink-muted' : 'text-ink'}`}>
+                    {t.title}
+                  </div>
+                  <div className="text-xs text-ink-muted mt-0.5">
+                    {t.taskCode} · Tenggat {formatDateShort(t.dueDate)}{t.dueTime?' · '+t.dueTime+' WIB':''} · PIC: {staffById.get(t.assignedToId)?.fullName ?? '—'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge tone={t.priority === 'TINGGI' ? 'danger' : t.priority === 'SEDANG' ? 'warning' : 'neutral'}>
+                  {TASK_PRIORITY_LABELS[t.priority]}
+                </Badge>
+                <Button size="sm" variant="outline" onClick={()=>openTask(t)}>Edit / Detail</Button>{can("tasks.manage")&&<ManagedRemoveButton kind="task" id={t.id} expectedUpdatedAt={t.updatedAt??t.createdAt} label={t.taskCode} blocked={t.status==="SELESAI"?"Tugas selesai merupakan riwayat.":undefined}/>}
+                <Badge tone={t.status === 'SELESAI' ? 'success' : 'info'}>
+                  {TASK_STATUS_LABELS[t.status]}
+                </Badge>
+              </div>
+            </div>
+          ))
+        )}
+      </Card>
+
+      <Modal open={modalOpen} onClose={() => {if(!busy)setModalOpen(false);}} title={editing?'Detail Tugas '+editing.taskCode:'Tambah Tugas Baru'}>
+        <form onSubmit={handleSave} className="space-y-4">
+          {error&&<ErrorBanner message={error}/>}
+          <fieldset disabled={busy||!editable} className="space-y-4">
+          <Input label="Judul Tugas" placeholder="Contoh: Cek pompa tandon A1" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          <Input label="Deskripsi" placeholder="Hasil yang diharapkan dan langkah kerja" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input label="Tanggal tenggat" type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} required />
+            <Input label="Jam tenggat (WIB)" type="time" value={form.dueTime} onChange={e=>setForm({...form,dueTime:e.target.value})} required={!editing}/>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label="Prioritas"
+              value={form.priority}
+              onChange={(e) => setForm({ ...form, priority: e.target.value as TaskPriority })}
+              options={[
+                { value: 'RENDAH', label: 'Rendah' },
+                { value: 'SEDANG', label: 'Sedang' },
+                { value: 'TINGGI', label: 'Tinggi' },
+              ]}
+            />
+            <Input label="Pengingat khusus (WIB, opsional)" type="datetime-local" value={form.reminder} onChange={e=>setForm({...form,reminder:e.target.value})}/>
+          </div>
+          <Select
+            label="Ditugaskan Kepada"
+            value={form.assignedToId}
+            onChange={(e) => setForm({ ...form, assignedToId: e.target.value })}
+            options={staff.filter(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides)).map((s) => ({ value: s.id, label: s.fullName }))}
+          />
+          <p className="text-xs text-ink-muted">Pegawai menerima pemberitahuan penugasan setelah sinkronisasi. Pengingat khusus mengganti pengingat default Owner.</p>
+          </fieldset>
+          {editing&&editable&&<Textarea label="Alasan koreksi" value={reason} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={500} disabled={busy} required/>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" disabled={busy} variant="outline" onClick={() => setModalOpen(false)}>Tutup</Button>
+            {editable&&<Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Tugas':'Simpan Tugas'}</Button>}
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
+
+export default TasksPage;

@@ -1,0 +1,262 @@
+import 'fake-indexeddb/auto';
+import {groupInvoicesTx,splitInvoiceGroupTx,saveBookingTx,finishBookingTx,setTrainingPackageTx,setPaymentMappingTx,archiveCustomerTx,cancelSaleDraftTx} from '@/repositories/local/commercialWorkflowEngine';
+import {findTariff,bookingTotal} from '@/domain/commercialWorkflow';
+import {calculateOutstandingReceivable} from '@/domain/calculations';
+import type {AppSettings} from '@/types/entities';
+import { beforeEach,afterEach,describe,it,expect } from 'vitest';
+import { db } from '@/repositories/local/db';
+import { correctSaleDraftTx,correctPurchaseDraftTx,createSalesV2Tx,dispatchSalesV2Tx,createPurchaseV2Tx,receivePurchaseV2Tx,payPurchaseV2Tx,reimbursePurchaseV2Tx,createCashV2Tx,receivePurchasePartialTx,dispatchSalesPartialTx,reversePurchasePaymentTx,reverseReimbursementTx } from '@/repositories/local/commerceEngine';
+import { recordCustomerPaymentTx,reverseCustomerPaymentTx,reverseCashTransactionTx } from '@/repositories/local/engine';
+import { milliFromInput,moneyFromMilli,purchaseReceivedMilli,salesDispatchedGrams } from '@/domain/commerceV2';
+import { calculateCashSummary } from '@/domain/calculations';
+import { generateId } from '@/utils/id';
+import { getJakartaToday } from '@/utils/format';
+import type { StaffProfile,Customer,CropVariety,InventoryItem,Supplier,FinancialAccount } from '@/types/entities';
+const owner={id:'owner',fullName:'QA Owner',role:'OWNER',isActive:true} as StaffProfile;
+const customer={id:'customer',name:'QA',isActive:true,paymentTermsDays:7} as Customer;
+const crop={id:'crop',varietyName:'QA Sayur',isActive:true} as CropVariety;
+const stock={id:'stock',name:'QA Sayur',category:'HASIL_PANEN',unit:'kg',currentStock:2,openingBalance:2,isActive:true} as InventoryItem;
+const supplier={id:'supplier',name:'QA Pemasok',isActive:true} as Supplier;
+const account={id:'acc',name:'QA Kas',type:'KAS_TUNAI',openingBalanceIdr:100000,isActive:true} as FinancialAccount;
+const sale=()=>({requestId:generateId(),customerId:customer.id,orderDate:getJakartaToday(),deliveryDate:getJakartaToday(),items:[{cropVarietyId:crop.id,inventoryItemId:stock.id,quantityGrams:750,packCount:3,packWeightGrams:250,unitPriceIdr:16500},{cropVarietyId:crop.id,inventoryItemId:stock.id,quantityGrams:250,packCount:null,packWeightGrams:null,unitPriceIdr:10000}],discountIdr:500,deliveryFeeIdr:2000,notes:''});
+const purchase=()=>({requestId:generateId(),supplierId:supplier.id,purchaseDate:getJakartaToday(),receivedDate:null,items:[{inventoryItemId:stock.id,quantityMilli:500,unitPriceIdr:10000}],discountIdr:0,additionalCostIdr:0,notes:''});
+const clear=async()=>{for(const t of [db.customers,db.crops,db.inventoryItems,db.inventoryMovements,db.salesOrders,db.invoices,db.payments,db.cashTransactions,db.financialAccounts,db.suppliers,db.purchases,db.auditLogs,db.staff,db.counters,db.settings,db.trainingEvents,db.agendaEvents])await t.clear();};
+describe('commerce workflows V2',()=>{
+ beforeEach(async()=>{await clear();await db.customers.put(customer);await db.crops.put(crop);await db.inventoryItems.put(stock);await db.suppliers.put(supplier);await db.financialAccounts.bulkPut([account,{...account,id:'acc2',openingBalanceIdr:0}]);await db.staff.put(owner);});
+ afterEach(clear);
+ it('customer tariffs choose commodity before default; archives without deleting sales',async()=>{
+  const c={...customer,updatedAt:'2025-01-01T00:00:00Z',tariffs:[{cropVarietyId:null,basis:'kg' as const,packWeightGrams:null,unitPriceIdr:10000},{cropVarietyId:crop.id,basis:'pack' as const,packWeightGrams:250,unitPriceIdr:4500}]};
+  await db.customers.put(c);expect(findTariff(c,crop.id)?.unitPriceIdr).toBe(4500);expect(findTariff(c,'other')?.unitPriceIdr).toBe(10000);
+  const a=await createSalesV2Tx(sale(),owner);
+  await archiveCustomerTx({id:c.id,expectedUpdatedAt:c.updatedAt,active:false},owner);
+  expect((await db.customers.get(c.id))?.isActive).toBe(false);expect(await db.salesOrders.get(a.order.id)).toBeTruthy();
+  await expect(createSalesV2Tx(sale(),owner)).rejects.toThrow();
+ });
+ it('merges invoices once, pays using mapped account, allocates and reverses, protects source invoices',async()=>{
+  await db.settings.put({id:'settings',updatedAt:'2025-01-01T00:00:00Z'} as AppSettings);
+  await setPaymentMappingTx({expectedUpdatedAt:'2025-01-01T00:00:00Z',mapping:{TUNAI:account.id}},owner);
+  const a=await createSalesV2Tx(sale(),owner),b=await createSalesV2Tx(sale(),owner);
+  const request={requestId:generateId(),invoiceIds:[a.invoice.id,b.invoice.id],expectedUpdatedAts:[a.invoice.updatedAt,b.invoice.updatedAt]};
+  const merged=await groupInvoicesTx(request,owner);expect((await groupInvoicesTx(request,owner)).id).toBe(merged.id);expect(merged.originalAmountIdr).toBe(107000);
+  expect((await db.invoices.toArray()).reduce((n,i)=>n+calculateOutstandingReceivable(i),0)).toBe(107000);
+  const pay={invoiceId:merged.id,paymentDate:getJakartaToday(),amountIdr:60000,method:'TUNAI' as const,cashAccountId:'',idempotencyKey:generateId()};
+  await expect(recordCustomerPaymentTx({...pay,invoiceId:a.invoice.id},owner)).rejects.toThrow('aktif');
+  const paid=await recordCustomerPaymentTx(pay,owner);expect(paid.cashAccountId).toBe(account.id);expect((await recordCustomerPaymentTx(pay,owner)).id).toBe(paid.id);
+  expect((await db.salesOrders.get(a.order.id))?.paymentStatus).toBe('LUNAS');expect((await db.salesOrders.get(b.order.id))?.paymentStatus).toBe('DIBAYAR_SEBAGIAN');
+  expect(await db.cashTransactions.count()).toBe(1);await reverseCustomerPaymentTx(paid.id,'Salah input bayar',owner);
+  expect((await db.salesOrders.get(a.order.id))?.paymentStatus).toBe('BELUM_DIBAYAR');expect((await db.invoices.get(merged.id))?.paidAmountIdr).toBe(0);
+ });
+ it('separates an unpaid invoice group without duplicating debt',async()=>{
+  const a=await createSalesV2Tx(sale(),owner),b=await createSalesV2Tx(sale(),owner);
+  const g=await groupInvoicesTx({requestId:generateId(),invoiceIds:[a.invoice.id,b.invoice.id],expectedUpdatedAts:[a.invoice.updatedAt,b.invoice.updatedAt]},owner);
+  await splitInvoiceGroupTx({id:g.id,expectedUpdatedAt:g.updatedAt,reason:'Koreksi pesanan'},owner);
+  expect((await db.invoices.toArray()).reduce((n,x)=>n+calculateOutstandingReceivable(x),0)).toBe(107000);expect((await db.salesOrders.get(a.order.id))?.groupedInvoiceId).toBeUndefined();
+ });
+ it('draft sale cancellation retains history and zeroes active debt',async()=>{
+  const a=await createSalesV2Tx(sale(),owner);await cancelSaleDraftTx({id:a.order.id,expectedUpdatedAt:a.order.updatedAt,reason:'Pesanan dibatalkan'},owner);
+  expect((await db.salesOrders.get(a.order.id))?.orderStatus).toBe('DIBATALKAN');expect(calculateOutstandingReceivable((await db.invoices.get(a.invoice.id))!)).toBe(0);expect(await db.cashTransactions.count()).toBe(0);
+ });
+ it('booking, agenda, DP and completion use one invoice without duplicate cash',async()=>{
+  const today=getJakartaToday();
+  await db.settings.put({id:'settings',updatedAt:'2025-01-01T00:00:00Z',paymentMapping:{TUNAI:account.id}} as AppSettings);
+  const pkg={id:'paket',name:'QA pelatihan',syllabus:'Materi',basis:'peserta' as const,priceIdr:100000,facilities:['Snack' as const],active:true};await setTrainingPackageTx({expectedUpdatedAt:'2025-01-01T00:00:00Z',pkg},owner);
+  const input={id:generateId(),expectedUpdatedAt:null,customerId:customer.id,packageId:pkg.id,title:pkg.name,syllabus:pkg.syllabus,bookingDate:today,eventDate:today,participants:10,companions:2,basis:pkg.basis,priceIdr:pkg.priceIdr,facilities:pkg.facilities,dpRequiredIdr:200000,dpDueDate:today,dueDate:today};
+  const e=await saveBookingTx(input,owner);expect(bookingTotal(input)).toBe(1000000);expect(e.revenueIdr).toBe(0);expect(await db.agendaEvents.count()).toBe(1);expect(await db.invoices.count()).toBe(1);
+  const fresh=await saveBookingTx({...input,expectedUpdatedAt:e.updatedAt!},owner);expect(await db.invoices.count()).toBe(1);
+  const p=await recordCustomerPaymentTx({invoiceId:e.booking!.invoiceId,paymentDate:today,amountIdr:200000,method:'TUNAI',cashAccountId:'',idempotencyKey:generateId()},owner);
+  const finish={id:e.id,expectedUpdatedAt:fresh.updatedAt!,cancel:true,reason:'Peserta membatalkan',expenseIdr:0,teamFeeIdr:0,marketingBudgetIdr:0,primarySharePct:60};
+  await expect(finishBookingTx(finish,owner)).rejects.toThrow('Balikkan');
+  await finishBookingTx({...finish,cancel:false,expenseIdr:300000},owner);
+  expect((await db.trainingEvents.get(e.id))?.revenueIdr).toBe(1000000);expect(await db.cashTransactions.count()).toBe(1);expect((await db.payments.get(p.id))?.amountIdr).toBe(200000);
+ });
+ it('corrects an unposted sale and linked invoice exactly once, denies stale and posted revisions',async()=>{
+  const input=sale(),first=await createSalesV2Tx(input,owner);
+  const change={id:first.order.id,expectedUpdatedAt:first.order.updatedAt,reason:'Salah jumlah pack',data:{...input,requestId:generateId(),items:[{...input.items[0],packCount:2,quantityGrams:500}],discountIdr:0,deliveryFeeIdr:0}};
+  const op={...owner,role:'OPERATOR' as const};
+  await expect(correctSaleDraftTx(change,op)).rejects.toThrow('Akses');
+  const [a,b]=await Promise.all([correctSaleDraftTx(change,owner),correctSaleDraftTx(change,owner)]);
+  expect(a.order.id).toBe(first.order.id);expect(a.order.orderCode).toBe(first.order.orderCode);expect(a.invoice.id).toBe(first.invoice.id);expect(a.invoice.originalAmountIdr).toBe(33000);expect(b.order.draftCorrections).toHaveLength(1);expect(a.order.draftCorrections?.[0].before.totalIdr).toBe(53500);
+  expect(await db.inventoryMovements.count()).toBe(0);expect(await db.cashTransactions.count()).toBe(0);
+  await expect(correctSaleDraftTx({...change,data:{...change.data,requestId:generateId()}},owner)).rejects.toThrow('Data berubah');
+  await dispatchSalesPartialTx({requestId:generateId(),salesOrderId:a.order.id,deliveryDate:getJakartaToday(),items:[{lineIndex:0,inventoryItemId:stock.id,quantityGrams:250}]},owner);
+  await expect(correctSaleDraftTx({...change,expectedUpdatedAt:(await db.salesOrders.get(a.order.id))!.updatedAt,data:{...change.data,requestId:generateId()}},owner)).rejects.toThrow('transaksi aktual');
+ });
+ it('corrects unreceived unpaid purchase, preserves original line and refuses receipts or payments',async()=>{
+  const input=purchase(),p=await createPurchaseV2Tx(input,owner);
+  const change={id:p.id,expectedUpdatedAt:p.createdAt,reason:'Salah jumlah barang',data:{...input,requestId:generateId(),items:[{...input.items[0],quantityMilli:750,unitPriceIdr:12000}]}};
+  const [a,b]=await Promise.all([correctPurchaseDraftTx(change,owner),correctPurchaseDraftTx(change,owner)]);
+  expect(a.id).toBe(p.id);expect(a.purchaseCode).toBe(p.purchaseCode);expect(a.totalIdr).toBe(9000);expect(b.draftCorrections).toHaveLength(1);expect(b.draftCorrections?.[0].before.totalIdr).toBe(5000);expect(await db.inventoryMovements.count()).toBe(0);expect(await db.cashTransactions.count()).toBe(0);
+  await expect(correctPurchaseDraftTx({...change,data:{...change.data,requestId:generateId()}},owner)).rejects.toThrow('Data berubah');
+  await receivePurchasePartialTx({requestId:generateId(),purchaseId:a.id,receivedDate:getJakartaToday(),items:[{inventoryItemId:stock.id,quantityMilli:250}]},owner);
+  await expect(correctPurchaseDraftTx({...change,expectedUpdatedAt:a.updatedAt!,data:{...change.data,requestId:generateId()}},owner)).rejects.toThrow('transaksi aktual');
+ });
+ it('integer arithmetic for decimal quantity and pack',()=>{expect(milliFromInput('0,125')).toBe(125);expect(moneyFromMilli(125,16501)).toBe(2063);for(const v of ['-1','1e3','1.2345','NaN','0'])expect(()=>milliFromInput(v)).toThrow();});
+ it('multi-line pack and kg sales create one invoice and no movement until dispatch',async()=>{
+  const v=sale(),[a,b]=await Promise.all([createSalesV2Tx(v,owner),createSalesV2Tx(v,owner)]);
+  expect(a.invoice.id).toBe(b.invoice.id);expect(a.order.totalIdr).toBe(53500);expect(a.order.items[0].quantityGrams).toBe(750);
+  expect(await db.invoices.count()).toBe(1);expect(await db.cashTransactions.count()).toBe(0);expect(await db.inventoryMovements.count()).toBe(0);
+  const d={salesOrderId:a.order.id,deliveryDate:getJakartaToday(),stockTargets:[stock.id,stock.id]};
+  await Promise.all([dispatchSalesV2Tx(d,owner),dispatchSalesV2Tx(d,owner)]);
+  expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(1);expect(await db.inventoryMovements.count()).toBe(1);expect((await db.salesOrders.get(a.order.id))?.inventoryDispatched).toBe(true);
+  expect(await db.cashTransactions.count()).toBe(0);
+ });
+ it('insufficient stock rolls back whole dispatch; invalid pack count rejected',async()=>{
+  const v=sale(),a=await createSalesV2Tx(v,owner);await db.inventoryItems.update(stock.id,{currentStock:.5});
+  await expect(dispatchSalesV2Tx({salesOrderId:a.order.id,deliveryDate:getJakartaToday(),stockTargets:[stock.id,stock.id]},owner)).rejects.toThrow('Stok tidak mencukupi');
+  expect(await db.inventoryMovements.count()).toBe(0);expect((await db.salesOrders.get(a.order.id))?.inventoryDispatched).toBe(false);
+  await expect(createSalesV2Tx({...sale(),items:[{...v.items[0],quantityGrams:751}]},owner)).rejects.toThrow();
+  await expect(createSalesV2Tx({...sale(),discountIdr:1000000},owner)).rejects.toThrow();
+ });
+ it('purchase does not receive or pay by default; receipt retry posts stock once',async()=>{
+  const v=purchase(),p=await createPurchaseV2Tx(v,owner);await createPurchaseV2Tx(v,owner);
+  expect(p.inventoryReceived).toBe(false);expect(p.totalIdr).toBe(5000);expect(await db.purchases.count()).toBe(1);expect(await db.inventoryMovements.count()).toBe(0);
+  const receipt={purchaseId:p.id,receivedDate:getJakartaToday()};
+  await Promise.all([receivePurchaseV2Tx(receipt,owner),receivePurchaseV2Tx(receipt,owner)]);
+  expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(2.5);expect(await db.inventoryMovements.count()).toBe(1);expect(await db.cashTransactions.count()).toBe(0);
+ });
+ it('partial supplier payment and personal reimbursement do not double count expenditure',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const v={requestId:generateId(),purchaseId:p.id,paymentDate:getJakartaToday(),amountIdr:2000,source:'PERSONAL_MONEY' as const,cashAccountId:null,paidByStaffId:owner.id,method:'TUNAI' as const,notes:''};
+  await Promise.all([payPurchaseV2Tx(v,owner),payPurchaseV2Tx(v,owner)]);
+  expect(await db.cashTransactions.count()).toBe(0);expect((await db.purchases.get(p.id))?.paidAmountIdr).toBe(2000);
+  const pay={...v,requestId:generateId(),source:'FARM_CASH' as const,cashAccountId:account.id,paidByStaffId:null,amountIdr:3000};
+  await payPurchaseV2Tx(pay,owner);await expect(payPurchaseV2Tx({...pay,requestId:generateId()},owner)).rejects.toThrow();
+  const reimburse={requestId:generateId(),purchaseId:p.id,purchasePaymentId:v.requestId,reimburseDate:getJakartaToday(),cashAccountId:account.id,method:'TUNAI' as const};
+  await Promise.all([reimbursePurchaseV2Tx(reimburse,owner),reimbursePurchaseV2Tx(reimburse,owner)]);
+  expect((await db.purchases.get(p.id))?.paymentStatus).toBe('LUNAS');expect((await db.purchases.get(p.id))?.paidAmountIdr).toBe(5000);
+  expect(await db.cashTransactions.count()).toBe(2);expect(calculateCashSummary([account],await db.cashTransactions.toArray()).cashOutflowIdr).toBe(5000);
+  const cash=(await db.cashTransactions.toArray())[0];await expect(reverseCashTransactionTx(cash.id,'salah nominal',owner)).rejects.toThrow('terkait');
+ });
+ it('no negative or fabricated cash; receipt of customer money idempotent and reversal reconciles receivables',async()=>{
+  const {invoice,order}=await createSalesV2Tx(sale(),owner);
+  const pay={invoiceId:invoice.id,paymentDate:getJakartaToday(),amountIdr:10000,method:'TUNAI' as const,cashAccountId:account.id,idempotencyKey:generateId(),notes:''};
+  const [a,b]=await Promise.all([recordCustomerPaymentTx(pay,owner),recordCustomerPaymentTx(pay,owner)]);
+  expect(a.id).toBe(b.id);expect(await db.cashTransactions.count()).toBe(1);expect((await db.invoices.get(invoice.id))?.paidAmountIdr).toBe(10000);
+  await expect(recordCustomerPaymentTx({...pay,amountIdr:15000},owner)).rejects.toThrow('Identitas');
+  await Promise.all([reverseCustomerPaymentTx(a.id,'salah input pembayaran',owner),reverseCustomerPaymentTx(a.id,'salah input pembayaran',owner)]);
+  expect((await db.invoices.get(invoice.id))?.paidAmountIdr).toBe(0);expect((await db.salesOrders.get(order.id))?.paymentStatus).toBe('BELUM_DIBAYAR');
+  const cash=await db.cashTransactions.toArray();expect(cash).toHaveLength(2);expect(cash.every(x=>x.amountIdr>=0)).toBe(true);expect(calculateCashSummary([account],cash).closingBalanceIdr).toBe(account.openingBalanceIdr);
+ });
+ it('cash reversal preserves original and reverses internal transfer between accounts exactly once',async()=>{
+  const v={requestId:generateId(),transactionDate:getJakartaToday(),type:'TRANSFER_INTERNAL' as const,category:'Transfer',description:'Transfer QA',amountIdr:1000,accountId:account.id,destinationAccountId:'acc2',paymentMethod:'TRANSFER_BANK' as const};
+  const a=await createCashV2Tx(v,owner);await createCashV2Tx(v,owner);
+  await Promise.all([reverseCashTransactionTx(a.id,'salah transfer',owner),reverseCashTransactionTx(a.id,'salah transfer',owner)]);
+  const rows=await db.cashTransactions.toArray(),accounts=await db.financialAccounts.toArray();
+  expect(rows).toHaveLength(2);expect((await db.cashTransactions.get(a.id))?.approvalStatus).toBe('DISETUJUI');
+  expect(calculateCashSummary(accounts,rows,account.id).closingBalanceIdr).toBe(100000);expect(calculateCashSummary(accounts,rows,'acc2').closingBalanceIdr).toBe(0);
+ });
+ it('enforces permissions for money/receiving',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const op={...owner,role:'OPERATOR' as const};
+  await expect(receivePurchaseV2Tx({purchaseId:p.id,receivedDate:getJakartaToday()},op)).rejects.toThrow('Akses');
+  await expect(payPurchaseV2Tx({requestId:generateId(),purchaseId:p.id,paymentDate:getJakartaToday(),amountIdr:100,source:'FARM_CASH',cashAccountId:account.id,paidByStaffId:null,method:'TUNAI',notes:''},op)).rejects.toThrow('Akses');
+ });
+ it('receives actual portions idempotently, completes only after full delivery, blocks old receipt path',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const a={requestId:generateId(),purchaseId:p.id,receivedDate:getJakartaToday(),items:[{inventoryItemId:stock.id,quantityMilli:200}]};
+  await Promise.all([receivePurchasePartialTx(a,owner),receivePurchasePartialTx(a,owner)]);
+  let row=(await db.purchases.get(p.id))!;
+  expect(purchaseReceivedMilli(row,stock.id)).toBe(200);expect(row.inventoryReceived).toBe(false);
+  expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(2.2);
+  await expect(receivePurchasePartialTx({...a,items:[{inventoryItemId:stock.id,quantityMilli:300}]},owner)).rejects.toThrow('Identitas');
+  await expect(receivePurchaseV2Tx({purchaseId:p.id,receivedDate:a.receivedDate},owner)).rejects.toThrow('bertahap');
+  await expect(receivePurchasePartialTx({...a,requestId:generateId(),items:[{inventoryItemId:stock.id,quantityMilli:301}]},owner)).rejects.toThrow('melebihi');
+  const b={...a,requestId:generateId(),items:[{inventoryItemId:stock.id,quantityMilli:300}]};
+  row=await receivePurchasePartialTx(b,owner);
+  expect(row.inventoryReceived).toBe(true);expect(row.receivedDate).toBe(b.receivedDate);expect(purchaseReceivedMilli(row,stock.id)).toBe(500);
+  expect(await db.inventoryMovements.count()).toBe(2);expect(await db.cashTransactions.count()).toBe(0);
+  expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(2.5);
+ });
+ it('invalid second receipt line rolls back all changes including stock',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  await expect(receivePurchasePartialTx({requestId:generateId(),purchaseId:p.id,receivedDate:getJakartaToday(),items:[{inventoryItemId:stock.id,quantityMilli:200},{inventoryItemId:'unknown',quantityMilli:100}]},owner)).rejects.toThrow('bukan bagian');
+  expect(await db.inventoryMovements.count()).toBe(0);expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(2);
+  expect((await db.purchases.get(p.id))?.receiptEntries).toBeUndefined();
+ });
+ it('dispatches actual packs and grams; invoice is unchanged and old full-post path cannot double count',async()=>{
+  const {order,invoice}=await createSalesV2Tx(sale(),owner);
+  const a={requestId:generateId(),salesOrderId:order.id,deliveryDate:getJakartaToday(),items:[{lineIndex:0,inventoryItemId:stock.id,quantityGrams:250}]};
+  await expect(dispatchSalesPartialTx({...a,items:[{...a.items[0],quantityGrams:200}]},owner)).rejects.toThrow('kemasan utuh');
+  await Promise.all([dispatchSalesPartialTx(a,owner),dispatchSalesPartialTx(a,owner)]);
+  let row=(await db.salesOrders.get(order.id))!;
+  expect(salesDispatchedGrams(row,0)).toBe(250);expect(row.orderStatus).toBe('DISIAPKAN');expect(row.inventoryDispatched).toBe(false);
+  await expect(dispatchSalesPartialTx({...a,requestId:generateId(),items:[{...a.items[0],inventoryItemId:'wrong'}]},owner)).rejects.toThrow('Pemetaan');
+  await expect(dispatchSalesV2Tx({salesOrderId:order.id,deliveryDate:a.deliveryDate,stockTargets:[stock.id,stock.id]},owner)).rejects.toThrow('bertahap');
+  const b={...a,requestId:generateId(),items:[{...a.items[0],quantityGrams:500},{lineIndex:1,inventoryItemId:stock.id,quantityGrams:250}]};
+  row=await dispatchSalesPartialTx(b,owner);
+  expect(row.orderStatus).toBe('DIKIRIM');expect(row.actualDeliveryDate).toBe(b.deliveryDate);expect(row.inventoryDispatched).toBe(true);
+  expect(await db.invoices.get(invoice.id)).toEqual(invoice);expect(await db.inventoryMovements.count()).toBe(2);
+  expect((await db.inventoryItems.get(stock.id))?.currentStock).toBe(1);
+ });
+ it('blocks partial shipment with insufficient stock or excessive quantities without mutations',async()=>{
+  const {order}=await createSalesV2Tx(sale(),owner);
+  const a={requestId:generateId(),salesOrderId:order.id,deliveryDate:getJakartaToday(),items:[{lineIndex:0,inventoryItemId:stock.id,quantityGrams:1000}]};
+  await expect(dispatchSalesPartialTx(a,owner)).rejects.toThrow('melebihi');
+  await db.inventoryItems.update(stock.id,{currentStock:.2});
+  await expect(dispatchSalesPartialTx({...a,items:[{...a.items[0],quantityGrams:250}]},owner)).rejects.toThrow('Stok tidak mencukupi');
+  expect(await db.inventoryMovements.count()).toBe(0);expect((await db.salesOrders.get(order.id))?.dispatchEntries).toBeUndefined();
+ });
+ it('reverses mistaken farm-cash supplier payment exactly once and permits repayment with a new id',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const pay={requestId:generateId(),purchaseId:p.id,paymentDate:getJakartaToday(),amountIdr:5000,source:'FARM_CASH' as const,cashAccountId:account.id,paidByStaffId:null,method:'TUNAI' as const,notes:''};
+  await payPurchaseV2Tx(pay,owner);
+  const v={requestId:generateId(),purchaseId:p.id,purchasePaymentId:pay.requestId,reason:'Salah catat pembayaran'};
+  await Promise.all([reversePurchasePaymentTx(v,owner),reversePurchasePaymentTx(v,owner)]);
+  const row=(await db.purchases.get(p.id))!;
+  expect(row.paidAmountIdr).toBe(0);expect(row.paymentStatus).toBe('BELUM_DIBAYAR');expect(row.paymentEntries).toHaveLength(1);
+  expect(row.paymentEntries?.[0].reversal?.cashReversalId).toBeTruthy();
+  expect(await db.cashTransactions.count()).toBe(2);expect(calculateCashSummary([account],await db.cashTransactions.toArray()).closingBalanceIdr).toBe(100000);
+  await expect(reversePurchasePaymentTx({...v,requestId:generateId()},owner)).rejects.toThrow('sudah dibalikkan');
+  const next=await payPurchaseV2Tx({...pay,requestId:generateId()},owner);expect(next.paidAmountIdr).toBe(5000);
+  expect(next.paymentEntries).toHaveLength(2);expect(calculateCashSummary([account],await db.cashTransactions.toArray()).closingBalanceIdr).toBe(95000);
+ });
+ it('personal-money reversal never invents cash; already reimbursed payment is blocked',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const pay={requestId:generateId(),purchaseId:p.id,paymentDate:getJakartaToday(),amountIdr:2000,source:'PERSONAL_MONEY' as const,cashAccountId:null,paidByStaffId:owner.id,method:'TUNAI' as const,notes:''};
+  await payPurchaseV2Tx(pay,owner);
+  const v={requestId:generateId(),purchaseId:p.id,purchasePaymentId:pay.requestId,reason:'Salah catat pembayaran'};
+  const row=await reversePurchasePaymentTx(v,owner);expect(row.paidAmountIdr).toBe(0);expect(await db.cashTransactions.count()).toBe(0);
+  const reimburse={requestId:generateId(),purchaseId:p.id,purchasePaymentId:pay.requestId,reimburseDate:getJakartaToday(),cashAccountId:account.id,method:'TUNAI' as const};
+  await expect(reimbursePurchaseV2Tx(reimburse,owner)).rejects.toThrow('tidak valid');
+  const second={...pay,requestId:generateId()};await payPurchaseV2Tx(second,owner);
+  await reimbursePurchaseV2Tx({...reimburse,requestId:generateId(),purchasePaymentId:second.requestId},owner);
+  await expect(reversePurchasePaymentTx({...v,requestId:generateId(),purchasePaymentId:second.requestId},owner)).rejects.toThrow('sudah diganti');
+  expect(await db.cashTransactions.count()).toBe(1);expect((await db.purchases.get(p.id))?.paidAmountIdr).toBe(2000);
+ });
+
+ it('reimbursement correction preserves supplier payment, restores cash, and permits a new actual reimbursement only once',async()=>{
+  const p=await createPurchaseV2Tx(purchase(),owner);
+  const pay={requestId:generateId(),purchaseId:p.id,paymentDate:getJakartaToday(),amountIdr:2000,source:'PERSONAL_MONEY' as const,cashAccountId:null,paidByStaffId:owner.id,method:'TUNAI' as const,notes:''};
+  await payPurchaseV2Tx(pay,owner);
+  const r={requestId:generateId(),purchaseId:p.id,purchasePaymentId:pay.requestId,reimburseDate:getJakartaToday(),cashAccountId:account.id,method:'TUNAI' as const};
+  await reimbursePurchaseV2Tx(r,owner);
+  const correction={requestId:generateId(),purchaseId:p.id,purchasePaymentId:pay.requestId,reimbursementId:r.requestId,reason:'Pencatatan reimburse keliru'};
+  await expect(reverseReimbursementTx(correction,{...owner,role:'OPERATOR'})).rejects.toThrow('Akses');
+  await expect(reverseReimbursementTx({...correction,reimbursementId:'wrong'},owner)).rejects.toThrow('tidak ditemukan');
+  await Promise.all([reverseReimbursementTx(correction,owner),reverseReimbursementTx(correction,owner)]);
+  const corrected=(await db.purchases.get(p.id))!;expect(corrected.paidAmountIdr).toBe(2000);
+  expect(corrected.paymentEntries?.[0].reimbursement).toBeUndefined();
+  expect(corrected.paymentEntries?.[0].reversedReimbursements?.[0].id).toBe(r.requestId);
+  expect(await db.cashTransactions.count()).toBe(2);
+  expect(calculateCashSummary([account],await db.cashTransactions.toArray()).closingBalanceIdr).toBe(100000);
+  await reimbursePurchaseV2Tx(r,owner);expect(await db.cashTransactions.count()).toBe(2);
+  const newR={...r,requestId:generateId()};await reimbursePurchaseV2Tx(newR,owner);
+  await reverseReimbursementTx(correction,owner);expect(await db.cashTransactions.count()).toBe(3);
+  expect((await db.purchases.get(p.id))?.paymentEntries?.[0].reimbursement?.id).toBe(newR.requestId);
+  expect(calculateCashSummary([account],await db.cashTransactions.toArray()).closingBalanceIdr).toBe(98000);
+ });
+ it('new operations require permissions and legacy fully posted records remain readable and protected',async()=>{
+  const p=await createPurchaseV2Tx({...purchase(),receivedDate:getJakartaToday()},owner);
+  const r={requestId:generateId(),purchaseId:p.id,receivedDate:getJakartaToday(),items:[{inventoryItemId:stock.id,quantityMilli:100}]};
+  const op={...owner,role:'OPERATOR' as const};
+  await expect(receivePurchasePartialTx(r,op)).rejects.toThrow('Akses');
+  expect(purchaseReceivedMilli(p,stock.id)).toBe(500);await expect(receivePurchasePartialTx(r,owner)).rejects.toThrow('diterima penuh');
+  const {order}=await createSalesV2Tx(sale(),owner);
+  const v={requestId:generateId(),salesOrderId:order.id,deliveryDate:getJakartaToday(),items:[{lineIndex:0,inventoryItemId:stock.id,quantityGrams:250}]};
+  await expect(dispatchSalesPartialTx(v,op)).rejects.toThrow('Akses');
+  const sent=await dispatchSalesV2Tx({salesOrderId:order.id,deliveryDate:v.deliveryDate,stockTargets:[stock.id,stock.id]},owner);
+  expect(salesDispatchedGrams(sent,0)).toBe(750);await expect(dispatchSalesPartialTx(v,owner)).rejects.toThrow('dikirim penuh');
+  await expect(reversePurchasePaymentTx({requestId:generateId(),purchaseId:p.id,purchasePaymentId:'x',reason:'Salah pembayaran'},op)).rejects.toThrow('Akses');
+ });
+
+});

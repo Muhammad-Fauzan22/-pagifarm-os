@@ -1,0 +1,140 @@
+@import '../design-system/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pf-ink);
+    background-color: var(--pf-canvas);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--pf-canvas);
+    color: var(--pf-ink);
+    transition:
+      background-color var(--pf-duration-base) var(--pf-ease-standard),
+      color var(--pf-duration-base) var(--pf-ease-standard);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pf-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Custom subtle scrollbars tuned via semantic tokens */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--pf-line-strong);
+  border-radius: var(--pf-radius-pill);
+  opacity: 0.45;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pf-ink-muted);
+}
+
+/* Mobile-first field operations. Allow horizontal scrolling only inside data
+   tables/maps. Keep action and form controls reachable above iOS safe areas. */
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; }
+.pf-auth { min-height:100svh; background: radial-gradient(ellipse at 15% 10%, var(--pf-brand-surface), transparent 62%), var(--pf-canvas); }
+.pf-auth-card { border-radius:24px; padding:28px; box-shadow:0 18px 55px #122e2420; }
+.pf-app main { min-width:0; }
+.pf-app header { padding-top: env(safe-area-inset-top, 0px); }
+.pf-app nav[aria-label="Navigasi bawah"] { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.pf-app nav[aria-label="Navigasi bawah"] a[aria-current="page"] { font-weight:700; background:var(--pf-brand-surface); border-radius:12px; }
+.pf-app .overflow-x-auto { max-width:100%; overscroll-behavior-x:contain; }
+button, a, input, select, textarea { touch-action: manipulation; }
+[data-theme="dark"] .text-status-danger, [data-theme="dark"] .text-status-warning { font-weight:600; }
+@media (max-width: 639px) {
+ .pf-app input:not([type=checkbox]):not([type=radio]), .pf-app select, .pf-app textarea,
+ .pf-auth input { font-size:16px!important; min-height:48px; }
+ .pf-app button[aria-label] { min-width:44px; min-height:44px; }
+ .pf-app main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+ .pf-app header [role="button"] { min-height:44px; }
+ [role="dialog"] { padding-bottom:env(safe-area-inset-bottom); }
+ .pf-auth-card { padding:22px; }
+}
+
+/* Forms stack rather than clipping on narrow phones. Native date inputs
+   must be able to shrink below their intrinsic Safari width. */
+.pf-modal-body input, .pf-modal-body select, .pf-modal-body textarea {
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.pf-modal-body { overscroll-behavior: contain; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (max-width: 639px) {
+  .pf-modal-body form .grid { grid-template-columns: minmax(0, 1fr); }
+  .pf-modal-body form .grid > * { min-width: 0; grid-column: auto; }
+  .pf-modal-body form > .flex.justify-end { flex-wrap: wrap; }
+  .pf-modal-body form > .flex.justify-end > button { flex: 1 1 130px; }
+  .pf-modal-body input[type="date"], .pf-modal-body input[type="time"] { appearance: none; -webkit-appearance: none; }
+}
+
+/* Keep controls in their own scroll context, clear of the measured app bar. */
+@media screen {
+ .pf-app { --bar:3.5rem; --context:0px; }
+ .pf-app main:has(.pf-page-heading){--context:var(--heading-height,5rem)}
+ .pf-page-heading,.pf-strip {position:sticky;top:var(--bar);z-index:12;background:var(--pf-canvas,#faf9f4);padding-block:.5rem}
+ .pf-page-heading {z-index:14;border-bottom:1px solid var(--pf-line,#dde4df)}
+ .pf-strip {top:calc(var(--bar) + var(--context));display:flex;gap:.5rem;align-items:center;overflow-x:auto;scrollbar-width:thin;max-width:100%;scroll-padding-inline:1rem;overscroll-behavior-inline:contain}
+ .pf-strip>* {flex:none;white-space:nowrap;min-height:44px}
+ .pf-substrip {top:calc(var(--bar) + var(--context) + 4.25rem);z-index:11}
+ .pf-app main :is(.overflow-x-auto,.overflow-auto):has(>table){max-height:clamp(13rem,calc(100dvh - var(--bar) - var(--context) - 8rem),68dvh);overflow:auto;scroll-padding-top:4.5rem;scroll-padding-bottom:1rem}
+ .pf-app main table>thead {position:sticky;top:0;z-index:4;background:var(--pf-canvas,#faf9f4);box-shadow:0 1px 0 #ccd7cf}
+ .pf-app main :focus-visible {outline:2px solid #087266;outline-offset:2px;scroll-margin-top:calc(var(--bar) + var(--context) + 1rem);scroll-margin-bottom:6rem}
+ .pf-app main:has(.pf-strip) :focus-visible {scroll-margin-top:calc(var(--bar) + var(--context) + 9rem)}
+ .pf-app main table :focus-visible {scroll-margin-top:1rem}
+ .pf-app main table tr:focus-within {background:#e6f6f1}
+ @media(max-width:639px){
+ .pf-page-heading {gap:.35rem}
+ .pf-page-heading h1 {font-size:1.1rem}
+ .pf-page-heading>div:first-child>p {max-height:3rem;overflow:auto;font-size:.8rem}
+ .pf-page-heading>div:nth-child(2){flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+ .pf-page-heading>div:nth-child(2)>* {flex:none}
+ .pf-strip button {padding-inline:.8rem;font-size:.875rem}
+ }
+ @media(max-height:680px){
+ .pf-app main:has(.pf-page-heading){--context:0px}
+ .pf-page-heading,.pf-substrip {position:static}
+ }
+}
+
+@media screen {
+ .pf-app main table .pf-row-actions {position:sticky;right:0;z-index:3;background:var(--pf-canvas,#faf9f4);box-shadow:-1px 0 0 var(--pf-line,#dde4df);white-space:nowrap}
+ .pf-app main table th.pf-row-actions {z-index:5}
+ .pf-app main table td.pf-row-actions button {min-height:36px}
+ @media(max-width:639px){.pf-app main table .pf-row-actions{position:static;box-shadow:none}.pf-app main table td.pf-row-actions button{min-height:44px}}
+}

@@ -1,0 +1,5 @@
+# Implementation-only handoff
+Baseline feature/v3-monitoring-import-batch02 at 624ac89a43909207a51ea2b1ecbf529eede70e75, parent fec74c361edbd376bfe83af3fe22d01dbb19568e. Scope: current source only (not production deployment or database).
+Existing monitoring-history changes: date and area filtering, daily mean, mobile cards, desktop paginated table, unknown shift label, Excel provenance. Private review and publication scripts are prepared; NEVER run against production. Raw Excel, actual rows, real accounts and credentials excluded. Actual source assets (logo/map) included solely to maintain the application UI.
+Baseline tested TypeScript, ESLint, 72/72 unit tests and production build. Actual mobile browser/preview test pending. Build has a chunk size warning. Follow attached master instruction and sanitized data contracts. Work locally with demo fixtures or mocks, no remote credentials.
+The example env has no Supabase connection. Use development/demo for local work; do not allow demo in production. Do not supply .env containing actual credentials. Return a full updated source ZIP and audit handoff, not a deployment.

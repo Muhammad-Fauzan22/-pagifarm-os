@@ -1,0 +1,275 @@
+import {RemoveOperationalButton} from '@/components/ui/RemoveOperationalButton';
+import { RowActionButton } from '@/components/ui/RowActionButton';
+import { mayCorrectMonitoring } from '@/domain/monitoringCorrection';
+import { selectableRow } from '@/components/ui/selectableRow';
+import type { MonitoringLog } from '@/types/entities';
+import { MonitoringRowEditor } from './MonitoringRowEditor';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus } from 'lucide-react';
+import { DateRangeControls } from '@/components/ui/DateRangeControls';
+import { useReportDateRange } from '@/components/ui/useReportDateRange';
+import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
+import { db } from '@/repositories/local/db';
+import { createMonitoringLogV2Tx } from '@/repositories/local/store';
+import { useApp } from '@/app/providers/AppContext';
+import { emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
+import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
+import { MonitoringMeasurementSummary } from './MonitoringMeasurementSummary';
+import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
+import { formatDateShort, formatTimeWib, getJakartaToday } from '@/utils/format';
+import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+
+const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore' | 'nutrientAddedMl' | 'phUpAddedMl' | 'phDownAddedMl' | 'phAfter' | 'ppmAfter'> => ({
+    inspectionDate: getJakartaToday(), shift: 'PAGI', areaId,
+    ...emptyMonitoringConditions(), pestObservation: '', correctiveAction: '', notes: '',
+  });
+
+export const MonitoringPage: React.FC = () => {
+  const { currentUser, isOnline, notify, can } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
+  const areas = useLiveQuery(() => db.areas.toArray(), []);
+
+  const [range, setRange] = useReportDateRange();
+  const [areaFilter, setAreaFilter] = useState('');
+  const [page, setPage] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing,setEditing]=useState<MonitoringLog|null>(null);
+  const [error, setError] = useState('');
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [measurements, setMeasurements] = useState(emptyMeasurementForm);
+  const [form, setForm] = useState(() => freshForm());
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'new' && areas) {
+      setForm(freshForm(searchParams.get('area') ?? areas.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
+      setMeasurements(emptyMeasurementForm());
+      setError('');
+      setModalOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('action');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, areas]);
+
+  useEffect(() => {
+    if (error && modalOpen) {
+      errorRef.current?.focus({preventScroll:true});
+      errorRef.current?.scrollIntoView({block:'nearest'});
+    }
+  }, [error, modalOpen]);
+
+  if (!logs || !areas) return <LoadingState />;
+
+  const areaById = new Map(areas.map((a) => [a.id, a]));
+  const sorted = monitoringInRange(logs, range, areaFilter);
+  const pageSize = 40;
+  const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const currentPage = Math.min(page, pages - 1);
+  const oldest = logs.reduce((min, l) => l.inspectionDate < min ? l.inspectionDate : min, getJakartaToday());
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving || !can('monitoring.record')) return;
+    setError('');
+    setSaving(true);
+    try {
+      const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements)});
+      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
+      await createMonitoringLogV2Tx(parsed.data, currentUser, !isOnline);
+      notify('Catatan monitoring berhasil disimpan.');
+      setModalOpen(false);
+      setMeasurements(emptyMeasurementForm());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menyimpan monitoring.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Monitoring Kebun Harian"
+        subtitle="Pemeriksaan kualitas air, pompa, kebersihan instalasi, dan kondisi tanaman."
+        actions={
+          <Button
+            onClick={() => {
+              setForm(freshForm(areas.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
+              setMeasurements(emptyMeasurementForm());
+              setError('');
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4" /> Catat Monitoring
+          </Button>
+        }
+      />
+
+      <Card>
+        <div className="space-y-3">
+          <DateRangeControls value={range} onChange={next => { setRange(next); setPage(0); }} />
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+            <Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} />
+            <Button onClick={() => { setRange({ start: oldest, end: getJakartaToday() }); setPage(0); }}>Seluruh riwayat</Button>
+          </div>
+          <p className="text-xs text-ink-secondary">{sorted.length} catatan dalam periode terpilih. Catatan lama dengan fase tidak tercatat dipisahkan. Jam pencatatan otomatis untuk tanggal hari ini; tanggal sebelumnya tidak diberi jam rekaan.</p>
+        </div>
+      </Card>
+      <MonitoringAnalyticsPanel range={range} areaFilter={areaFilter}/>
+
+      <div className="space-y-2 md:hidden">
+        {sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(l => (
+          <div key={l.id} {...selectableRow('Buka monitoring '+(areaById.get(l.areaId)?.code??l.areaId)+' '+l.inspectionDate,()=>setEditing(l),true)}><Card>
+            <div className="flex justify-between gap-2 items-start">
+              <div className="min-w-0">
+                <div className="font-semibold">{areaById.get(l.areaId)?.code ?? '—'} · {formatDateShort(l.inspectionDate)}</div>
+                <div className="text-xs text-ink-secondary">{formatTimeWib(l.inspectionTime)} · {monitoringStatusLabel(l.shift)}</div>
+              </div>
+              {l.historicalSource && <Badge tone="neutral">Excel</Badge>}{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
+            </div>
+            <div className="mt-2"><MonitoringMeasurementSummary log={l} /></div><RowActionButton label={(areaById.get(l.areaId)?.code??l.areaId)+" "+l.inspectionDate} editable={mayCorrectMonitoring(currentUser,l)} onClick={()=>setEditing(l)}/>{mayCorrectMonitoring(currentUser,l)&&!l.historicalSource&&<RemoveOperationalButton kind="monitoring" id={l.id} expectedUpdatedAt={l.updatedAt}/>}
+            <details className="mt-2 text-sm break-words">
+              <summary className="cursor-pointer text-ink-secondary py-2">Lihat detail</summary>
+              <p>Pompa: {monitoringStatusLabel(l.pumpCondition)}</p>
+              <p>Sirkulasi air: {monitoringStatusLabel(l.waterCirculation)}</p>
+              <p>Kebersihan gully / area: {monitoringStatusLabel(l.gullyCleanliness)} / {monitoringStatusLabel(l.areaCleanliness)}</p>
+              <p>Tanaman: {monitoringPlantLabel(l)}</p>
+              {l.historicalSource && <>
+                <p className="text-xs text-ink-muted">Sumber: {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</p>
+              </>}
+              {l.pestObservation && <p>Hama: {l.pestObservation}</p>}
+              {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
+              {l.notes && <p>Catatan: {l.notes}</p>}
+            </details>
+            <Button type="button" variant="outline" size="sm" onClick={()=>setEditing(l)}>Buka catatan</Button>
+          </Card></div>
+        ))}
+      </div>
+      <Card padding="none" className="hidden md:block overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
+            <tr>
+              <th className="text-left px-4 py-3 font-medium">Tanggal & Jam</th>
+              <th className="text-left px-4 py-3 font-medium">Shift</th>
+              <th className="text-left px-4 py-3 font-medium">Area</th>
+              <th className="text-left px-4 py-3 font-medium min-w-[300px]">Pengukuran &amp; penambahan (mL)</th>
+              <th className="text-left px-4 py-3 font-medium">Pompa</th>
+              <th className="text-left px-4 py-3 font-medium">Tanaman</th><th className="pf-row-actions p-2">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((l) => (
+              <tr key={l.id} {...selectableRow('Buka monitoring '+(areaById.get(l.areaId)?.code??l.areaId)+' '+l.inspectionDate,()=>setEditing(l),true)}>
+                <td className="px-4 py-2.5">
+                  <div>{formatDateShort(l.inspectionDate)}</div>{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
+                  <div className="text-xs text-ink-muted">{formatTimeWib(l.inspectionTime)}</div>{l.historicalSource && <div className="text-xs text-ink-muted">Excel · {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</div>}
+                </td>
+                <td className="px-4 py-2.5">
+                  <Badge tone={l.shift === 'PAGI' ? 'info' : l.shift === 'SORE' ? 'purple' : 'neutral'}>{monitoringStatusLabel(l.shift)}</Badge>
+                </td>
+                <td className="px-4 py-2.5 font-semibold">{areaById.get(l.areaId)?.code ?? '—'}</td>
+                <td className="px-4 py-2.5"><MonitoringMeasurementSummary log={l}/></td>
+                <td className="px-4 py-2.5">
+                  <Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : l.pumpCondition === 'TIDAK_TERCATAT' ? 'neutral' : 'danger'}>{monitoringStatusLabel(l.pumpCondition)}</Badge>
+                </td>
+                <td className="px-4 py-2.5 text-xs">
+                  {monitoringPlantLabel(l)}
+                  <details className="mt-1 max-w-xs break-words"><summary className="cursor-pointer">Detail pemeriksaan</summary>
+                    <p>Sirkulasi air: {monitoringStatusLabel(l.waterCirculation)}</p>
+                    <p>Kebersihan gully / area: {monitoringStatusLabel(l.gullyCleanliness)} / {monitoringStatusLabel(l.areaCleanliness)}</p>
+                    {l.pestObservation && <p>Hama: {l.pestObservation}</p>}
+              {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
+                    {l.notes && <p>Catatan: {l.notes}</p>}
+                  </details>
+                </td>
+                <td className="pf-row-actions p-2"><div className="flex gap-1 items-center"><RowActionButton label={(areaById.get(l.areaId)?.code??l.areaId)+" "+l.inspectionDate} editable={mayCorrectMonitoring(currentUser,l)} onClick={()=>setEditing(l)}/>{mayCorrectMonitoring(currentUser,l)&&!l.historicalSource&&<RemoveOperationalButton kind="monitoring" id={l.id} expectedUpdatedAt={l.updatedAt}/>}</div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      {sorted.length === 0 && <p className="text-sm text-ink-secondary">Tidak ada catatan untuk filter ini.</p>}
+      <div className="flex justify-between items-center gap-2 flex-wrap">
+        <Button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Sebelumnya</Button>
+        <span className="text-xs text-ink-secondary">Halaman {currentPage + 1} / {pages}</span>
+        <Button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>Berikutnya</Button>
+      </div>
+
+      {editing&&<MonitoringRowEditor key={editing.id} log={editing} areas={areas} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi monitoring disimpan.')}/>}
+      <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Input Monitoring Cepat">
+        <form onSubmit={handleSave} className="space-y-4">
+          {error && <div ref={errorRef} tabIndex={-1}><ErrorBanner message={error} /></div>}
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Tanggal" type="date" value={form.inspectionDate} onChange={(e) => setForm({ ...form, inspectionDate: e.target.value })} required />
+            <Select
+              label="Shift"
+              value={form.shift}
+              onChange={(e) => setForm({ ...form, shift: e.target.value as 'PAGI' | 'SORE' })}
+              options={[
+                { value: 'PAGI', label: 'Pagi' },
+                { value: 'SORE', label: 'Sore' },
+              ]}
+            />
+          </div>
+          <Select
+            label="Area Tanam"
+            value={form.areaId}
+            onChange={(e) => setForm({ ...form, areaId: e.target.value })}
+            options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+          />
+          <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} />
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Kondisi Pompa"
+              value={form.pumpCondition}
+              onChange={(e) => setForm({ ...form, pumpCondition: e.target.value as typeof form.pumpCondition })}
+              options={[
+                { value: 'TIDAK_TERCATAT', label: 'Tidak tercatat' },
+                { value: 'LANCAR', label: 'Lancar' },
+                { value: 'TERSUMBAT', label: 'Tersumbat' },
+                { value: 'MATI', label: 'Mati' },
+                { value: 'LAINNYA', label: 'Lainnya' },
+              ]}
+            />
+            <Select
+              label="Kondisi Tanaman"
+              value={form.plantCondition}
+              onChange={(e) => setForm({ ...form, plantCondition: e.target.value as typeof form.plantCondition })}
+              options={[
+                { value: 'TIDAK_TERCATAT', label: 'Tidak tercatat' },
+                { value: 'SEHAT', label: 'Sehat' },
+                { value: 'LAYU_RINGAN', label: 'Layu Ringan' },
+                { value: 'STRES', label: 'Stres' },
+                { value: 'SAKIT', label: 'Sakit' },
+              ]}
+            />
+          </div>
+          <details className="rounded-input border border-line p-3">
+            <summary className="cursor-pointer text-sm font-medium">Pemeriksaan tambahan (opsional)</summary>
+            <div className="space-y-3 mt-3">
+              <Select label="Sirkulasi air" value={form.waterCirculation} onChange={e=>setForm({...form,waterCirculation:e.target.value as typeof form.waterCirculation})}
+                options={[{value:'TIDAK_TERCATAT',label:'Tidak tercatat'},{value:'BAIK',label:'Baik'},{value:'LEMAH',label:'Lemah'},{value:'BERHENTI',label:'Berhenti'}]}/>
+              {(['gullyCleanliness','areaCleanliness'] as const).map(key=><Select key={key} label={key==='gullyCleanliness'?'Kebersihan gully':'Kebersihan area'}
+                value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value as typeof form[typeof key]})}
+                options={[{value:'TIDAK_TERCATAT',label:'Tidak tercatat'},{value:'BERSIH',label:'Bersih'},{value:'PERLU_DIBERSIHKAN',label:'Perlu dibersihkan'},{value:'KOTOR',label:'Kotor'}]}/>)}
+            </div>
+          </details>
+          <Input label="Observasi Hama (opsional)" value={form.pestObservation} onChange={(e) => setForm({ ...form, pestObservation: e.target.value })} />
+          <Input label="Tindakan Korektif (opsional)" value={form.correctiveAction} onChange={(e) => setForm({ ...form, correctiveAction: e.target.value })} />
+          <Input label="Catatan (opsional)" value={form.notes ?? ''} onChange={e=>setForm({...form, notes:e.target.value})}/>
+          <p className="text-xs text-ink-muted">Lampiran belum tersedia untuk penyimpanan monitoring. Catat keterangan yang diperlukan.</p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={() => setModalOpen(false)}>Batal</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Menyimpan…" : "Simpan Monitoring"}</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
+
+export default MonitoringPage;
