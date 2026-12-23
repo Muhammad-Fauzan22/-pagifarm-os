@@ -20,3 +20,5 @@
 | Bundle Edge | BERUBAH di batch 4, belum di-deploy |
 | Demo lokal, Owner, desktop gelap: tabel, rekap monitoring, form rekening, menu WhatsApp | LULUS (tampilan; form rekening belum disimpan dan tautan WhatsApp belum dibuka lewat layar) |
 | Build produksi batch 2-4, mode cloud, peran selain Owner, tema terang, HP fisik, cetak kertas | BELUM DIUJI |
+| Isian rupiah 30.000 dan Esc di pop-up (demo lokal, diketik langsung) | LULUS |
+| 2.2.7 di produksi: versi, rute, rekening, database tujuan | LULUS (tanpa login) |

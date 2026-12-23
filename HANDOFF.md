@@ -9,7 +9,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Mode demo: tombol Pemasok dan Barang ditampilkan dan disimpan lokal lewat `demoMasterCreateEngine.ts` (terpisah agar bundle Edge tidak berubah).
 - Contoh PDF: `scripts/qa/invoice-samples.ts`, fixture sintetis di `tests/fixtures/invoices.ts`.
 
-## Batch 1-4 setelah v2.2.6 (sudah di GitHub, BELUM tayang)
+## Batch 1-4 setelah v2.2.6 (batch 1 tayang sebagai 2.2.7; batch 2-4 belum)
 - Batch 1-3 (sampai commit a76fe71, frontend saja): tabel ala Google Sheets (dobel klik, klik kanan, menu, pilih banyak) di modul operasional, Piutang, Pelatihan, Pengguna, Riwayat; invoice di Penjualan dan Pelatihan; rekap monitoring semua meja; rekening Bank Mandiri a.n. Firdaus.
 - Batch 4 (commit 6517741, PERLU deploy Edge sebelum frontend): `invoiceProfile` di Pengaturan (khusus Pemilik), nomor `PF-YYMMDD-001` untuk invoice baru, pengingat WhatsApp dari Piutang, panel RAB dihapus. Nomor invoice lama tidak diubah.
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
@@ -21,6 +21,9 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - `window.confirm/prompt` masih ada di Kalender, Impor, Notifikasi, Pengaturan, dan beberapa panel.
 
 ## Produksi
+Terbaru: 2.2.7 tayang 23 Des 2026 atas izin Muhammad, frontend saja. Deploy 6b2bdc66b287c4a44fc7584c dari branch `release/2.2.7` (commit 408692a), isi batch 1 dan rekening Firdaus.
+Siap, BELUM tayang: `release/2.2.8`, memperbaiki isian rupiah (30.000 tersimpan sebagai 30 pada 2.2.7 dan sebelumnya) serta Esc/klik luar di pop-up. Frontend saja.
+
 Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhammad. Deploy Netlify 6b2bcdf409f468a2a6762025 dari commit 98e53e5; sebelumnya 6b29096458b96a81001111c9 (2.2.5). Edge API tetap v18, tanpa migrasi atau perubahan database.
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
