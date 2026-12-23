@@ -106,7 +106,7 @@ export function buildInvoiceDocument({ invoice, customer, orders = [], event, ki
   // Selisih ditampilkan terbuka, tidak disembunyikan: total resmi tetap yang berlaku.
   const adjustment = invoice.originalAmountIdr - (itemsIdr - discountIdr + deliveryIdr);
   totals.push({ label: 'Subtotal', amountIdr: itemsIdr });
-  if (discountIdr) totals.push({ label: 'Diskon', amountIdr: -discountIdr });
+  if (discountIdr || !training) totals.push({ label: 'Diskon', amountIdr: discountIdr ? -discountIdr : 0 });
   if (deliveryIdr) totals.push({ label: 'Ongkos kirim', amountIdr: deliveryIdr });
   if (adjustment) totals.push({ label: 'Selisih dengan rincian', amountIdr: adjustment });
   totals.push({ label: 'Total tagihan', amountIdr: invoice.originalAmountIdr, emphasis: true });

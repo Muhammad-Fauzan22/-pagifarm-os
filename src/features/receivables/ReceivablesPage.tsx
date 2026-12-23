@@ -1,8 +1,8 @@
-import {Trash2} from 'lucide-react';
-import {useNavigate} from 'react-router-dom';
+import {FileDown,Wallet} from 'lucide-react';
+import {printInvoice} from '@/services/reporting/printInvoice';
 import {InvoiceTools} from './InvoiceTools';
 import {resolveAccount} from '@/domain/commercialWorkflow';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
@@ -21,11 +21,9 @@ import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, KpiCard, Loading
 export const ReceivablesPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
   const today = getJakartaToday();
-  const navigate=useNavigate();
   const invoices = useLiveQuery(() => db.invoices.toArray(), []);
   const payments=useLiveQuery(()=>db.payments.toArray(),[]);
   const [busy,setBusy]=useState(false);
-  const [reverse,setReverse]=useState<Payment|null>(null),[reason,setReason]=useState('');
   const customers = useLiveQuery(() => db.customers.toArray(), []);
   const settings=useLiveQuery(()=>db.settings.toCollection().first(),[]);
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
@@ -41,11 +39,8 @@ export const ReceivablesPage: React.FC = () => {
     notes: '',
   });
 
-  if (!can('receivables.view')) return <AccessDenied moduleName="Piutang" />;
-  if (!invoices || !customers || !accounts || !payments) return <LoadingState />;
-
-  const custById = new Map(customers.map((c) => [c.id, c]));
-  const openInvoices = invoices
+  const custById = new Map((customers ?? []).map((c) => [c.id, c]));
+  const openInvoices = (invoices ?? [])
     .map((inv) => ({
       invoice: inv,
       outstanding: calculateOutstandingReceivable(inv),
@@ -54,6 +49,51 @@ export const ReceivablesPage: React.FC = () => {
     }))
     .filter((x) => x.outstanding > 0)
     .sort((a, b) => a.due.localeCompare(b.due));
+
+  const manage = can('receivables.manage');
+  const openPay = (invoice: Invoice) => {
+    setSelectedInv(invoice);
+    setPayForm({ requestId: generateId(), paymentDate: '', amountIdr: '', method: 'TRANSFER_BANK', cashAccountId: '', notes: '' });
+    setError('');
+  };
+  const pdf = async (invoice: Invoice) => {
+    try {
+      await printInvoice({ invoice, customer: custById.get(invoice.customerId), orders: await db.salesOrders.toArray(), event: invoice.trainingEventId ? await db.trainingEvents.get(invoice.trainingEventId) : undefined });
+    } catch (e) { notify(e instanceof Error ? e.message : 'Gagal membuat PDF.', 'error'); }
+  };
+  type OpenRow = (typeof openInvoices)[number];
+  const billTools = useRowTools<OpenRow>({
+    name: 'Tagihan', rows: openInvoices, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
+    actions: (x) => [
+      ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
+      { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
+    ],
+    remove: manage ? {
+      verb: 'Batalkan',
+      note: 'Tagihan dibatalkan beserta pesanannya. Untuk invoice gabungan, invoice asalnya aktif kembali. Riwayat tetap tersimpan.',
+      blocked: ({ invoice: i }) => i.paidAmountIdr || i.creditAmountIdr ? 'Sudah ada pembayaran. Batalkan pembayarannya di Riwayat Pembayaran dahulu.'
+        : i.trainingEventId ? 'Tagihan pelatihan dibatalkan lewat booking di menu Pelatihan.'
+        : !can('sales.manage') ? 'Perlu akses pengelolaan penjualan.' : undefined,
+      run: async ({ invoice: i }, reason) => {
+        if (i.salesOrderIds?.length) return splitInvoiceGroupTx({ id: i.id, expectedUpdatedAt: i.updatedAt, reason }, currentUser);
+        const order = await db.salesOrders.get(i.salesOrderId);
+        if (!order) throw Error('Pesanan sumber tidak ditemukan.');
+        return cancelSaleDraftTx({ id: order.id, expectedUpdatedAt: order.updatedAt, reason }, currentUser);
+      },
+    } : undefined,
+  });
+  const paymentRows = (payments ?? []).slice().sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
+  const paymentTools = useRowTools<Payment>({
+    name: 'Riwayat pembayaran', rows: paymentRows, id: (p) => p.id, label: (p) => p.paymentCode,
+    remove: manage && can('finance.manage') ? {
+      verb: 'Batalkan', note: 'Sisa piutang bertambah kembali dan kas dikoreksi dengan transaksi pembalik. Catatan aslinya tetap tersimpan.',
+      blocked: (p) => p.reversedAt ? 'Sudah dibatalkan.' : undefined,
+      run: (p, reason) => reverseCustomerPaymentTx(p.id, reason, currentUser),
+    } : undefined,
+  });
+
+  if (!can('receivables.view')) return <AccessDenied moduleName="Piutang" />;
+  if (!invoices || !customers || !accounts || !payments) return <LoadingState />;
 
   const totalOutstanding = openInvoices.reduce((s, x) => s + x.outstanding, 0);
   const totalOverdue = openInvoices
@@ -87,7 +127,7 @@ export const ReceivablesPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Piutang & Penagihan"
-        subtitle="Pantau umur piutang dan catat pembayaran sebagian atau penuh tanpa risiko duplikasi."
+        subtitle="Klik kanan tagihan untuk mencatat pembayaran, mengunduh invoice, atau membatalkannya."
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -97,9 +137,9 @@ export const ReceivablesPage: React.FC = () => {
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {billTools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{billTools.head}
               <th className="text-left px-4 py-3 font-medium">No. Faktur</th>
               <th className="text-left px-4 py-3 font-medium">Pelanggan</th>
               <th className="text-left px-4 py-3 font-medium">Jatuh Tempo</th>
@@ -107,19 +147,19 @@ export const ReceivablesPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Dibayar</th>
               <th className="text-right px-4 py-3 font-medium">Sisa Piutang</th>
               <th className="text-left px-4 py-3 font-medium">Umur Piutang</th>
-              {can('receivables.manage') && <th className="px-4 py-3" />}
+              {billTools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {openInvoices.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-sm text-ink-muted">
+                <td colSpan={9} className="px-4 py-10 text-center text-sm text-ink-muted">
                   Seluruh faktur telah lunas.
                 </td>
               </tr>
             ) : (
-              openInvoices.map(({ invoice, outstanding, aging,due }) => (
-                <tr key={invoice.id} {...selectableRow("Catat bayar "+invoice.invoiceNumber,()=>{setSelectedInv(invoice);setPayForm({requestId:generateId(),paymentDate:"",amountIdr:"",method:"TRANSFER_BANK",cashAccountId:"",notes:""});setError('');},can("receivables.manage"))}>
+              billTools.view.map((x) => { const { invoice, outstanding, aging, due } = x; return (
+                <tr key={invoice.id} {...billTools.rowProps(x)}>{billTools.cell(x)}
                   <td className="px-4 py-2.5 font-mono text-xs font-semibold">{invoice.invoiceNumber}</td>
                   <td className="px-4 py-2.5">{custById.get(invoice.customerId)?.name ?? '—'}</td>
                   <td className="px-4 py-2.5">{formatDateShort(due)}{invoice.dpDueDate===due&&invoice.paidAmountIdr<(invoice.dpRequiredIdr??0)&&<div className="text-xs">DP {formatCurrency((invoice.dpRequiredIdr??0)-invoice.paidAmountIdr)}</div>}</td>
@@ -131,40 +171,19 @@ export const ReceivablesPage: React.FC = () => {
                       {AGING_BUCKET_LABELS[aging]}
                     </Badge>
                   </td>
-                  {can('receivables.manage') && (
-                    <td className="px-4 py-2.5 text-right">
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setSelectedInv(invoice);
-                          setPayForm({
-                            requestId:generateId(),paymentDate: "",
-                            amountIdr: "",
-                            method: 'TRANSFER_BANK',
-                            cashAccountId: '',
-                            notes: '',
-                          });
-                          setError('');
-                        }}
-                      >
-                        Catat Bayar
-                      </Button><Button variant="ghost" size="sm" onClick={async()=>{if(invoice.paidAmountIdr||invoice.creditAmountIdr){notify("Balikkan pembayaran atau kredit tercatat dahulu.","error");return;}if(invoice.trainingEventId){if(can("training.manage"))navigate("/pelatihan");else notify("Pembatalan dilakukan oleh pengelola booking.","error");return;}if(!can("sales.manage")){notify("Akses pengelolaan penjualan diperlukan.","error");return;}const reason=window.prompt("Alasan pembatalan tagihan (minimal 5 karakter):");if(!reason||!window.confirm(invoice.salesOrderIds?.length?"Pisahkan faktur gabungan dan aktifkan kembali faktur asal?":"Batalkan tagihan beserta pesanan sumber?"))return;try{if(invoice.salesOrderIds?.length)await splitInvoiceGroupTx({id:invoice.id,expectedUpdatedAt:invoice.updatedAt,reason},currentUser);else{const order=await db.salesOrders.get(invoice.salesOrderId);if(!order)throw Error("Pesanan sumber tidak ditemukan.");await cancelSaleDraftTx({id:order.id,expectedUpdatedAt:order.updatedAt,reason},currentUser);}notify("Tagihan dibatalkan.");}catch(e){notify((e as Error).message,"error");}}}><Trash2 size={16}/> Hapus / batal</Button>
-                    </td>
-                  )}
+                  {billTools.menuCell(x)}
                 </tr>
-              ))
+              ); })
             )}
           </tbody>
         </table>
       </Card>
 
       <InvoiceTools/>
-      <Card padding="none" className="overflow-x-auto"><div className="p-4 font-semibold">Riwayat Pembayaran Aktual</div><table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{['Kode','Faktur','Tanggal','Nominal','Status','Aksi'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{payments.slice().sort((a,b)=>b.paymentDate.localeCompare(a.paymentDate)).map(p=><tr key={p.id}>
-      <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibalikkan':'Tercatat'}</Badge></td><td className="px-4 py-3">{!p.reversedAt&&can('finance.manage')&&can('receivables.manage')&&<Button variant="outline" onClick={()=>{setReverse(p);setReason('');setError('');}}><Trash2 size={16}/> Hapus / balikkan</Button>}</td>
-      </tr>)}{!payments.length&&<tr><td colSpan={6} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
-      <Modal open={!!reverse} onClose={()=>{if(!busy)setReverse(null);}} title="Balikkan Pembayaran Pelanggan">{reverse&&<form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setError('');try{await reverseCustomerPaymentTx(reverse.id,reason,currentUser);notify('Pembayaran dibalikkan; piutang dipulihkan dan kas dikoreksi.');setReverse(null);}catch(err){setError(err instanceof Error?err.message:'Gagal membalikkan pembayaran.');}finally{setBusy(false);}}}>
-      {error&&<ErrorBanner message={error}/>}<p className="text-sm">Pembalikan {reverse.paymentCode} sebesar {formatCurrency(reverse.amountIdr)} akan menambah kembali sisa piutang, dengan jurnal pembalik kas. Transaksi asli tetap tersimpan.</p><Input label="Alasan" minLength={5} maxLength={500} required disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/><Button variant="danger" type="submit" disabled={busy}>Konfirmasi Pembalikan</Button>
-      </form>}</Modal>
+      <Card padding="none" className="overflow-x-auto"><div className="p-4 font-semibold sticky left-0">Riwayat Pembayaran</div>{paymentTools.bar}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{paymentTools.head}{['Kode','Faktur','Tanggal','Nominal','Status'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}{paymentTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{paymentTools.view.map(p=><tr key={p.id} {...paymentTools.rowProps(p)}>{paymentTools.cell(p)}
+      <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibatalkan':'Tercatat'}</Badge></td>{paymentTools.menuCell(p)}
+      </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
+      {billTools.overlay}{paymentTools.overlay}
       <Modal open={Boolean(selectedInv)} onClose={() => {if(!busy)setSelectedInv(null);}} title={`Catat Pembayaran ${selectedInv?.invoiceNumber ?? ''}`}>
         {selectedInv && (
           <form onSubmit={handlePay} className="space-y-4">

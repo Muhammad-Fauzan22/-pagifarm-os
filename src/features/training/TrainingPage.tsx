@@ -16,14 +16,7 @@ import { Badge, Button, Card, Input, KpiCard, Modal, PageHeader, Select } from '
 
 type StoredTrainingEvent = TrainingEvent;
 
-const PACKAGE_TEMPLATES: { label: string; title: string; syllabus: string; fee: number; mkt: number }[] = [
-  { label: 'Kustom (Isi Manual)', title: '', syllabus: '', fee: 0, mkt: 0 },
-  { label: 'Paket 1 — Pengenalan Hidroponik', title: 'Pelatihan Paket 1: Pengenalan Hidroponik', syllabus: 'Dasar nutrisi, pH/PPM, semai rockwool', fee: 0, mkt: 0 },
-  { label: 'Paket 2 — NFT & Manajemen Tandon', title: 'Pelatihan Paket 2: NFT & Manajemen Tandon', syllabus: 'Instalasi gully, kalibrasi pompa, nutrisi mingguan', fee: 0, mkt: 0 },
-  { label: 'Paket 3 — Bisnis Kebun Komersial', title: 'Pelatihan Paket 3: Bisnis Kebun Komersial', syllabus: 'HPP, estimasi panen, distribusi Horeca/retail', fee: 0, mkt: 0 },
-  { label: 'Paket 4 — Workshop Komunitas / Sekolah', title: 'Pelatihan Paket 4: Workshop Komunitas', syllabus: 'Praktik tanam, starterkit mini, Q&A', fee: 0, mkt: 0 },
-  { label: 'Paket 5 — Pendampingan Privat', title: 'Pelatihan Paket 5: Pendampingan Privat', syllabus: 'Audit kebun, SOP harian, jadwal panen', fee: 0, mkt: 0 },
-];
+const CUSTOM_PACKAGE = 'Kustom (isi manual)';
 
 export const TrainingPage: React.FC = () => {
   const { notify, can, currentUser } = useApp();
@@ -33,7 +26,7 @@ export const TrainingPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({
-    packageName: PACKAGE_TEMPLATES[0].label,
+    packageName: CUSTOM_PACKAGE,
     title: '',
     syllabus: '',
     eventDate: getJakartaToday(),
@@ -83,7 +76,7 @@ export const TrainingPage: React.FC = () => {
   const openNew = () => {
     setEditId(null);
     setForm({
-      packageName: PACKAGE_TEMPLATES[0].label,
+      packageName: CUSTOM_PACKAGE,
       title: '',
       syllabus: '',
       eventDate: getJakartaToday(),
@@ -100,7 +93,7 @@ export const TrainingPage: React.FC = () => {
   const openEdit = (ev: StoredTrainingEvent) => {
     setEditId(ev.id);
     setForm({
-      packageName: ev.packageName ?? PACKAGE_TEMPLATES[0].label,
+      packageName: ev.packageName ?? CUSTOM_PACKAGE,
       title: ev.title,
       syllabus: ev.syllabus ?? '',
       eventDate: ev.eventDate,
@@ -114,19 +107,13 @@ export const TrainingPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const applyTemplate = (label: string) => {
-    const tpl = PACKAGE_TEMPLATES.find((p) => p.label === label);
-    if (!tpl) {
-      setForm((prev) => ({ ...prev, packageName: label }));
-      return;
-    }
+  const packages = useLiveQuery(() => db.settings.toCollection().first(), [])?.trainingPackages?.filter((p) => p.active) ?? [];
+  const packageOptions = [...new Set([CUSTOM_PACKAGE, ...packages.map((p) => p.name), form.packageName])];
+  const applyTemplate = (name: string) => {
+    const p = packages.find((x) => x.name === name);
     setForm((prev) => ({
-      ...prev,
-      packageName: tpl.label,
-      title: tpl.title || prev.title,
-      syllabus: tpl.syllabus || prev.syllabus,
-      teamFeeIdr: String(tpl.fee),
-      marketingBudgetIdr: String(tpl.mkt),
+      ...prev, packageName: name,
+      ...(p ? { title: p.name, syllabus: p.syllabus, revenueIdr: String(p.basis === 'paket' ? p.priceIdr : p.priceIdr * (Number(prev.participants) || 0)) } : {}),
     }));
   };
 
@@ -173,7 +160,7 @@ export const TrainingPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Pelatihan & Bisdev"
-        subtitle="Jadwal baru dan dokumentasi kegiatan yang telah terlaksana. Riwayat referensi tidak dihitung sebagai keuangan baru."
+        subtitle="Booking yang akan datang, invoice-nya, dan pelatihan yang sudah terlaksana."
         actions={section==="history"&&
           <Button disabled={!can('training.manage')} onClick={openNew}>
             <Plus className="w-4 h-4" /> Tambah Pelatihan
@@ -182,7 +169,6 @@ export const TrainingPage: React.FC = () => {
       />
 
       <div className="flex gap-2"><Button variant={section==='booking'?'primary':'outline'} onClick={()=>setSection('booking')}>Mendatang / Booking</Button><Button variant={section==='history'?'primary':'outline'} onClick={()=>setSection('history')}>Terlaksana & Bisdev</Button></div>
-      <TrainingProducePanel/>
       {doneTools.overlay}{historyTools.overlay}
       {section==='booking'?<><BookingPanel/><TrainingMaster/></>:<>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -252,13 +238,14 @@ export const TrainingPage: React.FC = () => {
         {!history.length?<p className="text-sm text-ink-muted">Belum ada riwayat.</p>:<div className="overflow-x-auto">{historyTools.bar}<table className="w-full text-sm"><thead className="text-xs text-ink-secondary bg-canvas"><tr>{historyTools.head}{["Tanggal","Program","Instansi / klien","Peserta"].map(h=><th key={h} className="text-left p-2">{h}</th>)}{historyTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{historyTools.view.map(ev=><tr key={ev.id} {...historyTools.rowProps(ev)}>{historyTools.cell(ev)}<td className="p-2"><InlineEditableCell label={"Tanggal "+ev.title} value={ev.eventDate} kind="date" editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"eventDate",v)}>{formatDateShort(ev.eventDate)}</InlineEditableCell></td><td className="p-2"><InlineEditableCell label={"Program "+ev.id} value={ev.title} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"title",v)}/></td><td className="p-2">{ev.historicalReference?.organization||"—"}</td><td className="p-2"><InlineEditableCell label={"Peserta "+ev.id} value={ev.participants} kind="number" min={0} max={100000} step={1} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"participants",v)}/></td>{historyTools.menuCell(ev)}</tr>)}</tbody></table></div>}
       </Card>
       </>}
+      <TrainingProducePanel/>
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editId ? 'Ubah Pelatihan' : 'Tambah Pelatihan'}>
         <form onSubmit={handleSave} className="space-y-3.5">
           {editingHistory?<p className="text-xs text-ink-secondary">Riwayat selesai; biaya dan pendapatan tidak dipulihkan.</p>:<Select
-            label="Template Paket"
+            label="Paket (diatur di Master Paket Pelatihan)"
             value={form.packageName}
             onChange={(e) => applyTemplate(e.target.value)}
-            options={PACKAGE_TEMPLATES.map((p) => ({ value: p.label, label: p.label }))}
+            options={packageOptions.map((v) => ({ value: v, label: v }))}
           />}
           <Input label="Nama Program Pelatihan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           <Input label="Silabus / Rundown Singkat" value={form.syllabus} onChange={(e) => setForm({ ...form, syllabus: e.target.value })} placeholder="Materi utama, durasi, alat..." />

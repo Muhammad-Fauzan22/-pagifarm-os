@@ -17,6 +17,7 @@ import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringMeasurementSummary } from './MonitoringMeasurementSummary';
+import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { generateId } from '@/utils/id';
 import { formatDateShort, formatTimeWib, getJakartaToday } from '@/utils/format';
@@ -36,6 +37,8 @@ export const MonitoringPage: React.FC = () => {
   const [range, setRange] = useReportDateRange();
   const [areaFilter, setAreaFilter] = useState('');
   const [page, setPage] = useState(0);
+  const [view, setView] = useState<'catatan' | 'rekap' | 'grafik'>('catatan');
+  const [chartArea, setChartArea] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing,setEditing]=useState<MonitoringLog|null>(null);
   const [error, setError] = useState('');
@@ -123,15 +126,18 @@ export const MonitoringPage: React.FC = () => {
         }
       />
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
       <Card>
         <div className="space-y-3">
           <DateRangeControls value={range} onChange={next => { setRange(next); setPage(0); }} actions={<Button type="button" variant="outline" className="flex-1 whitespace-nowrap" onClick={() => { setRange({ start: oldest, end: getJakartaToday() }); setPage(0); }}>Seluruh riwayat</Button>}>
             <Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} />
           </DateRangeControls>
-          <p className="text-xs text-ink-secondary">{sorted.length} catatan dalam periode terpilih. Catatan lama dengan fase tidak tercatat dipisahkan. Jam pencatatan otomatis untuk tanggal hari ini; tanggal sebelumnya tidak diberi jam rekaan.</p>
+          <p className="text-xs text-ink-secondary">{sorted.length} catatan dalam periode terpilih.</p>
         </div>
       </Card>
-      <MonitoringAnalyticsPanel range={range} areaFilter={areaFilter}/>
+      {view === 'rekap' && <MonitoringRecapPanel range={range} areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}
+      {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} range={range} areaFilter={areaFilter} initialArea={chartArea} />}
+      {view === 'catatan' && <>
 
       <div className="space-y-2 md:hidden">
         {tools.view.map(l => (
@@ -210,8 +216,9 @@ export const MonitoringPage: React.FC = () => {
         <span className="text-xs text-ink-secondary">Halaman {currentPage + 1} / {pages}</span>
         <Button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>Berikutnya</Button>
       </div>
+      </>}
 
-      {tools.overlay}
+      {view === 'catatan' && tools.overlay}
       {editing&&<MonitoringRowEditor key={editing.id} log={editing} areas={areas} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi monitoring disimpan.')}/>}
       <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Input Monitoring Cepat">
         <form onSubmit={handleSave} className="space-y-4">

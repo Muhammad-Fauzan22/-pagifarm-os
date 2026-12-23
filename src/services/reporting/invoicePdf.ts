@@ -42,12 +42,12 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
     font(8.5, GREEN, true); doc.text(heading, x, at); at += 5.5;
     for (const [label, value] of rows) {
       font(9, MUTED); doc.text(label, x, at);
-      font(9, INK, label === 'Status'); const lines = wrap(value, colW - 34);
+      font(9, INK, label === 'Status bayar'); const lines = wrap(value, colW - 34);
       doc.text(lines, x + 34, at); at += lines.length * 4.2 + 1.2;
     }
     return at;
   };
-  y = Math.max(block('Ditagihkan kepada', model.billedTo, M), block('Data invoice', [...model.meta, ['Status', model.statusLabel]], M + colW + 8)) + 3;
+  y = Math.max(block('Ditagihkan kepada', model.billedTo, M), block('Data invoice', [...model.meta, ['Status bayar', model.statusLabel]], M + colW + 8)) + 3;
 
   // Rincian item
   const body: RowInput[] = []; let no = 0;
@@ -60,7 +60,7 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   if (!no) body.push([{ content: 'Rincian item tidak tersedia untuk faktur ini.', colSpan: 6, styles: { halign: 'center', textColor: MUTED } }]);
   autoTable(doc, {
     startY: y,
-    head: [['No', 'Item', 'Satuan', 'Jumlah', 'Harga', 'Subtotal']],
+    head: [['No', 'Item', 'Satuan', 'Qty', 'Harga', 'Subtotal']],
     body, theme: 'grid', showHead: 'everyPage', rowPageBreak: 'avoid',
     margin: { left: M, right: M, top: 18, bottom: BOTTOM + 2 },
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.2, textColor: INK, lineColor: LINE, lineWidth: 0.15, overflow: 'linebreak', valign: 'middle' },
@@ -107,13 +107,13 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   const left = [model.dueLabel, ...model.paymentLines, ...model.notes].filter(Boolean).flatMap(t => wrap(t, inner - 70));
   ensure(Math.max(36, left.length * 4.4 + 8));
   if (left.length) {
-    font(8.5, GREEN, true); doc.text('Pembayaran & catatan', M, y);
+    font(8.5, GREEN, true); doc.text('DETAIL PEMBAYARAN', M, y);
     left.forEach((line, i) => { font(9); doc.text(line, M, y + 5.5 + i * 4.4); });
   }
   const sx = M + inner - 55;
   font(9); doc.text('Hormat kami,', sx, y);
   doc.setDrawColor(...MUTED); doc.setLineWidth(0.2); doc.line(sx, y + 25, M + inner, y + 25);
-  font(9, INK, true); doc.text('PagiFarm', sx, y + 30);
+  font(9, INK, true); doc.text('Supervisor Pagi Farm', sx, y + 30);
 
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { KeyRound, Power, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react';
+import { KeyRound, Power, RotateCcw, UserPlus } from 'lucide-react';
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { useRowTools } from '@/components/ui/useRowTools';
 import { db } from '@/repositories/local/db';
 import {
   createUserTx,
@@ -141,28 +143,21 @@ export const UsersPage: React.FC = () => {
   const [permTarget, setPermTarget] = useState<StaffProfile | null>(null);
   const [editPermissions, setEditPermissions] = useState<Permission[]>([]);
 
+  const tools = useRowTools<StaffProfile>({
+    name: 'Pengguna', rows: staff ?? [], id: (s) => s.id, label: (s) => s.fullName, open: (s) => openPermEditor(s),
+    actions: (s) => [
+      { label: 'Reset kata sandi…', icon: <KeyRound size={16} />, run: () => { setResetTarget(s); setTempPassword(''); } },
+      ...(s.isActive ? [] : [{ label: 'Aktifkan kembali', icon: <Power size={16} />, run: () => void toggleUserActiveTx(s.id, true, currentUser).then(() => notify(s.fullName + ' aktif kembali.'), (e: Error) => notify(e.message, 'error')) }]),
+    ],
+    remove: {
+      verb: 'Nonaktifkan', askReason: false, note: 'Orang ini tidak bisa masuk lagi. Akun dan riwayatnya tetap tersimpan, dan bisa diaktifkan kembali.',
+      blocked: (s) => s.id === currentUser.id ? 'Akun Anda sendiri tidak bisa dinonaktifkan.' : s.isActive ? undefined : 'Sudah nonaktif.',
+      run: (s) => toggleUserActiveTx(s.id, false, currentUser),
+    },
+  });
+
   if (!can('users.manage')) return <AccessDenied moduleName="Manajemen Pengguna" />;
   if (!staff) return <LoadingState />;
-
-  const handleRoleChange = async (userId: string, nextRole: UserRole) => {
-    try {
-      await updateUserRoleTx(userId, nextRole, currentUser);
-      notify('Peran pengguna berhasil diperbarui.');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengubah peran.', 'error');
-    }
-  };
-
-  const handleToggleActive = async (user: StaffProfile) => {
-    try {
-      await toggleUserActiveTx(user.id, !user.isActive, currentUser);
-      notify(
-        `Akun ${user.username ?? user.fullName} berhasil ${user.isActive ? 'dinonaktifkan' : 'diaktifkan'}.`
-      );
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengubah status akun.', 'error');
-    }
-  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -396,23 +391,23 @@ export const UsersPage: React.FC = () => {
       )}
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Nama Lengkap</th>
               <th className="text-left px-4 py-3 font-medium">Username</th>
               <th className="text-left px-4 py-3 font-medium">Peran</th>
               <th className="text-left px-4 py-3 font-medium">Status &amp; Akses</th>
-              <th className="text-right px-4 py-3 font-medium">Aksi</th>
+              {tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {staff.map((s) => {
+            {tools.view.map((s) => {
               const grantCount = s.permissionOverrides?.grant?.length ?? 0;
               const revokeCount = s.permissionOverrides?.revoke?.length ?? 0;
               const hasCustom = grantCount > 0 || revokeCount > 0;
               return (
-                <tr key={s.id} className="hover:bg-canvas/70">
+                <tr key={s.id} {...tools.rowProps(s)}>{tools.cell(s)}
                   <td className="px-4 py-2.5">
                     <div className="font-semibold text-ink">{s.fullName}</div>
                     <div className="text-[11px] text-ink-muted">{s.email}</div>
@@ -421,15 +416,11 @@ export const UsersPage: React.FC = () => {
                     {s.username ?? '—'}
                   </td>
                   <td className="px-4 py-2.5 w-52">
-                    <Select
-                      aria-label={`Peran untuk ${s.fullName}`}
-                      value={s.role}
-                      onChange={(e) => handleRoleChange(s.id, e.target.value as UserRole)}
-                      options={(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => ({
-                        value: r,
-                        label: ROLE_LABELS[r],
-                      }))}
-                    />
+                    <InlineEditableCell
+                      label={`Peran ${s.fullName}`} value={s.role} editable
+                      options={(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                      onSave={async (v) => { await updateUserRoleTx(s.id, v as UserRole, currentUser); }}
+                    >{ROLE_LABELS[s.role]}</InlineEditableCell>
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap gap-1 items-start">
@@ -446,41 +437,14 @@ export const UsersPage: React.FC = () => {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openPermEditor(s)}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" /> Atur Akses
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setResetTarget(s);
-                          setTempPassword('');
-                        }}
-                      >
-                        <KeyRound className="w-3.5 h-3.5" /> Reset Sandi
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={s.id === currentUser.id}
-                        onClick={() => {if(!s.isActive||window.confirm('Nonaktifkan akses pengguna ini? Akun dan riwayat tetap tersimpan.'))void handleToggleActive(s);}}
-                      >
-                        <Power className="w-3.5 h-3.5" /> {s.isActive ? 'Hapus akses / nonaktifkan' : 'Aktifkan'}
-                      </Button>
-                    </div>
-                  </td>
+                  {tools.menuCell(s)}
                 </tr>
               );
             })}
           </tbody>
         </table>
       </Card>
+      {tools.overlay}
     </div>
   );
 };

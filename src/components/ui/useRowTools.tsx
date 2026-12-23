@@ -26,6 +26,8 @@ export type RowToolsConfig<T>={
  create?:()=>void;
  /** Membuka formulir baris baru yang sudah terisi dari baris ini. Belum menyimpan. */
  duplicate?:(row:T)=>void;
+ /** Catatan yang riwayatnya ditampilkan, bila berbeda dari id baris. */
+ historyId?:(row:T)=>string;
  actions?:(row:T)=>{label:string;icon?:ReactNode;run:()=>void}[];
  /** Tindakan untuk semua baris terpilih sekaligus. */
  bulk?:(rows:T[])=>{label:string;icon?:ReactNode;run:()=>void}[];
@@ -36,7 +38,7 @@ const PASTE_LIMIT=300;
 const icon=(I:typeof Copy)=><I size={16}/>;
 const shownValue=(h:CellHandle,value:string)=>h.options?.find(o=>o.value===value)?.label??value;
 
-export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,create,duplicate,actions,bulk}:RowToolsConfig<T>){
+export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
  const {notify,can}=useApp();
  const [picked,setPicked]=useState<ReadonlySet<string>>(new Set());
  const [menu,setMenu]=useState<MenuState|null>(null);
@@ -141,7 +143,7 @@ export function useRowTools<T>({name,rows,id,label,paged,open,editable,remove,cr
    [{text:group?'Salin '+group.length+' baris':'Salin baris',icon:icon(Copy),run:()=>void copyRows(group??[row])},
     create&&{text:'Tambah baris baru',icon:icon(Plus),run:create},
     !group&&duplicate&&{text:'Duplikat baris',icon:icon(CopyPlus),run:()=>duplicate(row)},
-    !group&&can('audit.view')&&{text:'Riwayat perubahan',icon:icon(History),run:()=>setDialog({kind:'history',id:id(row),label:label(row)})}],
+    !group&&can('audit.view')&&{text:'Riwayat perubahan',icon:icon(History),run:()=>setDialog({kind:'history',id:(historyId??id)(row),label:label(row)})}],
    column?[!paged&&{text:'Tampilkan hanya “'+(text||'kosong')+'”',icon:icon(Filter),run:()=>grid.setFilter(column.index,new Set([text]))},...columnItems(column)]:[],
    [{text:'Pilih baris ini',checked:picked.has(id(row)),run:()=>toggle(row)},{text:'Pilih semua baris ('+shown.length+')',checked:all,run:selectAll}],
    [remove&&{text:group?verb+' '+group.length+' baris terpilih':verb+' baris',icon:icon(Trash2),danger:true,run:()=>setRemoving(group??[row]),hint:group?'':'Del'}],

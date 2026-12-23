@@ -164,3 +164,5 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-app main table[data-grid] .pf-row-actions{width:2.75rem;padding:0 .25rem;background:var(--pf-surface)}
 .pf-app main table[data-grid]>thead .pf-row-actions{background:var(--pf-canvas)}
 .pf-app main table[data-grid] td [data-cell]:hover{box-shadow:0 0 0 1px var(--pf-line-strong)}
+.pf-app main table[data-grid] .pf-row-actions{box-shadow:-1px 0 0 var(--pf-line),3px 0 0 var(--pf-surface)}
+.pf-app main table[data-grid]>thead .pf-row-actions{box-shadow:-1px 0 0 var(--pf-line),3px 0 0 var(--pf-canvas)}

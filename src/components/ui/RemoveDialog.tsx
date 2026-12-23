@@ -3,7 +3,7 @@ import {Button,ErrorBanner,Modal} from '@/components/ui';
 import {ReasonField} from './ReasonField';
 import {REMOVE_REASONS} from './reasons';
 
-export type RemoveVerb='Hapus'|'Arsipkan'|'Batalkan';
+export type RemoveVerb='Hapus'|'Arsipkan'|'Batalkan'|'Nonaktifkan';
 export type RemoveItem={
  id:string;label:string;
  /** Alasan baris ini tidak boleh dihapus. Baris dilewati, tidak dipaksa. */
@@ -12,7 +12,7 @@ export type RemoveItem={
  confirm?:string;
  run:(reason:string)=>Promise<unknown>;
 };
-const done:Record<RemoveVerb,string>={Hapus:'dihapus',Arsipkan:'diarsipkan',Batalkan:'dibatalkan'};
+const done:Record<RemoveVerb,string>={Hapus:'dihapus',Arsipkan:'diarsipkan',Batalkan:'dibatalkan',Nonaktifkan:'dinonaktifkan'};
 
 /** Satu dialog untuk satu atau banyak baris. Tiap baris memakai perintah tervalidasi yang sama dengan hapus satuan. */
 export function RemoveDialog({items,verb='Hapus',note,askReason=true,onClose,onDone}:{items:RemoveItem[];verb?:RemoveVerb;note:string;askReason?:boolean;onClose:()=>void;onDone:(message:string)=>void}){
