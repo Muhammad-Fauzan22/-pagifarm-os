@@ -1,5 +1,5 @@
 # HANDOFF
-Tanggal: 23 Desember 2026 | Agen: Claude | Versi: 2.2.5 + Batch36 tahap awal (versi belum dinaikkan) | Branch: feature/invoice-builder
+Tanggal: 23 Desember 2026 | Agen: Claude | Versi: 2.2.6 (Batch36 tahap awal) | Branch: feature/invoice-builder
 Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riwayat lama 0124b92 tidak ada dalam paket. Muhammad menyatakan folder ini versi terbaru.
 
 ## Perubahan
@@ -10,7 +10,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Contoh PDF: `scripts/qa/invoice-samples.ts`, fixture sintetis di `tests/fixtures/invoices.ts`.
 
 ## Belum selesai
-- Feedback visual Najwa; nomor invoice ramah cetak (INV-T/INV-G masih memakai UUID); rekening, kontak, dan penandatangan di Pengaturan (rekening sementara ada di `src/domain/invoicePayment.ts`, nama bank belum diberikan).
+- Feedback visual Najwa; nomor invoice ramah cetak (INV-T/INV-G masih memakai UUID); rekening, kontak, dan penandatangan di Pengaturan (rekening sementara ada di `src/domain/invoicePayment.ts`).
 - Editor tabel, merge/unmerge, template/versi, DOCX.
 - papaparse dinaikkan ke 5.7.2 dan fflate ke 0.8.4 untuk menutup temuan `npm audit`.
 
