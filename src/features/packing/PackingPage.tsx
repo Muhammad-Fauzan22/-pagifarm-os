@@ -37,6 +37,7 @@ export const PackingPage: React.FC = () => {
   const saveCell = async (b: PackingBatch, patch: Partial<{ packSizeGrams: number; packCount: number; lossWeightGrams: number }>) => {
     await editOperationalRowTx({ kind: 'packing', id: b.id, expectedUpdatedAt: b.updatedAt ?? b.createdAt, reason: CELL_EDIT_REASON, fields: { notes: b.notes ?? '', responsibleId: b.responsibleId, quantity: { packSizeGrams: b.packSizeGrams, packCount: b.packCount, lossWeightGrams: b.lossWeightGrams, ...patch } } }, currentUser);
   };
+  const saveNotes = async (b: PackingBatch, notes: string) => { await editOperationalRowTx({ kind: 'packing', id: b.id, expectedUpdatedAt: b.updatedAt ?? b.createdAt, reason: CELL_EDIT_REASON, fields: { notes, responsibleId: b.responsibleId, quantity: null } }, currentUser); };
   const openNew = () => {
     setForm({
       harvestRecordId: harvests?.[0]?.id ?? '',
@@ -51,6 +52,7 @@ export const PackingPage: React.FC = () => {
   const tools = useRowTools<PackingBatch>({name:'Pengemasan',create:can('packing.manage')?openNew:undefined,
     rows, id: (b) => b.id, label: (b) => b.packingCode,
     open: (row) => setEditing({ kind: 'packing', row }),
+    locked: (_, c) => ['Dikemas','Sisa'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari ukuran dan jumlah pack.' : ['Sumber Panen','Komoditas','Tanggal','Kode'].includes(c) ? 'Kolom “' + c + '” mengikuti panen yang dikemas. Bila salah, hapus batch ini lalu catat ulang.' : undefined,
     editable: (row) => mayEditOperational(currentUser, { kind: 'packing', row }),
     remove: {
       note: 'Untuk panen yang sama, hanya batch kemas terbaru yang bisa dihapus lebih dahulu. Riwayat asli tersimpan di audit.',
@@ -129,11 +131,11 @@ export const PackingPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Jumlah Pack</th>
               <th className="text-right px-4 py-3 font-medium">Dikemas</th>
               <th className="text-right px-4 py-3 font-medium">Sisa</th>
-              <th className="text-right px-4 py-3 font-medium">Susut</th>{tools.menuHead}
+              <th className="text-right px-4 py-3 font-medium">Susut</th><th className="text-left px-4 py-3 font-medium">Catatan</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {!rows.length && <tr><td colSpan={11} className="p-5 text-ink-secondary">Belum ada batch pengemasan.</td></tr>}
+            {!rows.length && <tr><td colSpan={12} className="p-5 text-ink-secondary">Belum ada batch pengemasan.</td></tr>}
             {tools.view.map((b) => (
               <tr key={b.id} {...tools.rowProps(b)}>{tools.cell(b)}
                 <td className="px-4 py-2.5 font-semibold">{b.packingCode}</td>
@@ -144,7 +146,7 @@ export const PackingPage: React.FC = () => {
                 <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Jumlah kemasan '+b.packingCode} kind="number" min={1} step={1} value={b.packCount} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { packCount: Number(v) })}>{formatNumber(b.packCount)}</InlineEditableCell></td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{formatKg(b.packedWeightGrams / 1000)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatKg(b.remainingWeightGrams / 1000)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Susut (g) '+b.packingCode} kind="number" min={0} step={1} value={b.lossWeightGrams} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { lossWeightGrams: Number(v) })}>{formatKg(b.lossWeightGrams / 1000)}</InlineEditableCell></td>{tools.menuCell(b)}
+                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Susut (g) '+b.packingCode} kind="number" min={0} step={1} value={b.lossWeightGrams} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { lossWeightGrams: Number(v) })}>{formatKg(b.lossWeightGrams / 1000)}</InlineEditableCell></td><td className="px-4 py-2.5"><InlineEditableCell label={'Catatan '+b.packingCode} required={false} value={b.notes??''} editable={mayEditOperational(currentUser,{kind:'packing',row:b})} onSave={v=>saveNotes(b,v)}/></td>{tools.menuCell(b)}
               </tr>
             ))}
           </tbody>

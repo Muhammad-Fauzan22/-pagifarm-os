@@ -15,7 +15,15 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
 - Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
 
+## Setelah 2.2.9 (belum tayang, frontend saja)
+- 2.2.9 tayang dari branch `release/2.2.9`, tanpa kartu rekening invoice karena Edge produksi masih v18. Urutan berikutnya: login Supabase oleh Muhammad, deploy Edge, baru frontend dengan kartu rekening.
+- Atas izin Muhammad, data produksi dikosongkan (versi 91 ke 92; akun dan 54 meja dipertahankan) dan arsip Excel lama dihapus. Cadangan ada di luar repo, folder `CADANGAN_PRIVAT_2026-12-23` (berisi data pelanggan, jangan dibagikan).
+- Semua tabel memakai `useRowTools`; halaman dengan pemeriksaan awal memakai `SharedTable`. Klik dua kali mengedit di sel atau menjelaskan alasan (`locked`), formulir hanya dari menu.
+- `RemoveDialog`: `blocked` boleh berisi penjelasan, tautan, dan `cascade`. Hapus semai bersama catatan tanamnya memakai perintah yang sudah ada, satu per satu; bila yang kedua gagal, yang pertama tetap terhapus dan dialog menyebutkan alasannya.
+- `npm run qa:kenyamanan`: 26 halaman, laptop dan HP, sekitar 20 detik, hanya mencetak masalah.
+
 ## Belum selesai
+- Beranda di laptop masih lebih dari 5 layar (batas skrip); peringatan sengaja tidak dipangkas. Di HP grafik dibuka lewat tombol, dan Monitoring memakai tabel bersama.
 - Feedback visual Najwa; editor tabel invoice, merge/unmerge, template/versi, DOCX.
 - Tahap 1 rencana: cadangan, batas penyimpanan 6 juta karakter, simpan bersamaan, staging, uji peran dan HP fisik.
 - `window.confirm/prompt` masih ada di Kalender, Impor, Notifikasi, Pengaturan, dan beberapa panel.

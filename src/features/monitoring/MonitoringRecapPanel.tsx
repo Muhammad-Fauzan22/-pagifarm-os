@@ -15,7 +15,7 @@ export function MonitoringRecapPanel({range,areaFilter,onOpen}:{range:{start:str
  const [group,setGroup]=useState<RecapGroup>('meja');
  const rows=useMemo(()=>monitoringRecap((logs??[]).filter(l=>!areaFilter||l.areaId===areaFilter),cycles??[],harvests??[],group,group==='meja'?range:undefined),[logs,cycles,harvests,group,range,areaFilter]);
  const code=(r:MonitoringRecapRow)=>areas?.find(a=>a.id===r.areaId)?.code??'—',batch=(r:MonitoringRecapRow)=>cycles?.find(c=>c.id===r.cycleId);
- const tools=useRowTools<MonitoringRecapRow>({name:'Rekap monitoring per '+group,rows,id:r=>r.id,label:r=>'Meja '+code(r)+(batch(r)?' · '+batch(r)!.batchCode:''),open:r=>onOpen(r.areaId),editable:()=>false,
+ const tools=useRowTools<MonitoringRecapRow>({name:'Rekap monitoring per '+group,rows,id:r=>r.id,label:r=>'Meja '+code(r)+(batch(r)?' · '+batch(r)!.batchCode:''),open:r=>onOpen(r.areaId),openOnDouble:true,editable:()=>false,
   actions:r=>[{label:'Lihat grafik pH dan PPM',icon:<ChartIcon size={16}/>,run:()=>onOpen(r.areaId)}]});
  const total=(t:{value:number|null;missing:number})=>t.value==null?'—':show(t.value,Number.isInteger(t.value)?0:1);
  return <Card padding="none"><div className="flex flex-wrap items-end justify-between gap-3 p-4">

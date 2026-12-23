@@ -22,3 +22,14 @@
 | Build produksi batch 2-4, mode cloud, peran selain Owner, tema terang, HP fisik, cetak kertas | BELUM DIUJI |
 | Isian rupiah 30.000 dan Esc di pop-up (demo lokal, diketik langsung) | LULUS |
 | 2.2.7 di produksi: versi, rute, rekening, database tujuan | LULUS (tanpa login) |
+
+## 23 Desember 2026 | semua tabel seperti Excel dan pesan hapus
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, unit/regresi | LULUS, 278 tes |
+| Klik dua kali setiap kolom di 18 halaman (`all_tables.test.tsx`) | LULUS |
+| Chrome 1366 px dan 390 px, 26 halaman: tombol keluar layar, geser samping, menu tabel terpotong | LULUS; bukti skrip menangkap kerusakan juga diuji |
+| Chrome 1366 px, Pelanggan: seret blok, edit di sel, Enter turun, klik kanan, lebar kolom | LULUS |
+| Panjang halaman di HP (Beranda, Monitoring) | LULUS setelah diperbaiki |
+| Panjang Beranda di laptop | SEDIKIT di atas batas 5 layar |
+| iPhone fisik, mode cloud setelah login, peran selain Owner | BELUM DIUJI |

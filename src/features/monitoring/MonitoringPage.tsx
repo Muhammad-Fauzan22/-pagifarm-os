@@ -16,7 +16,6 @@ import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } 
 import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
-import { MonitoringMeasurementSummary } from './MonitoringMeasurementSummary';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { generateId } from '@/utils/id';
@@ -139,35 +138,7 @@ export const MonitoringPage: React.FC = () => {
       {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} range={range} areaFilter={areaFilter} initialArea={chartArea} />}
       {view === 'catatan' && <>
 
-      <div className="space-y-2 md:hidden">
-        {tools.view.map(l => (
-          <div key={l.id} {...tools.rowProps(l)}><Card>
-            <div className="flex justify-between gap-2 items-start">
-              <div className="min-w-0">
-                <div className="font-semibold">{areaById.get(l.areaId)?.code ?? '—'} · {formatDateShort(l.inspectionDate)}</div>
-                <div className="text-xs text-ink-secondary">{formatTimeWib(l.inspectionTime)} · {monitoringStatusLabel(l.shift)}</div>
-              </div>
-              {l.historicalSource && <Badge tone="neutral">Excel</Badge>}{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
-              <div className="flex shrink-0">{tools.checkbox(l)}{tools.menuButton(l)}</div>
-            </div>
-            <div className="mt-2"><MonitoringMeasurementSummary log={l} /></div>
-            <details className="mt-2 text-sm break-words">
-              <summary className="cursor-pointer text-ink-secondary py-2">Lihat detail</summary>
-              <p>Pompa: {monitoringStatusLabel(l.pumpCondition)}</p>
-              <p>Sirkulasi air: {monitoringStatusLabel(l.waterCirculation)}</p>
-              <p>Kebersihan gully / area: {monitoringStatusLabel(l.gullyCleanliness)} / {monitoringStatusLabel(l.areaCleanliness)}</p>
-              <p>Tanaman: {monitoringPlantLabel(l)}</p>
-              {l.historicalSource && <>
-                <p className="text-xs text-ink-muted">Sumber: {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</p>
-              </>}
-              {l.pestObservation && <p>Hama: {l.pestObservation}</p>}
-              {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
-              {l.notes && <p>Catatan: {l.notes}</p>}
-            </details>
-          </Card></div>
-        ))}
-      </div>
-      <Card padding="none" className="hidden md:block overflow-x-auto">
+      <Card padding="none" className="overflow-x-auto">
         {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
@@ -176,15 +147,16 @@ export const MonitoringPage: React.FC = () => {
               <th className="text-left px-4 py-3 font-medium">Area</th>
               {measurementKeys.map(k => <th key={k} className="text-right px-3 py-3 font-medium">{measurementLabels[k]}</th>)}
               <th className="text-left px-4 py-3 font-medium">Pompa</th>
-              <th className="text-left px-4 py-3 font-medium">Tanaman</th>{tools.menuHead}
+              <th className="text-left px-4 py-3 font-medium">Tanaman</th>
+              <th className="text-left px-4 py-3 font-medium">Catatan</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {tools.view.map((l) => (
               <tr key={l.id} {...tools.rowProps(l)}>{tools.cell(l)}
                 <td className="px-4 py-2.5">
-                  <div>{formatDateShort(l.inspectionDate)}</div>{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
-                  <div className="text-xs text-ink-muted">{formatTimeWib(l.inspectionTime)}</div>{l.measurementVersion !== 2 && <div className="text-xs text-ink-muted">pH lama {monitoringReadings(l).legacyPh ?? '—'} · PPM lama {monitoringReadings(l).legacyPpm ?? '—'}</div>}{l.historicalSource && <div className="text-xs text-ink-muted">Excel · {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</div>}
+                  <InlineEditableCell label={'Tanggal '+labelOf(l)} kind="date" value={l.inspectionDate} editable={mayCorrectMonitoring(currentUser, l)} onSave={v=>saveCell(l,{inspectionDate:v})}>{formatDateShort(l.inspectionDate)}</InlineEditableCell>{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
+                  <div className="text-xs text-ink-muted"><InlineEditableCell label={'Jam '+labelOf(l)} required={false} value={l.inspectionTime??''} editable={mayCorrectMonitoring(currentUser, l)} onSave={v=>(async()=>{if(v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Tulis jam seperti 07:30.');return saveCell(l,{inspectionTime:v});})()}>{formatTimeWib(l.inspectionTime)}</InlineEditableCell></div>{l.measurementVersion !== 2 && <div className="text-xs text-ink-muted">pH lama {monitoringReadings(l).legacyPh ?? '—'} · PPM lama {monitoringReadings(l).legacyPpm ?? '—'}</div>}{l.historicalSource && <div className="text-xs text-ink-muted">Excel · {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</div>}
                 </td>
                 <td className="px-4 py-2.5">
                   <InlineEditableCell label={'Shift ' + labelOf(l)} value={l.shift} options={['PAGI','SORE','TIDAK_TERCATAT'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { shift: v as MonitoringLog['shift'] })}><Badge tone={l.shift === 'PAGI' ? 'info' : l.shift === 'SORE' ? 'purple' : 'neutral'}>{monitoringStatusLabel(l.shift)}</Badge></InlineEditableCell>
@@ -195,15 +167,15 @@ export const MonitoringPage: React.FC = () => {
                   <InlineEditableCell label={'Pompa ' + labelOf(l)} value={l.pumpCondition} options={['TIDAK_TERCATAT','LANCAR','TERSUMBAT','MATI','LAINNYA'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { pumpCondition: v as MonitoringLog['pumpCondition'] })}><Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : l.pumpCondition === 'TIDAK_TERCATAT' ? 'neutral' : 'danger'}>{monitoringStatusLabel(l.pumpCondition)}</Badge></InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5 text-xs">
-                  {monitoringPlantLabel(l)}
+                  <InlineEditableCell label={'Kondisi tanaman '+labelOf(l)} options={['TIDAK_TERCATAT','SEHAT','LAYU_RINGAN','STRES','SAKIT'].map(v=>({value:v,label:monitoringStatusLabel(v)}))} value={l.plantCondition} editable={mayCorrectMonitoring(currentUser, l)} onSave={v=>saveCell(l,{plantCondition:v as MonitoringLog['plantCondition']})}>{monitoringPlantLabel(l)}</InlineEditableCell>
                   <details className="mt-1 max-w-xs break-words"><summary className="cursor-pointer">Detail pemeriksaan</summary>
                     <p>Sirkulasi air: {monitoringStatusLabel(l.waterCirculation)}</p>
                     <p>Kebersihan gully / area: {monitoringStatusLabel(l.gullyCleanliness)} / {monitoringStatusLabel(l.areaCleanliness)}</p>
                     {l.pestObservation && <p>Hama: {l.pestObservation}</p>}
               {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
-                    {l.notes && <p>Catatan: {l.notes}</p>}
                   </details>
                 </td>
+                <td className="px-4 py-2.5"><InlineEditableCell label={'Catatan '+labelOf(l)} required={false} value={l.notes??''} editable={mayCorrectMonitoring(currentUser, l)} onSave={v=>saveCell(l,{notes:v})}/></td>
                 {tools.menuCell(l)}
               </tr>
             ))}

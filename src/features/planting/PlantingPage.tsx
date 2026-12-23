@@ -96,9 +96,9 @@ export const PlantingPage: React.FC = () => {
                 setFormError('');
                 setTarget(null);setFormError('');setModalOpen(true);
   };
-  const tools=useRowTools<PlantingCycle>({name:'Penanaman',create:can('planting.manage')?openNew:undefined,rows:filtered,id:c=>c.id,label:c=>c.batchCode,open:edit,editable:row=>mayEditOperational(currentUser,{kind:'planting',row}),
+  const tools=useRowTools<PlantingCycle>({name:'Penanaman',create:can('planting.manage')?openNew:undefined,rows:filtered,id:c=>c.id,label:c=>c.batchCode,open:edit,locked:(_,c)=>['Est. Panen','Sisa Est. Neto','Status'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari tanggal tanam, komoditas, dan catatan panen.':c==='Komoditas'?'Komoditas mengikuti batch semai asalnya.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'planting',row}),
     remove:{note:'Lubang tanam dan alokasi bibit dikembalikan. Siklus yang sudah panen atau terkait tugas dan temuan tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
-      blocked:row=>!mayEditOperational(currentUser,{kind:'planting',row})?'Akun ini tidak berhak menghapus siklus ini.':row.recordingVersion!==2?'Catatan format lama perlu direkonsiliasi dahulu.':row.status!=='PINDAH_TANAM'?'Siklus sudah berjalan ke tahap berikutnya.':undefined,
+      blocked:row=>!mayEditOperational(currentUser,{kind:'planting',row})?'Akun ini tidak berhak menghapus siklus ini.':row.recordingVersion!==2?'Catatan ini dibuat di versi aplikasi yang lama, jadi tidak bisa dihapus dari sini.':row.status!=='PINDAH_TANAM'?{text:'Tanaman ini sudah masuk masa panen atau selesai. Hapus catatan panennya dulu, baru catatan tanam ini.',to:'/realisasi-panen?cari='+encodeURIComponent(row.batchCode),toLabel:'Buka Realisasi Panen'}:undefined,
       run:(row,reason)=>removeProductionTx({kind:'planting',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
   if (!cycles || !areas || !crops || !staff || !nursery) return <LoadingState />;
 
@@ -112,7 +112,7 @@ export const PlantingPage: React.FC = () => {
     setModalOpen(true);
   }
   const inline=(c:PlantingCycle)=>c.recordingVersion===2&&c.status==='PINDAH_TANAM'&&mayEditOperational(currentUser,{kind:'planting',row:c});
-  const saveCell=async(c:PlantingCycle,patch:Partial<{areaId:string;transplantDate:string;occupiedHoles:number;transplantedPlants:number;responsibleId:string}>)=>{
+  const saveCell=async(c:PlantingCycle,patch:Partial<{areaId:string;transplantDate:string;occupiedHoles:number;transplantedPlants:number;responsibleId:string;notes:string}>)=>{
     const fields=plantingV2Schema.parse({requestId:c.id,nurseryBatchId:c.nurseryBatchId??null,sourceUpdatedAt:nursery.find(x=>x.id===c.nurseryBatchId)?.updatedAt,cropVarietyId:c.cropVarietyId,areaId:c.areaId,sowingDate:c.sowingDate??null,transplantDate:c.transplantDate??'',occupiedHoles:c.occupiedHoles,transplantedPlants:c.transplantedPlants??null,responsibleId:c.responsibleId,notes:c.notes??'',...patch});
     await editPlantingTx({fields,expectedUpdatedAt:c.updatedAt,reason:CELL_EDIT_REASON},currentUser);
   };
@@ -197,7 +197,8 @@ export const PlantingPage: React.FC = () => {
               <th className="text-left px-4 py-3 font-medium">Est. Panen</th>
               <th className="text-right px-4 py-3 font-medium">Sisa Est. Neto</th>
               <th className="text-left px-4 py-3 font-medium">PIC</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
+              <th className="text-left px-4 py-3 font-medium">Status</th>
+              <th className="text-left px-4 py-3 font-medium">Catatan</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -237,9 +238,10 @@ export const PlantingPage: React.FC = () => {
                     {PLANTING_STATUS_LABELS[c.status]}
                   </Badge>
                 </td>
+                <td className="px-4 py-2.5"><InlineEditableCell label={'Catatan '+c.batchCode} required={false} value={c.notes??''} editable={inline(c)} onSave={v=>saveCell(c,{notes:v})}/></td>
                 {tools.menuCell(c)}
               </tr>
-            ))}{!filtered.length&&<tr><td colSpan={12} className="p-5 text-ink-secondary">Tidak ada siklus tanam untuk filter ini.</td></tr>}
+            ))}{!filtered.length&&<tr><td colSpan={13} className="p-5 text-ink-secondary">Tidak ada siklus tanam untuk filter ini.</td></tr>}
           </tbody>
         </table>
       </Card>

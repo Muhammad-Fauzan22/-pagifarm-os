@@ -1,3 +1,4 @@
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import React, { useState } from 'react';
@@ -29,6 +30,10 @@ export const InventoryPage: React.FC = () => {
     const fields={sku:item.sku,name:item.name,minStockMilli:Math.round(item.minStock*1000),storageLocation:item.storageLocation??'',notes:item.notes??'', [key]:key==='minStockMilli'?Math.round(Number(value)):value};
     await updateInventoryMasterTx({id:item.id,expectedUpdatedAt:item.updatedAt,expectedStockMilli:Math.round(item.currentStock*1000),fields,stockCorrection:null},currentUser);notify('Sel barang disimpan.');
   };
+  const saveStock=async(item:InventoryItem,raw:string)=>{
+    const target=Math.round(Number(raw)*1000);
+    await updateInventoryMasterTx({id:item.id,expectedUpdatedAt:item.updatedAt,expectedStockMilli:Math.round(item.currentStock*1000),fields:{sku:item.sku,name:item.name,minStockMilli:Math.round(item.minStock*1000),storageLocation:item.storageLocation??'',notes:item.notes??''},stockCorrection:{requestId:generateId(),targetMilli:target,reason:CELL_EDIT_REASON}},currentUser);notify('Saldo dikoreksi. Selisihnya tercatat sebagai mutasi stok.');
+  };
   const openEdit=(item:InventoryItem)=>{setError('');setEdit({item,sku:item.sku,name:item.name,minimum:String(item.minStock),location:item.storageLocation??'',notes:item.notes??'',stock:item.stockInitializationPending?'':String(item.currentStock),reason:'',requestId:generateId()});};
   const [savingItem, setSavingItem] = useState(false);
   const [error, setError] = useState('');
@@ -47,9 +52,10 @@ export const InventoryPage: React.FC = () => {
   const tools = useRowTools<InventoryItem>({name:'Persediaan',
     rows: filtered, id: (i) => i.id, label: (i) => i.name,
     open: manage ? openEdit : undefined,
+    locked: (_, c) => ['Kekurangan','Status'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari saldo dan stok minimum.' : c === 'Kategori' ? 'Kategori ditetapkan saat barang dibuat. Bila salah, buat barang baru dengan kategori yang benar.' : undefined,
     remove: manage ? {
       note: 'Barang hilang dari daftar aktif. Mutasi stok dan riwayat audit tetap tersimpan.',
-      blocked: (i) => i.currentStock !== 0 ? 'Stok belum nol. Koreksi stok dahulu.' : undefined,
+      blocked: (i) => i.currentStock !== 0 ? 'Stoknya masih '+formatNumber(i.currentStock,3)+' '+i.unit+'. Ubah kolom Saldo Saat Ini menjadi 0 dulu, baru hapus barangnya.' : undefined,
       run: (i, reason) => removeManagedRowTx({ kind: 'inventory', id: i.id, expectedUpdatedAt: i.updatedAt ?? i.createdAt, reason }, currentUser),
     } : undefined,
   });
@@ -155,7 +161,7 @@ export const InventoryPage: React.FC = () => {
                     <td className="px-4 py-2.5 font-medium"><InlineEditableCell label={"Nama "+item.sku} value={item.name} editable={can("inventory.manage")} onSave={v=>saveCell(item,"name",v)}/></td>
                     <td className="px-4 py-2.5 text-xs text-ink-secondary">{INVENTORY_CATEGORY_LABELS[item.category]}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
-                      <button type="button" title="Koreksi stok dengan mutasi audit" onClick={()=>openEdit(item)} className="hover:underline focus-visible:outline focus-visible:outline-forest">{item.stockInitializationPending?"Belum dihitung":formatNumber(item.currentStock, ['kg','liter','ml'].includes(item.unit) ? 3 : 0)+" "+item.unit}</button>
+                      <InlineEditableCell label={"Saldo "+item.sku} kind="number" min={0} step={['gram','pcs','pack','lembar','botol','roll','slab'].includes(item.unit)?1:0.001} value={item.stockInitializationPending?"":item.currentStock} editable={can("inventory.manage")} onSave={v=>saveStock(item,v)}>{item.stockInitializationPending?"Belum dihitung":formatNumber(item.currentStock, ['kg','liter','ml'].includes(item.unit) ? 3 : 0)+" "+item.unit}</InlineEditableCell>
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-ink-muted">
                       <InlineEditableCell label={"Stok minimum "+item.sku} value={item.minStock} kind="number" min={0} step={0.001} editable={can("inventory.manage")} onSave={v=>saveCell(item,"minStockMilli",v)}>{formatNumber(item.minStock)} {item.unit}</InlineEditableCell>

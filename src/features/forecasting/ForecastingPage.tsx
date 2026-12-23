@@ -6,6 +6,8 @@ import { classifyHarvestReadiness } from '@/domain/calculations';
 import { addCalendarDays, formatDateShort, formatKg, formatNumber, getJakartaToday } from '@/utils/format';
 import { Badge, Card, KpiCard, LoadingState, PageHeader, Select } from '@/components/ui';
 
+import { SharedTable } from '@/components/ui/SharedTable';
+
 export const ForecastingPage: React.FC = () => {
   const today = getJakartaToday();
   const [windowFilter, setWindowFilter] = useState<'ALL' | 'OVERDUE' | 'READY' | 'WEEK' | '30D' | 'INCOMPLETE'>('ALL');
@@ -98,9 +100,9 @@ export const ForecastingPage: React.FC = () => {
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <SharedTable name="Prakiraan panen" rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Target Tanggal</th>
               <th className="text-left px-4 py-3 font-medium">Area</th>
               <th className="text-left px-4 py-3 font-medium">Batch</th>
@@ -109,12 +111,12 @@ export const ForecastingPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Est. Bruto</th>
               <th className="text-right px-4 py-3 font-medium">Est. Neto</th>
               <th className="text-left px-4 py-3 font-medium">PIC</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
+              <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {filtered.map(({ cycle, readiness }) => (
-              <tr key={cycle.id} className="hover:bg-canvas/70">
+            {tools.view.map(({ cycle, readiness }) => (
+              <tr key={cycle.id} {...tools.rowProps({cycle,readiness})}>{tools.cell({cycle,readiness})}
                 <td className="px-4 py-2.5 font-medium">{formatDateShort(cycle.originalEstimatedHarvestDate)}</td>
                 <td className="px-4 py-2.5 font-semibold">{areaById.get(cycle.areaId)?.code ?? '—'}</td>
                 <td className="px-4 py-2.5">{cycle.batchCode}</td>
@@ -153,11 +155,11 @@ export const ForecastingPage: React.FC = () => {
                       ? 'Mendekati'
                       : 'Pertumbuhan'}
                   </Badge>
-                </td>
+                </td>{tools.menuCell({cycle,readiness})}
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}</SharedTable>
       </Card>
     </div>
   );
