@@ -1,5 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Check,X} from 'lucide-react';
+import {IntegerInput} from './IntegerInput';
+import {isIntegerField} from '@/domain/integerText';
 import {CELL_SAVED,registerCell,type CellHandle} from './grid/cellHandles';
 type Props={preview?:boolean;label:string;value:string|number;children?:ReactNode;editable:boolean;kind?:'text'|'number'|'date';options?:{value:string;label:string}[];required?:boolean;min?:number;max?:number;step?:number;onSave:(value:string)=>Promise<void>};
 /** A keyboard-accessible spreadsheet cell. Explicit Enter/check commits; Escape cancels.
@@ -10,7 +12,7 @@ export function InlineEditableCell({preview,label,value,children,editable,kind='
  const [saved,setSaved]=useState(false);
  useEffect(()=>{if(saved){const id=setTimeout(()=>setSaved(false),2500);return ()=>clearTimeout(id);}},[saved]);
  const field=useRef<HTMLInputElement|HTMLSelectElement|null>(null);
- const baseline=useRef('');
+ const baseline=useRef(''),Field=isIntegerField(kind,step)&&step!==undefined?IntegerInput:'input';
  const root=useRef<HTMLDivElement|null>(null),typed=useRef(false),refocus=useRef(false),handle=useRef<CellHandle|null>(null);
  const start=(text?:string)=>{if(!editable||busy)return;typed.current=text!==undefined;setSaved(false);baseline.current=String(value??'');setDraft(text??baseline.current);setError('');setEditing(true);};
  useEffect(()=>{if(editing){field.current?.focus();if(!typed.current&&field.current instanceof HTMLInputElement&&field.current.type==='text')field.current.select();}else if(refocus.current){refocus.current=false;root.current?.querySelector('button')?.focus({preventScroll:true});}},[editing]);
@@ -26,7 +28,7 @@ export function InlineEditableCell({preview,label,value,children,editable,kind='
  if(!editable&&!editing)return <>{children??(String(value)||'—')}</>;
  return <div ref={root} data-cell="" className={'min-w-0'+(kind==='text'&&!options&&String(value??'').length>32?' pf-cell-long':'')} onClick={e=>e.stopPropagation()} onDoubleClick={e=>{e.stopPropagation();if(!editing)start();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')cancel();}}>
   {editing?<div className="min-w-[220px] space-y-1"><div className="flex items-center gap-1">
-   {options?<select ref={node=>{field.current=node;}} aria-label={label} className="min-w-0 max-w-full border border-forest rounded-input text-sm p-1 bg-surface" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void commit();}}}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:<input ref={node=>{field.current=node;}} aria-label={label} aria-invalid={!!error} type={kind} min={min} max={max} step={step} required={required} className="min-w-0 w-full border border-forest rounded-input text-sm p-1 bg-surface" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void commit();}}}/>}
+   {options?<select ref={node=>{field.current=node;}} aria-label={label} className="min-w-0 max-w-full border border-forest rounded-input text-sm p-1 bg-surface" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void commit();}}}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:<Field ref={(node:HTMLInputElement|null)=>{field.current=node;}} aria-label={label} aria-invalid={!!error} type={kind} min={min} max={max} step={step} required={required} className="min-w-0 w-full border border-forest rounded-input text-sm p-1 bg-surface" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void commit();}}}/>}
    <button type="button" onClick={()=>void commit()} disabled={busy} aria-label={'Simpan '+label} className="shrink-0 p-1.5 rounded bg-forest text-on-brand disabled:opacity-50"><Check className="w-4 h-4"/></button><button type="button" onClick={cancel} disabled={busy} aria-label={'Batal '+label} className="shrink-0 p-1.5 rounded border border-line"><X className="w-4 h-4"/></button>{busy&&<span role="status" className="text-xs">{preview?'Mengubah pratinjau…':'Menyimpan…'}</span>}
   </div>{(error||validation())&&<p role="alert" className="text-xs text-status-danger">{error||validation()}</p>}</div>:<button type="button" className="w-full text-inherit [text-align:inherit] cursor-cell rounded-sm focus:outline focus:outline-2 focus:outline-forest py-0.5" aria-label={'Ubah sel '+label} title="Klik dua kali atau tekan Enter untuk mengubah" onClick={e=>{if(e.detail===0||window.matchMedia?.('(pointer: coarse)').matches)start();}}><span className="min-w-0 break-words">{children??(String(value)||'—')}</span></button>}
  {saved&&<span role="status" className="text-xs text-forest">{preview?'Pratinjau diubah':'Tersimpan'}</span>}
