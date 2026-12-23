@@ -1,3 +1,4 @@
+import { auditText } from '@/domain/auditText';
 import {forecastRemaining} from '@/domain/trainingProduce';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -576,8 +577,8 @@ export const DashboardPage: React.FC = () => {
           <div className="divide-y divide-line">
             {auditLogs.map((log) => (
               <div key={log.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <div>
-                  <span className="text-sm text-ink">{log.summary}</span>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <span className="text-sm text-ink">{auditText(log)}</span>
                   <div className="text-xs text-ink-muted">oleh {log.actorName}</div>
                 </div>
                 <span className="text-xs text-ink-muted shrink-0">

@@ -101,3 +101,8 @@ export const finishBookingTx:typeof workflow.finishBookingTx=(input,actor)=>isCl
 export const cancelSaleDraftTx:typeof workflow.cancelSaleDraftTx=(input,actor)=>isCloud?cloudCommand('cancelSaleDraftTx',[input]):trackCriticalWork(()=>workflow.cancelSaleDraftTx(input,actor));
 
 export const splitInvoiceGroupTx:typeof workflow.splitInvoiceGroupTx=(input,actor)=>isCloud?cloudCommand('splitInvoiceGroupTx',[input]):trackCriticalWork(()=>workflow.splitInvoiceGroupTx(input,actor));
+
+import {removeManagedRowTx as removeManagedLocal} from './removeManagedRowEngine';
+import {removeOperationalRowTx as removeOperationalLocal} from './removeOperationalEngine';
+export const removeManagedRowTx:typeof removeManagedLocal=(input,actor)=>isCloud?cloudCommand('removeManagedRowTx',[input]):trackCriticalWork(()=>removeManagedLocal(input,actor));
+export const removeOperationalRowTx:typeof removeOperationalLocal=(input,actor)=>isCloud?cloudCommand('removeOperationalRowTx',[input]):trackCriticalWork(()=>removeOperationalLocal(input,actor));

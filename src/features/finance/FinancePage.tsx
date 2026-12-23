@@ -1,12 +1,12 @@
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
 import { cashSummaryForRange } from '@/domain/dateRange';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recharts';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { reverseCashTransactionTx, createCashV2Tx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -19,6 +19,13 @@ import type { CashTransaction, TransactionType } from '@/types/entities';
 import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 const COLORS = ['#164B35', '#3D9B65', '#2865AC', '#B7791F', '#C43D3D', '#687970'];
+
+const titles = {
+  cashflow: 'Buku Arus Kas',
+  income: 'Pemasukan & Setoran Modal',
+  expense: 'Pengeluaran & Penarikan Pemilik',
+  analytics: 'Analisis Keuangan',
+};
 
 export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | 'analytics' }> = ({
   view,
@@ -34,9 +41,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
   const [ledgerPage,setLedgerPage]=useState(0);
   const [accountFilter, setAccountFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
-  const [reversalTarget, setReversalTarget] = useState<CashTransaction | null>(null);
   const [busy,setBusy]=useState(false);
-  const [reversalReason, setReversalReason] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({
     requestId:generateId(),
@@ -63,14 +68,12 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     }
   }, [searchParams, setSearchParams, view, can]);
 
-  if (!can('finance.view')) return <AccessDenied moduleName="Keuangan & Arus Kas" />;
-  if (!accounts || !transactions) return <LoadingState />;
-
-  const scope=accountFilter==='ALL'?transactions:transactions.filter(t=>t.accountId===accountFilter||t.destinationAccountId===accountFilter);
-  const scopedAccounts=accountFilter==='ALL'?accounts:accounts.filter(a=>a.id===accountFilter);
+  const allTx=transactions??[],allAccounts=accounts??[];
+  const scope=accountFilter==='ALL'?allTx:allTx.filter(t=>t.accountId===accountFilter||t.destinationAccountId===accountFilter);
+  const scopedAccounts=accountFilter==='ALL'?allAccounts:allAccounts.filter(a=>a.id===accountFilter);
   const periodTx=scope.filter(t=>(!rangeStart||t.transactionDate>=rangeStart)&&(!rangeEnd||t.transactionDate<=rangeEnd));
   const summary=rangeStart&&rangeEnd&&rangeStart<=rangeEnd&&accountFilter==='ALL'
-   ? cashSummaryForRange(accounts,transactions,{start:rangeStart,end:rangeEnd})
+   ? cashSummaryForRange(allAccounts,allTx,{start:rangeStart,end:rangeEnd})
    : calculateCashSummary(scopedAccounts,periodTx,accountFilter==='ALL'?undefined:accountFilter);
 
   const visibleTx = periodTx
@@ -84,6 +87,21 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
 
   const ledgerPages=Math.max(1,Math.ceil(visibleTx.length/30));
   const currentLedgerPage=Math.min(ledgerPage,ledgerPages-1);
+  const ledgerRows=visibleTx.slice(currentLedgerPage*30,(currentLedgerPage+1)*30);
+  const manage=can('finance.manage');
+  const tools=useRowTools<CashTransaction>({
+    name:titles[view],rows:ledgerRows,paged:true,id:t=>t.id,label:t=>t.transactionCode,
+    create:manage?()=>{setError('');setModalOpen(true);}:undefined,
+    duplicate:manage?t=>{setError('');setForm({requestId:generateId(),transactionDate:getJakartaToday(),type:t.type==='KOREKSI'?'PENGELUARAN':t.type,category:t.category,description:t.description,amountIdr:String(t.amountIdr),accountId:t.accountId,destinationAccountId:t.destinationAccountId??'',paymentMethod:t.paymentMethod});setModalOpen(true);}:undefined,
+    remove:manage?{
+      verb:'Batalkan',note:'Dibuat transaksi pembalik sehingga saldo kembali seperti semula. Catatan asli tetap ada di buku kas.',
+      blocked:t=>t.isReversal?'Ini transaksi pembalik.':t.reversalTransactionId?'Sudah dibalikkan.':t.approvalStatus!=='DISETUJUI'?'Transaksi belum disetujui atau sudah dibatalkan.':t.invoiceId?'Berasal dari pembayaran invoice. Balikkan lewat menu Piutang.':t.purchaseId?'Berasal dari pembelian. Koreksi lewat menu Pembelian.':t.trainingSaleId?'Berasal dari penjualan sayur pelatihan. Koreksi lewat menu Pelatihan.':undefined,
+      run:(t,reason)=>reverseCashTransactionTx(t.id,reason,currentUser),
+    }:undefined,
+  });
+  if (!can('finance.view')) return <AccessDenied moduleName="Keuangan & Arus Kas" />;
+  if (!accounts || !transactions) return <LoadingState />;
+
   const expByCat = new Map<string, number>();
   periodTx
     .filter((t) => t.type === 'PENGELUARAN' && t.approvalStatus === 'DISETUJUI')
@@ -99,28 +117,6 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     setBusy(true);
     try{await createCashV2Tx(v.data,currentUser);notify('Transaksi kas tercatat satu kali.');setModalOpen(false);setForm(f=>({...f,requestId:generateId(),amountIdr:'',description:'',accountId:'',destinationAccountId:''}));}
     catch(err){setError(err instanceof Error?err.message:'Gagal mencatat kas.');}finally{setBusy(false);}
-  };
-
-  const handleReverse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reversalTarget||busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      await reverseCashTransactionTx(reversalTarget.id, reversalReason, currentUser);
-      notify(`Transaksi ${reversalTarget.transactionCode} berhasil dibalikkan dengan jejak audit.`);
-      setReversalTarget(null);
-      setReversalReason('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal membalikkan transaksi.');
-    }finally{setBusy(false);}
-  };
-
-  const titles = {
-    cashflow: 'Buku Arus Kas',
-    income: 'Pemasukan & Setoran Modal',
-    expense: 'Pengeluaran & Penarikan Pemilik',
-    analytics: 'Analisis Keuangan',
   };
 
   return (
@@ -173,7 +169,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       {subTab === 'LEDGER' && (
       <>
       <FinancialAccountsPanel/>
-      <Card className="space-y-2"><div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+      <Card className="space-y-2"><div className="pf-filter-row flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
        <Input label="Dari tanggal" type="date" value={rangeStart} onChange={e=>{setRangeStart(e.target.value);setLedgerPage(0);}}/>
        <Input label="Sampai tanggal" type="date" min={rangeStart||undefined} value={rangeEnd} onChange={e=>{setRangeEnd(e.target.value);setLedgerPage(0);}}/>
        <Button variant="outline" onClick={()=>{setRangeStart('');setRangeEnd('');setLedgerPage(0);}}>Seluruh riwayat</Button>
@@ -209,7 +205,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       <Card padding="none" className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>
               <th className="text-left px-4 py-3 font-medium">Tanggal</th>
               <th className="text-left px-4 py-3 font-medium">Jenis</th>
@@ -217,12 +213,13 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
               <th className="text-left px-4 py-3 font-medium">Keterangan</th>
               <th className="text-right px-4 py-3 font-medium">Nominal</th>
               <th className="text-left px-4 py-3 font-medium">Status</th>
-              {can('finance.manage') && <th className="px-4 py-3" />}
+              {tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {visibleTx.slice(currentLedgerPage*30,(currentLedgerPage+1)*30).map((t) => (
-              <tr key={t.id} {...selectableRow("Koreksi "+t.transactionCode,()=>{setReversalTarget(t);setReversalReason('');setError('');},can("finance.manage")&&t.approvalStatus==='DISETUJUI'&&!t.isReversal&&!t.reversalTransactionId&&!t.invoiceId&&!t.purchaseId&&!t.trainingSaleId)}>
+            {!ledgerRows.length&&<tr><td colSpan={9} className="p-5 text-ink-secondary">Belum ada transaksi untuk filter ini.</td></tr>}
+            {ledgerRows.map((t) => (
+              <tr key={t.id} {...tools.rowProps(t)}>{tools.cell(t)}
                 <td className="px-4 py-2.5 font-mono text-xs">{t.transactionCode}</td>
                 <td className="px-4 py-2.5">{formatDateShort(t.transactionDate)}</td>
                 <td className="px-4 py-2.5">
@@ -250,27 +247,12 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
                     {t.reversalTransactionId?'SUDAH DIBALIKKAN':t.isReversal?'PEMBALIKAN':t.approvalStatus}
                   </Badge>
                 </td>
-                {can('finance.manage') && (
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    {t.approvalStatus === 'DISETUJUI' && !t.isReversal && !t.reversalTransactionId && !t.invoiceId && !t.purchaseId && !t.trainingSaleId && (
-                      <div className="inline-flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Batalkan / balikkan transaksi"
-                          onClick={() => { setReversalTarget(t); setReversalReason(''); setError(''); }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-status-danger" /> Hapus / balikkan
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                )}
+                {tools.menuCell(t)}
               </tr>
             ))}
           </tbody>
         </table>
-      </Card>
+      </Card>{tools.overlay}
       <div className="flex flex-wrap justify-between gap-2 items-center"><span className="text-xs text-ink-secondary">{visibleTx.length?currentLedgerPage*30+1:0}–{Math.min((currentLedgerPage+1)*30,visibleTx.length)} dari {visibleTx.length} transaksi</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentLedgerPage===0} onClick={()=>setLedgerPage(currentLedgerPage-1)}>Sebelumnya</Button><Button size="sm" variant="outline" disabled={currentLedgerPage+1>=ledgerPages} onClick={()=>setLedgerPage(currentLedgerPage+1)}>Berikutnya</Button></div></div>
       </>
       )}
@@ -327,20 +309,6 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
             <Button type="submit" disabled={busy}>Simpan Transaksi</Button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal open={Boolean(reversalTarget)} onClose={() => setReversalTarget(null)} title={`Pembalikan Transaksi ${reversalTarget?.transactionCode ?? ''}`}>
-        <form onSubmit={handleReverse} className="space-y-4">
-          {error && <ErrorBanner message={error} />}
-          <p className="text-sm text-ink-secondary">
-            Transaksi yang telah disetujui tidak dihapus permanen. Sistem mempertahankan transaksi asli dan membuat jurnal pembalik bertanggal hari ini. Buku kas menghitung dampaknya satu kali.
-          </p>
-          <Input label="Alasan Pembalikan" value={reversalReason} onChange={(e) => setReversalReason(e.target.value)} required placeholder="Contoh: salah input nominal..." />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setReversalTarget(null)}>Batal</Button>
-            <Button variant="danger" type="submit" disabled={busy}>Proses Pembalikan</Button>
           </div>
         </form>
       </Modal>

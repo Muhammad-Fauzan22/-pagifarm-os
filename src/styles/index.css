@@ -117,7 +117,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
  .pf-app main :focus-visible {outline:2px solid #087266;outline-offset:2px;scroll-margin-top:calc(var(--bar) + var(--context) + 1rem);scroll-margin-bottom:6rem}
  .pf-app main:has(.pf-strip) :focus-visible {scroll-margin-top:calc(var(--bar) + var(--context) + 9rem)}
  .pf-app main table :focus-visible {scroll-margin-top:1rem}
- .pf-app main table tr:focus-within {background:#e6f6f1}
+ .pf-app main table tr:focus-within {background:var(--pf-brand-surface)}
+ .pf-app main .pf-row-picked, .pf-app main table .pf-row-picked>td {background:var(--pf-brand-surface)}
+ .pf-app main table .pf-select-cell {width:2.75rem;padding:0 0 0 .5rem;text-align:left}
+ .pf-app main table tr[data-row-id]>td:not(:last-child) {border-right:1px solid var(--pf-line)}
+ .pf-app main [data-row-id] {-webkit-touch-callout:none}
  @media(max-width:639px){
  .pf-page-heading {gap:.35rem}
  .pf-page-heading h1 {font-size:1.1rem}
@@ -137,4 +141,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
  .pf-app main table th.pf-row-actions {z-index:5}
  .pf-app main table td.pf-row-actions button {min-height:36px}
  @media(max-width:639px){.pf-app main table .pf-row-actions{position:static;box-shadow:none}.pf-app main table td.pf-row-actions button{min-height:44px}}
+}
+
+/* Judul kolom tabel: klik untuk urut, filter, hitung, atau sembunyikan. */
+.pf-app main table[data-grid]>thead th:not(.pf-select-cell):not(.pf-row-actions){cursor:pointer;user-select:none}
+.pf-app main table[data-grid]>thead th:not(.pf-select-cell):not(.pf-row-actions):hover{background:var(--pf-brand-surface)}
+.pf-app main table[data-grid]>thead th[aria-sort="ascending"]::after{content:" ↑"}
+.pf-app main table[data-grid]>thead th[aria-sort="descending"]::after{content:" ↓"}
+.pf-app main table[data-grid]>thead th[data-filtered]{text-decoration:underline;text-underline-offset:3px}
+
+/* Baris filter: semua kolom dan tombol sama tinggi dan sejajar di bawah. */
+@media(min-width:640px){
+  .pf-filter-row>*:not(button){flex:1 1 10rem;min-width:0}
+  .pf-filter-row>div.shrink-0{flex:0 0 auto}
+  .pf-filter-row button{min-height:42px;flex-shrink:0}
+  .pf-filter-row input,.pf-filter-row select{min-height:42px}
 }

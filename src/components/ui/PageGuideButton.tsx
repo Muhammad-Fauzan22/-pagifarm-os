@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { HelpCircle, Pencil, Check, X } from 'lucide-react';
 import { getPageGuide, type PageGuideEntry } from '@/domain/dynamicOptions';
@@ -75,7 +76,7 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
         <span className="inline">Panduan</span>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-2 sm:p-4 sm:items-center"
           role="dialog"
@@ -171,7 +172,8 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

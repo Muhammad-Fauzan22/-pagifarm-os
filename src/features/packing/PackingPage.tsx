@@ -1,21 +1,23 @@
-import {RemoveOperationalButton} from '@/components/ui/RemoveOperationalButton';
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
+import { editOperationalRowTx } from '@/repositories/local/store';
 import { mayEditOperational } from '@/domain/operationalRows';
-import { RowActionButton } from '@/components/ui/RowActionButton';
 import { OperationalRowEditor } from '@/features/operational/OperationalRowEditor';
 import type { OperationalRow } from '@/domain/operationalRows';
-import { selectableRow } from '@/components/ui/selectableRow';
+import type { PackingBatch } from '@/types/entities';
+import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
-import { createPackingBatchTx } from '@/repositories/local/store';
+import { createPackingBatchTx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { PACKAGING_SIZES_GRAMS } from '@/domain/constants';
 import { formatDateShort, formatKg, formatNumber, getJakartaToday } from '@/utils/format';
 import { Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 export const PackingPage: React.FC = () => {
-  const { currentUser, notify } = useApp();
+  const { currentUser, notify, can } = useApp();
   const batches = useLiveQuery(() => db.packingBatches.toArray(), []);
   const harvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const crops = useLiveQuery(() => db.crops.toArray(), []);
@@ -29,6 +31,33 @@ export const PackingPage: React.FC = () => {
     packSizeGrams: '250',
     packCount: '20',
     lossWeightGrams: '0',
+  });
+
+  const rows = (batches ?? []).slice().sort((a, b) => b.packingDate.localeCompare(a.packingDate) || b.createdAt.localeCompare(a.createdAt));
+  const saveCell = async (b: PackingBatch, patch: Partial<{ packSizeGrams: number; packCount: number; lossWeightGrams: number }>) => {
+    await editOperationalRowTx({ kind: 'packing', id: b.id, expectedUpdatedAt: b.updatedAt ?? b.createdAt, reason: CELL_EDIT_REASON, fields: { notes: b.notes ?? '', responsibleId: b.responsibleId, quantity: { packSizeGrams: b.packSizeGrams, packCount: b.packCount, lossWeightGrams: b.lossWeightGrams, ...patch } } }, currentUser);
+  };
+  const openNew = () => {
+    setForm({
+      harvestRecordId: harvests?.[0]?.id ?? '',
+      packingDate: getJakartaToday(),
+      packSizeGrams: '250',
+      packCount: '10',
+      lossWeightGrams: '0',
+    });
+    setError('');
+    setModalOpen(true);
+  };
+  const tools = useRowTools<PackingBatch>({name:'Pengemasan',create:can('packing.manage')?openNew:undefined,
+    rows, id: (b) => b.id, label: (b) => b.packingCode,
+    open: (row) => setEditing({ kind: 'packing', row }),
+    editable: (row) => mayEditOperational(currentUser, { kind: 'packing', row }),
+    remove: {
+      note: 'Untuk panen yang sama, hanya batch kemas terbaru yang bisa dihapus lebih dahulu. Riwayat asli tersimpan di audit.',
+      blocked: (row) => mayEditOperational(currentUser, { kind: 'packing', row }) ? undefined : 'Akun ini tidak berhak menghapus batch ini.',
+      order: (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+      run: (row, reason) => removeOperationalRowTx({ kind: 'packing', id: row.id, expectedUpdatedAt: row.updatedAt ?? row.createdAt, reason }, currentUser),
+    },
   });
 
   if (!batches || !harvests || !crops) return <LoadingState />;
@@ -81,17 +110,7 @@ export const PackingPage: React.FC = () => {
         subtitle="Ketertelusuran pasca panen dari batch panen ke kemasan siap kirim."
         actions={
           <Button
-            onClick={() => {
-              setForm({
-                harvestRecordId: harvests[0]?.id ?? '',
-                packingDate: getJakartaToday(),
-                packSizeGrams: '250',
-                packCount: '10',
-                lossWeightGrams: '0',
-              });
-              setError('');
-              setModalOpen(true);
-            }}
+            onClick={openNew}
           >
             <Plus className="w-4 h-4" /> Tambah Batch Kemas
           </Button>
@@ -99,9 +118,9 @@ export const PackingPage: React.FC = () => {
       />
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>
               <th className="text-left px-4 py-3 font-medium">Tanggal</th>
               <th className="text-left px-4 py-3 font-medium">Sumber Panen</th>
@@ -110,27 +129,29 @@ export const PackingPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Jumlah Pack</th>
               <th className="text-right px-4 py-3 font-medium">Dikemas</th>
               <th className="text-right px-4 py-3 font-medium">Sisa</th>
-              <th className="text-right px-4 py-3 font-medium">Susut</th><th className="pf-row-actions p-2">Aksi</th>
+              <th className="text-right px-4 py-3 font-medium">Susut</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {batches.map((b) => (
-              <tr key={b.id} {...selectableRow('Buka '+ b.packingCode,()=>setEditing({kind:'packing',row:b}),true)}>
+            {!rows.length && <tr><td colSpan={11} className="p-5 text-ink-secondary">Belum ada batch pengemasan.</td></tr>}
+            {tools.view.map((b) => (
+              <tr key={b.id} {...tools.rowProps(b)}>{tools.cell(b)}
                 <td className="px-4 py-2.5 font-semibold">{b.packingCode}</td>
                 <td className="px-4 py-2.5">{formatDateShort(b.packingDate)}</td>
                 <td className="px-4 py-2.5">{harvestById.get(b.harvestRecordId)?.harvestCode ?? '—'}</td>
                 <td className="px-4 py-2.5">{cropById.get(b.cropVarietyId)?.varietyName ?? '—'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{b.packSizeGrams} g</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(b.packCount)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Ukuran kemasan (g) '+b.packingCode} kind="number" min={1} step={1} value={b.packSizeGrams} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { packSizeGrams: Number(v) })}>{b.packSizeGrams} g</InlineEditableCell></td>
+                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Jumlah kemasan '+b.packingCode} kind="number" min={1} step={1} value={b.packCount} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { packCount: Number(v) })}>{formatNumber(b.packCount)}</InlineEditableCell></td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{formatKg(b.packedWeightGrams / 1000)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatKg(b.remainingWeightGrams / 1000)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatKg(b.lossWeightGrams / 1000)}</td><td className="pf-row-actions p-2"><div className="flex items-center gap-1"><RowActionButton label={b.packingCode} editable={mayEditOperational(currentUser,{kind:"packing",row:b})} onClick={()=>setEditing({kind:"packing",row:b})}/>{mayEditOperational(currentUser,{kind:"packing",row:b})&&<RemoveOperationalButton kind="packing" id={b.id} expectedUpdatedAt={b.updatedAt??b.createdAt}/>}</div></td>
+                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Susut (g) '+b.packingCode} kind="number" min={0} step={1} value={b.lossWeightGrams} editable={mayEditOperational(currentUser, { kind: 'packing', row: b })} onSave={v => saveCell(b, { lossWeightGrams: Number(v) })}>{formatKg(b.lossWeightGrams / 1000)}</InlineEditableCell></td>{tools.menuCell(b)}
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
 
+      {tools.overlay}
       {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Buat Batch Pengemasan">
         <form onSubmit={handleSave} className="space-y-4">

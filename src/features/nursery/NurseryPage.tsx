@@ -1,13 +1,15 @@
 import { mayEditOperational } from '@/domain/operationalRows';
-import { ProductionActions } from '@/features/operational/ProductionActions';
 import { OperationalRowEditor } from '@/features/operational/OperationalRowEditor';
 import type { OperationalRow } from '@/domain/operationalRows';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
+import { useRowTools } from '@/components/ui/useRowTools';
+import { ReasonField } from '@/components/ui/ReasonField';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
-import { createNurseryBatchV2Tx, editNurseryTx } from '@/repositories/local/store';
+import { createNurseryBatchV2Tx, editNurseryTx, removeProductionTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { calculateGerminationRate, calculateRemainingSeedlings } from '@/domain/calculations';
 import { formatDateShort, formatNumber, formatPercent, getJakartaToday } from '@/utils/format';
@@ -33,10 +35,21 @@ export const NurseryPage: React.FC = () => {
     setForm({requestId:row.id,sowingDate:row.sowingDate,cropVarietyId:row.cropVarietyId,nurseryAreaId:row.nurseryAreaId,trayCount:String(row.trayCount??''),seedLot:row.seedLot??'',notes:row.notes??''});
     setOpen(true);
   }
+  const rows=(batches??[]).slice().sort((a,b)=>b.sowingDate.localeCompare(a.sowingDate));
+  const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
+  const tools=useRowTools<NurseryBatch>({name:'Persemaian',create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
+    remove:{note:'Batch dihapus dari daftar. Batch yang sudah dipakai pindah tanam tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
+      blocked:row=>!mayEditOperational(currentUser,{kind:'nursery',row})?'Akun ini tidak berhak menghapus batch ini.':row.transplantedSeedlings||row.actualTransplantDate?'Sudah dipakai pindah tanam. Hapus catatan pindah tanamnya dahulu.':undefined,
+      run:(row,reason)=>removeProductionTx({kind:'nursery',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
   if(!batches||!crops||!areas)return <LoadingState/>;
   const cropById=new Map(crops.map(c=>[c.id,c]));
   const areaById=new Map(areas.map(a=>[a.id,a]));
   const nurseryAreas=areas.filter(a=>a.areaFunction==='nursery'&&!a.isArchived&&a.verificationStatus!=='provisional');
+  const inline=(b:NurseryBatch)=>b.recordingVersion===2&&mayEditOperational(currentUser,{kind:'nursery',row:b});
+  const saveCell=async(b:NurseryBatch,patch:Partial<{sowingDate:string;cropVarietyId:string;nurseryAreaId:string;trayCount:number}>)=>{
+    await editNurseryTx({fields:{requestId:b.id,sowingDate:b.sowingDate,cropVarietyId:b.cropVarietyId,nurseryAreaId:b.nurseryAreaId,trayCount:b.trayCount??0,seedLot:b.seedLot??'',notes:b.notes??'',...patch},responsibleId:b.responsibleId,expectedUpdatedAt:b.updatedAt,reason:CELL_EDIT_REASON},currentUser);
+  };
+  const cropOptions=crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName})),areaOptions=nurseryAreas.map(a=>({value:a.id,label:a.code}));
   const save=async(e:React.FormEvent)=>{
     e.preventDefault(); if(busy)return;setError('');setBusy(true);
     try{
@@ -48,17 +61,21 @@ export const NurseryPage: React.FC = () => {
     finally{setBusy(false);}
   };
   return <div className="space-y-5">
-    <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={can('nursery.manage')&&<Button onClick={()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);}}><Plus className="w-4 h-4"/> Tambah Semai</Button>}/>
+    <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={can('nursery.manage')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Tambah Semai</Button>}/>
     <Card padding="none" className="overflow-x-auto">
-      <table className="w-full text-sm whitespace-nowrap">
-        <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah','Aksi'].map(h=><th key={h} className={"text-left px-4 py-3 font-medium "+(h==="Aksi"?"sticky right-0 bg-canvas z-10":"")}>{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-line">{batches.slice().sort((a,b)=>b.sowingDate.localeCompare(a.sowingDate)).map(b=><tr key={b.id} {...selectableRow('Buka '+ b.batchCode,()=>edit(b),true)}>
-          <td className="px-4 py-3 font-semibold">{b.batchCode}</td><td className="px-4 py-3">{formatDateShort(b.sowingDate)}</td><td className="px-4 py-3">{cropById.get(b.cropVarietyId)?.varietyName??'—'}</td><td className="px-4 py-3">{areaById.get(b.nurseryAreaId)?.code??'—'}</td>
-          {[formatNumber(b.trayCount),formatNumber(b.seedsSown),formatNumber(b.successfulSeedlings),formatPercent(calculateGerminationRate(b.successfulSeedlings,b.seedsSown)),formatNumber(b.transplantedSeedlings),formatNumber(calculateRemainingSeedlings(b.successfulSeedlings,b.transplantedSeedlings,b.rejectedSeedlings)),formatDateShort(b.expectedTransplantDate)].map((v,i)=><td key={i} className="px-4 py-3 tabular-nums">{v}</td>)}
-        <ProductionActions item={{kind:'nursery',row:b}} onEdit={()=>edit(b)}/>
-        </tr>)}{!batches.length&&<tr><td colSpan={12} className="p-5 text-ink-secondary">Belum ada batch semai.</td></tr>}</tbody>
+      {tools.bar}<table className="w-full text-sm whitespace-nowrap">
+        <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
+        <tbody className="divide-y divide-line">{tools.view.map(b=><tr key={b.id} {...tools.rowProps(b)}>{tools.cell(b)}
+          <td className="px-4 py-3 font-semibold">{b.batchCode}</td><td className="px-4 py-3"><InlineEditableCell label={'Tanggal semai '+b.batchCode} kind="date" value={b.sowingDate} editable={inline(b)} onSave={v=>saveCell(b,{sowingDate:v})}>{formatDateShort(b.sowingDate)}</InlineEditableCell></td>
+          <td className="px-4 py-3"><InlineEditableCell label={'Komoditas '+b.batchCode} value={b.cropVarietyId} options={cropOptions} editable={inline(b)} onSave={v=>saveCell(b,{cropVarietyId:v})}>{cropById.get(b.cropVarietyId)?.varietyName??'—'}</InlineEditableCell></td>
+          <td className="px-4 py-3"><InlineEditableCell label={'Meja semai '+b.batchCode} value={b.nurseryAreaId} options={areaOptions} editable={inline(b)} onSave={v=>saveCell(b,{nurseryAreaId:v})}>{areaById.get(b.nurseryAreaId)?.code??'—'}</InlineEditableCell></td>
+          <td className="px-4 py-3 tabular-nums"><InlineEditableCell label={'Jumlah baki '+b.batchCode} kind="number" min={1} max={100000} step={1} value={b.trayCount??''} editable={inline(b)} onSave={v=>saveCell(b,{trayCount:Number(v)})}>{formatNumber(b.trayCount)}</InlineEditableCell></td>
+          {[formatNumber(b.seedsSown),formatNumber(b.successfulSeedlings),formatPercent(calculateGerminationRate(b.successfulSeedlings,b.seedsSown)),formatNumber(b.transplantedSeedlings),formatNumber(calculateRemainingSeedlings(b.successfulSeedlings,b.transplantedSeedlings,b.rejectedSeedlings)),formatDateShort(b.expectedTransplantDate)].map((v,i)=><td key={i} className="px-4 py-3 tabular-nums">{v}</td>)}
+        {tools.menuCell(b)}
+        </tr>)}{!batches.length&&<tr><td colSpan={13} className="p-5 text-ink-secondary">Belum ada batch semai.</td></tr>}</tbody>
       </table>
     </Card>
+    {tools.overlay}
     {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}
       <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={target?'Edit '+target.batchCode:'Catat Batch Persemaian'}>
       <form onSubmit={save} className="space-y-4">
@@ -70,7 +87,7 @@ export const NurseryPage: React.FC = () => {
         <Input label="Lot Benih (opsional)" maxLength={120} value={form.seedLot} onChange={e=>setForm({...form,seedLot:e.target.value})} disabled={busy}/>
         <Textarea label="Catatan (opsional)" maxLength={500} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} disabled={busy}/>
         {target&&<Select label="Penanggung Jawab" required value={pic} options={(staff??[]).filter(x=>x.isActive).map(x=>({value:x.id,label:x.fullName}))} onChange={e=>setPic(e.target.value)}/>}
-        {target&&<Textarea label="Alasan perubahan (minimal 5 karakter)" required minLength={5} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/>}
+        {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
         {!nurseryAreas.length&&<ErrorBanner message="Meja semai valid belum tersedia. Cek master area sebelum mencatat."/>}
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy||!nurseryAreas.length}>{busy?'Menyimpan…':'Simpan Semai'}</Button></div>
       </form>

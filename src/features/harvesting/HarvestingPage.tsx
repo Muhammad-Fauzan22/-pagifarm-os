@@ -1,14 +1,16 @@
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { mayEditOperational } from '@/domain/operationalRows';
-import {ProductionActions} from '@/features/operational/ProductionActions';
 import { OperationalRowEditor } from '@/features/operational/OperationalRowEditor';
 import type { OperationalRow } from '@/domain/operationalRows';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
+import { ReasonField } from '@/components/ui/ReasonField';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
-import { recordHarvestV2Tx, postPendingHarvestStockTx, editHarvestTx } from '@/repositories/local/store';
+import { removeHarvestTx, recordHarvestV2Tx, postPendingHarvestStockTx, editHarvestTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { gradeDisposition, calculateGradeMass, gramsFromKg, harvestGrades, gradeLabels, type GradeWeights, type HarvestGrade } from '@/domain/productionV2';
 import { formatDateShort, formatKg, formatNumber, formatPercent, getJakartaToday } from '@/utils/format';
@@ -39,6 +41,14 @@ export const HarvestingPage: React.FC=()=>{
       const next=new URLSearchParams(params);next.delete('action');setParams(next,{replace:true});
     }
   },[params,setParams,can]);
+  const rows=(harvests??[]).slice().sort((a,b)=>b.harvestDate.localeCompare(a.harvestDate));
+  const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
+  const tools=useRowTools<HarvestRecord>({name:'Panen',create:can('harvest.record')?openNew:undefined,rows,id:h=>h.id,label:h=>h.harvestCode,open:edit,editable:row=>mayEditOperational(currentUser,{kind:'harvest',row}),
+    remove:{note:'Saldo stok dikoreksi jika panen sudah diposting. Panen yang sudah dikemas atau stoknya tidak cukup tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
+      blocked:row=>!mayEditOperational(currentUser,{kind:'harvest',row})?'Akun ini tidak berhak menghapus panen ini.':row.recordingVersion!==2?'Catatan format lama perlu direkonsiliasi dahulu.':undefined,
+      confirm:row=>row.cycleClosed?'Saya memastikan siklus tanam yang ditutup panen ini dibuka kembali sebagai Siap Panen.':undefined,
+      order:(a,b)=>b.createdAt.localeCompare(a.createdAt),
+      run:(row,reason)=>removeHarvestTx({id:row.id,expectedUpdatedAt:row.updatedAt??row.createdAt,reason,reopenCycle:!!row.cycleClosed},currentUser)}});
   if(!harvests||!cycles||!areas||!items||!settings)return <LoadingState/>;
   const active=cycles.filter(c=>!c.isArchived&&!['SELESAI','GAGAL'].includes(c.status));
   const areaById=new Map(areas.map(a=>[a.id,a]));
@@ -51,6 +61,8 @@ export const HarvestingPage: React.FC=()=>{
     setForm({requestId:h.id,plantingCycleId:h.plantingCycleId,harvestDate:h.harvestDate,weights:Object.fromEntries(harvestGrades.map(k=>[k,String(h.gradeWeights![k]/1000)])) as Record<HarvestGrade,string>,inventoryItemId:h.inventoryItemId??'',closeCycle:!!h.cycleClosed,notes:h.notes??''});
     setOpen(true);
   }
+  const inline=(h:HarvestRecord)=>h.recordingVersion===2&&!!h.gradeWeights&&!!h.gradeDisposition&&mayEditOperational(currentUser,{kind:'harvest',row:h});
+  const saveCell=async(h:HarvestRecord,patch:{harvestDate?:string;gradeWeights?:GradeWeights})=>{await editHarvestTx({id:h.id,expectedUpdatedAt:h.updatedAt??h.createdAt,reason:CELL_EDIT_REASON,harvestDate:h.harvestDate,gradeWeights:h.gradeWeights as GradeWeights,notes:h.notes??'',responsibleId:h.responsibleId,...patch},currentUser);};
   let gradeWeights:GradeWeights|undefined,totals:ReturnType<typeof calculateGradeMass>|undefined;
   try{gradeWeights=Object.fromEntries(harvestGrades.map(k=>[k,gramsFromKg(form.weights[k])])) as GradeWeights;totals=calculateGradeMass(gradeWeights,disposition);}catch{/* Invalid input must not become zero. */}
   const savePending=async(e:React.FormEvent)=>{e.preventDefault();if(!pending||busy)return;setBusy(true);setError('');try{await postPendingHarvestStockTx({harvestId:pending.id,inventoryItemId:stockId},currentUser);notify('Rekonsiliasi stok berhasil. Panen diposting satu kali.');setPending(null);}catch(err){setError(err instanceof Error?err.message:'Gagal memposting stok.');}finally{setBusy(false);}};
@@ -66,17 +78,18 @@ export const HarvestingPage: React.FC=()=>{
     }catch(err){setError(err instanceof Error?err.message:'Gagal mencatat panen.');}finally{setBusy(false);}
   };
   return <div className="space-y-5">
-    <PageHeader title="Realisasi Panen" subtitle="Berat aktual per grade, neraca massa otomatis, dan posting stok yang eksplisit." actions={can('harvest.record')&&<Button onClick={()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);}}><Plus className="w-4 h-4"/> Catat Panen</Button>}/>
+    <PageHeader title="Realisasi Panen" subtitle="Berat aktual per grade, neraca massa otomatis, dan posting stok yang eksplisit." actions={can('harvest.record')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Catat Panen</Button>}/>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} tone="success"/><KpiCard label="Proporsi Reject" value={formatPercent(totalGross?harvests.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Proporsi Susut" value={formatPercent(totalGross?harvests.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
-    <Card padding="none" className="overflow-x-auto"><table className="w-full text-sm whitespace-nowrap">
-      <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{['Kode','Tanggal','Batch / Area','Tanaman','Grade A','Grade B','Off Grade','Rompesan','Bruto','Layak Jual','Reject','Susut','Stok','Aksi'].map(h=><th key={h} className={"px-4 py-3 text-left font-medium "+(h==="Aksi"?"sticky right-0 z-10 bg-canvas":"")}>{h}</th>)}</tr></thead>
-      <tbody className="divide-y divide-line">{harvests.slice().sort((a,b)=>b.harvestDate.localeCompare(a.harvestDate)).map(h=><tr key={h.id} {...selectableRow('Buka '+ h.harvestCode,()=>edit(h),true)}>
-        <td className="px-4 py-3 font-semibold">{h.harvestCode}</td><td className="px-4 py-3">{formatDateShort(h.harvestDate)}</td><td className="px-4 py-3">{cycleById.get(h.plantingCycleId)?.batchCode??'—'} · {areaById.get(h.areaId)?.code??'—'}</td><td className="px-4 py-3">{formatNumber(h.harvestedPlants)}</td>
-        {harvestGrades.map(k=><td key={k} className="px-4 py-3">{kg(h.gradeWeights?.[k])}</td>)}{[h.grossWeightGrams,h.saleableWeightGrams,h.rejectedWeightGrams,h.lossWeightGrams].map((g,i)=><td key={i} className="px-4 py-3">{kg(g)}</td>)}
+    <Card padding="none" className="overflow-x-auto">{tools.bar}<table className="w-full text-sm whitespace-nowrap">
+      <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal','Batch / Area','Tanaman','Grade A','Grade B','Off Grade','Rompesan','Bruto','Layak Jual','Reject','Susut','Stok'].map(h=><th key={h} className="px-4 py-3 text-left font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
+      <tbody className="divide-y divide-line">{tools.view.map(h=><tr key={h.id} {...tools.rowProps(h)}>{tools.cell(h)}
+        <td className="px-4 py-3 font-semibold">{h.harvestCode}</td><td className="px-4 py-3"><InlineEditableCell label={'Tanggal panen '+h.harvestCode} kind="date" value={h.harvestDate} editable={inline(h)} onSave={v=>saveCell(h,{harvestDate:v})}>{formatDateShort(h.harvestDate)}</InlineEditableCell></td><td className="px-4 py-3">{cycleById.get(h.plantingCycleId)?.batchCode??'—'} · {areaById.get(h.areaId)?.code??'—'}</td><td className="px-4 py-3">{formatNumber(h.harvestedPlants)}</td>
+        {harvestGrades.map(k=><td key={k} className="px-4 py-3"><InlineEditableCell label={'Grade '+k+' (kg) '+h.harvestCode} kind="number" min={0} step={0.001} value={h.gradeWeights?h.gradeWeights[k]/1000:''} editable={inline(h)} onSave={v=>saveCell(h,{gradeWeights:{...h.gradeWeights,[k]:gramsFromKg(v)} as GradeWeights})}>{kg(h.gradeWeights?.[k])}</InlineEditableCell></td>)}{[h.grossWeightGrams,h.saleableWeightGrams,h.rejectedWeightGrams,h.lossWeightGrams].map((g,i)=><td key={i} className="px-4 py-3">{kg(g)}</td>)}
         <td className="px-4 py-3"><Badge tone={h.inventoryPosted?'success':'warning'}>{h.recordingVersion===2?(h.inventoryPosted?'Diposting':h.saleableWeightGrams===0?'Tidak ada layak jual':'Belum diposting'):(h.inventoryPosted?'Status lama: posting':'Belum diposting')}</Badge>{h.recordingVersion===2&&!h.inventoryPosted&&h.saleableWeightGrams>0&&can('inventory.manage')&&<div className="mt-2"><Button variant="outline" onClick={()=>{setError('');setStockId('');setPending(h);}}>Posting Stok</Button></div>}</td>
-        <ProductionActions item={{kind:'harvest',row:h}} onEdit={()=>edit(h)}/>
-      </tr>)}{!harvests.length&&<tr><td colSpan={14} className="p-5 text-ink-secondary">Belum ada realisasi panen.</td></tr>}</tbody>
+        {tools.menuCell(h)}
+      </tr>)}{!harvests.length&&<tr><td colSpan={15} className="p-5 text-ink-secondary">Belum ada realisasi panen.</td></tr>}</tbody>
     </table></Card>
+    {tools.overlay}
     {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}
       <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={target?"Edit "+target.harvestCode:"Catat Realisasi Panen"}>
       <form onSubmit={save} className="space-y-4">
@@ -91,7 +104,7 @@ export const HarvestingPage: React.FC=()=>{
         <Textarea label="Catatan (opsional)" maxLength={500} disabled={busy} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/>
         {target&&<>
           <Select label="Penanggung Jawab" value={pic} disabled={busy||!["OWNER","MANAGER"].includes(currentUser.role)} onChange={e=>setPic(e.target.value)} options={(staff??[]).filter(s=>s.isActive||s.id===pic).map(s=>({value:s.id,label:s.fullName}))}/>
-          <Textarea label="Alasan koreksi (minimal 5 karakter)" required minLength={5} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} disabled={busy}/>
+          <ReasonField label="Alasan koreksi" value={reason} onChange={setReason} disabled={busy}/>
         </>}
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy||(!target&&!active.length)||(!!target&&reason.trim().length<5)}>{busy?'Menyimpan…':target?'Simpan Koreksi':'Simpan Panen'}</Button></div>
       </form>

@@ -1,9 +1,11 @@
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import {forecastRemaining} from '@/domain/trainingProduce';
 import { mayEditOperational } from '@/domain/operationalRows';
-import { ProductionActions } from '@/features/operational/ProductionActions';
 import { OperationalRowEditor } from '@/features/operational/OperationalRowEditor';
 import type { OperationalRow } from '@/domain/operationalRows';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
+import { ReasonField } from '@/components/ui/ReasonField';
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -11,7 +13,7 @@ import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import type {NurseryBatch,PlantingCycle} from '@/types/entities';
 import {calculateRemainingSeedlings} from '@/domain/calculations';
-import { editPlantingTx,updateNurseryCensusTx,createPlantingV2Tx } from '@/repositories/local/store';
+import { removeProductionTx,editPlantingTx,updateNurseryCensusTx,createPlantingV2Tx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { PLANTING_STATUS_LABELS } from '@/domain/constants';
 import { plantingV2Schema } from '@/domain/productionV2';
@@ -84,6 +86,20 @@ export const PlantingPage: React.FC = () => {
   const [census,setCensus]=useState<{batch: NurseryBatch; seedsSown:string;successfulSeedlings:string;failedSeedlings:string;transplantedSeedlings:string;rejectedSeedlings:string}|null>(null);
   const openCensus=(batch:NurseryBatch)=>{setError('');setCensus({batch,seedsSown:batch.seedsSown==null?'':String(batch.seedsSown),successfulSeedlings:batch.successfulSeedlings==null?'':String(batch.successfulSeedlings),failedSeedlings:batch.failedSeedlings==null?'':String(batch.failedSeedlings),transplantedSeedlings:batch.transplantedSeedlings==null?'':String(batch.transplantedSeedlings),rejectedSeedlings:batch.rejectedSeedlings==null?'':String(batch.rejectedSeedlings)});};
   const saveCensus=async(e:React.FormEvent)=>{e.preventDefault();if(!census||busy)return;setBusy(true);setError('');try{if([census.successfulSeedlings,census.transplantedSeedlings,census.rejectedSeedlings].some(v=>!v.trim()))throw new Error('Isi ketiga jumlah aktual, termasuk 0 jika benar-benar tidak ada.');await updateNurseryCensusTx({batchId:census.batch.id,expectedUpdatedAt:census.batch.updatedAt,seedsSown:census.seedsSown.trim()?Number(census.seedsSown):null,successfulSeedlings:Number(census.successfulSeedlings),failedSeedlings:census.failedSeedlings.trim()?Number(census.failedSeedlings):null,transplantedSeedlings:Number(census.transplantedSeedlings),rejectedSeedlings:Number(census.rejectedSeedlings)},currentUser);notify('Sensus bibit berhasil dicatat.');setCensus(null);}catch(err){setError(err instanceof Error?err.message:'Gagal mencatat sensus.');}finally{setBusy(false);}};
+  const openNew=()=>{
+                setForm({
+                  requestId:generateId(),nurseryBatchId:'',sourceUpdatedAt:'',cropVarietyId:'',areaId:'',
+                  sowingDate:'',transplantDate:'',occupiedHoles:'',transplantedPlants:'',
+                  responsibleId: currentUser.id,
+                  notes: '',
+                });
+                setFormError('');
+                setTarget(null);setFormError('');setModalOpen(true);
+  };
+  const tools=useRowTools<PlantingCycle>({name:'Penanaman',create:can('planting.manage')?openNew:undefined,rows:filtered,id:c=>c.id,label:c=>c.batchCode,open:edit,editable:row=>mayEditOperational(currentUser,{kind:'planting',row}),
+    remove:{note:'Lubang tanam dan alokasi bibit dikembalikan. Siklus yang sudah panen atau terkait tugas dan temuan tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
+      blocked:row=>!mayEditOperational(currentUser,{kind:'planting',row})?'Akun ini tidak berhak menghapus siklus ini.':row.recordingVersion!==2?'Catatan format lama perlu direkonsiliasi dahulu.':row.status!=='PINDAH_TANAM'?'Siklus sudah berjalan ke tahap berikutnya.':undefined,
+      run:(row,reason)=>removeProductionTx({kind:'planting',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
   if (!cycles || !areas || !crops || !staff || !nursery) return <LoadingState />;
 
   const areaById = new Map(areas.map((a) => [a.id, a]));
@@ -95,6 +111,11 @@ export const PlantingPage: React.FC = () => {
     setForm({requestId:row.id,nurseryBatchId:row.nurseryBatchId??'',sourceUpdatedAt:nursery?.find(x=>x.id===row.nurseryBatchId)?.updatedAt??'',cropVarietyId:row.cropVarietyId,areaId:row.areaId,sowingDate:row.sowingDate??'',transplantDate:row.transplantDate??'',occupiedHoles:String(row.occupiedHoles),transplantedPlants:String(row.transplantedPlants??''),responsibleId:row.responsibleId,notes:row.notes??''});
     setModalOpen(true);
   }
+  const inline=(c:PlantingCycle)=>c.recordingVersion===2&&c.status==='PINDAH_TANAM'&&mayEditOperational(currentUser,{kind:'planting',row:c});
+  const saveCell=async(c:PlantingCycle,patch:Partial<{areaId:string;transplantDate:string;occupiedHoles:number;transplantedPlants:number;responsibleId:string}>)=>{
+    const fields=plantingV2Schema.parse({requestId:c.id,nurseryBatchId:c.nurseryBatchId??null,sourceUpdatedAt:nursery.find(x=>x.id===c.nurseryBatchId)?.updatedAt,cropVarietyId:c.cropVarietyId,areaId:c.areaId,sowingDate:c.sowingDate??null,transplantDate:c.transplantDate??'',occupiedHoles:c.occupiedHoles,transplantedPlants:c.transplantedPlants??null,responsibleId:c.responsibleId,notes:c.notes??'',...patch});
+    await editPlantingTx({fields,expectedUpdatedAt:c.updatedAt,reason:CELL_EDIT_REASON},currentUser);
+  };
   const sources=nursery.map(batch=>{
     const left=calculateRemainingSeedlings(batch.successfulSeedlings,batch.transplantedSeedlings,batch.rejectedSeedlings);
     const available=left==null?null:left+(modalOpen&&target?.nurseryBatchId===batch.id?target.transplantedPlants??0:0);
@@ -124,16 +145,7 @@ export const PlantingPage: React.FC = () => {
         actions={
           can('planting.manage') && (
             <Button
-              onClick={() => {
-                setForm({
-                  requestId:generateId(),nurseryBatchId:'',sourceUpdatedAt:'',cropVarietyId:'',areaId:'',
-                  sowingDate:'',transplantDate:'',occupiedHoles:'',transplantedPlants:'',
-                  responsibleId: currentUser.id,
-                  notes: '',
-                });
-                setFormError('');
-                setTarget(null);setFormError('');setModalOpen(true);
-              }}
+              onClick={openNew}
             >
               <Plus className="w-4 h-4" /> Tambah Penanaman
             </Button>
@@ -173,10 +185,11 @@ export const PlantingPage: React.FC = () => {
       </Card>
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Batch</th>
+              <th className="text-right px-4 py-3 font-medium">Lubang</th>
               <th className="text-left px-4 py-3 font-medium">Area</th>
               <th className="text-left px-4 py-3 font-medium">Komoditas</th>
               <th className="text-left px-4 py-3 font-medium">Pindah Tanam</th>
@@ -184,18 +197,19 @@ export const PlantingPage: React.FC = () => {
               <th className="text-left px-4 py-3 font-medium">Est. Panen</th>
               <th className="text-right px-4 py-3 font-medium">Sisa Est. Neto</th>
               <th className="text-left px-4 py-3 font-medium">PIC</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th><th className="sticky right-0 z-10 bg-canvas px-3">Aksi</th>
+              <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {filtered.map((c) => (
-              <tr key={c.id} {...selectableRow('Buka '+ c.batchCode,()=>edit(c),true)}>
-                <td className="px-4 py-2.5 font-semibold">{c.batchCode}<div className="text-xs font-normal">{nursery.find(b=>b.id===c.nurseryBatchId)?.batchCode} · {c.occupiedHoles} lubang</div></td>
-                <td className="px-4 py-2.5">{areaById.get(c.areaId)?.code ?? '—'}</td>
+            {tools.view.map((c) => (
+              <tr key={c.id} {...tools.rowProps(c)}>{tools.cell(c)}
+                <td className="px-4 py-2.5 font-semibold">{c.batchCode}<div className="text-xs font-normal">{nursery.find(b=>b.id===c.nurseryBatchId)?.batchCode}</div></td>
+                <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Lubang terisi '+c.batchCode} kind="number" min={1} step={1} value={c.occupiedHoles} editable={inline(c)} onSave={v=>saveCell(c,{occupiedHoles:Number(v)})}>{formatNumber(c.occupiedHoles)}</InlineEditableCell></td>
+                <td className="px-4 py-2.5"><InlineEditableCell label={'Area '+c.batchCode} value={c.areaId} options={areas.filter(a=>a.id===c.areaId||(!a.isArchived&&a.areaFunction!=='nursery'&&a.verificationStatus!=='provisional')).map(a=>({value:a.id,label:a.code}))} editable={inline(c)} onSave={v=>saveCell(c,{areaId:v})}>{areaById.get(c.areaId)?.code ?? '—'}</InlineEditableCell></td>
                 <td className="px-4 py-2.5">{c.varietyNameSnapshot}</td>
-                <td className="px-4 py-2.5">{formatDateShort(c.transplantDate)}</td>
+                <td className="px-4 py-2.5"><InlineEditableCell label={'Tanggal pindah tanam '+c.batchCode} kind="date" value={c.transplantDate??''} editable={inline(c)} onSave={v=>saveCell(c,{transplantDate:v})}>{formatDateShort(c.transplantDate)}</InlineEditableCell></td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
-                  {formatNumber(c.transplantedPlants)}
+                  <InlineEditableCell label={'Jumlah bibit '+c.batchCode} kind="number" min={1} step={1} value={c.transplantedPlants??''} editable={inline(c)} onSave={v=>saveCell(c,{transplantedPlants:Number(v)})}>{formatNumber(c.transplantedPlants)}</InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5">{formatDateShort(c.originalEstimatedHarvestDate)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
@@ -204,7 +218,7 @@ export const PlantingPage: React.FC = () => {
                     : <Badge tone="warning">Belum lengkap</Badge>}
                 </td>
                 <td className="px-4 py-2.5 text-xs text-ink-secondary">
-                  {staffById.get(c.responsibleId)?.fullName ?? '—'}
+                  <InlineEditableCell label={'PIC '+c.batchCode} value={c.responsibleId} options={staff.filter(s=>s.isActive||s.id===c.responsibleId).map(s=>({value:s.id,label:s.fullName}))} editable={inline(c)&&['OWNER','MANAGER'].includes(currentUser.role)} onSave={v=>saveCell(c,{responsibleId:v})}>{staffById.get(c.responsibleId)?.fullName ?? '—'}</InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5">
                   <Badge
@@ -223,13 +237,14 @@ export const PlantingPage: React.FC = () => {
                     {PLANTING_STATUS_LABELS[c.status]}
                   </Badge>
                 </td>
-                <ProductionActions item={{kind:"planting",row:c}} onEdit={()=>edit(c)}/>
+                {tools.menuCell(c)}
               </tr>
-            ))}
+            ))}{!filtered.length&&<tr><td colSpan={12} className="p-5 text-ink-secondary">Tidak ada siklus tanam untuk filter ini.</td></tr>}
           </tbody>
         </table>
       </Card>
 
+      {tools.overlay}
       {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}
       <Modal open={modalOpen} onClose={() => {if(!busy)setModalOpen(false);}} title={target?'Edit '+target.batchCode:'Catat Pindah Tanam'} maxWidth="md">
         <form onSubmit={handleCreate} className="space-y-4">
@@ -296,7 +311,7 @@ export const PlantingPage: React.FC = () => {
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />
-          {target&&<Textarea label="Alasan perubahan (minimal 5 karakter)" required minLength={5} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/>}
+          {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={() => setModalOpen(false)}>Batal</Button>
             <Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan Pindah Tanam"}</Button>

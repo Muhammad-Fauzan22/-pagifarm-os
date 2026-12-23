@@ -1,11 +1,10 @@
-import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
-import { RowActionButton } from '@/components/ui/RowActionButton';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Edit2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
+import { removeManagedRowTx } from '@/repositories/local/store';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
 import { useApp } from '@/app/providers/AppContext';
 import { generateId } from '@/utils/id';
@@ -13,7 +12,7 @@ import type { CropVariety, VerificationStatus } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 export const CropsPage: React.FC = () => {
-  const { can, notify } = useApp();
+  const { can, notify, currentUser } = useApp();
   const crops = useLiveQuery(() => db.crops.toArray(), []);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CropVariety | null>(null);
@@ -28,8 +27,6 @@ export const CropsPage: React.FC = () => {
     expectedLossPct: '',
     verificationStatus: 'unverified' as VerificationStatus,
   });
-
-  if (!crops) return <LoadingState />;
 
   const openEdit = (c: CropVariety) => {
     setEditing(c);
@@ -46,6 +43,17 @@ export const CropsPage: React.FC = () => {
     });
     setModalOpen(true);
   };
+
+  const manage = can('crops.manage');
+  const rows = (crops ?? []).filter((c) => c.isActive);
+  const tools = useRowTools<CropVariety>({name:'Komoditas',create:manage?()=>{setEditing(null);setModalOpen(true);}:undefined,duplicate:manage?c=>{openEdit(c);setEditing(null);}:undefined,
+    rows, id: (c) => c.id, label: (c) => c.varietyName, open: manage ? openEdit : undefined,
+    remove: manage ? {
+      note: 'Komoditas hilang dari daftar pilihan. Komoditas yang masih dipakai semai, tanam, atau pesanan tidak ikut terhapus.',
+      run: (c, reason) => removeManagedRowTx({ kind: 'crop', id: c.id, expectedUpdatedAt: c.updatedAt ?? c.createdAt, reason }, currentUser),
+    } : undefined,
+  });
+  if (!crops) return <LoadingState />;
 
   const saveCell=async(c:CropVariety,key:string,raw:string)=>{
     const numeric=['nurseryDays','harvestDays','targetWeightGrams','expectedSurvivalPct','expectedLossPct'].includes(key);
@@ -110,9 +118,9 @@ export const CropsPage: React.FC = () => {
       />
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Varietas</th>
               <th className="text-left px-4 py-3 font-medium">Kategori</th>
               <th className="text-right px-4 py-3 font-medium">Semai (hr)</th>
@@ -121,15 +129,15 @@ export const CropsPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Daya Hidup</th>
               <th className="text-right px-4 py-3 font-medium">Susut</th>
               <th className="text-left px-4 py-3 font-medium">Status Parameter</th>
-              {can('crops.manage') && <th className="pf-row-actions p-2">Aksi</th>}
+              {tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {crops.filter(c=>c.isActive).map((c) => (
-              <tr key={c.id} {...selectableRow("Edit "+c.varietyName,()=>openEdit(c),can("crops.manage"))}>
+            {tools.view.map((c) => (
+              <tr key={c.id} {...tools.rowProps(c)}>{tools.cell(c)}
                 <td className="px-4 py-2.5">
                   <div className="font-semibold text-ink"><InlineEditableCell label={"Varietas "+c.varietyName} value={c.varietyName??""} editable={can("crops.manage")} onSave={v=>saveCell(c,"varietyName",v)}>{c.varietyName}</InlineEditableCell></div>
-                  <div className="text-xs text-ink-muted"><InlineEditableCell label={"Komoditas "+c.varietyName} value={c.cropName??""} editable={can("crops.manage")} onSave={v=>saveCell(c,"cropName",v)}>{c.cropName}</InlineEditableCell></div>{can("crops.manage")&&<RowActionButton label={c.varietyName} onClick={()=>openEdit(c)}/>}
+                  <div className="text-xs text-ink-muted"><InlineEditableCell label={"Komoditas "+c.varietyName} value={c.cropName??""} editable={can("crops.manage")} onSave={v=>saveCell(c,"cropName",v)}>{c.cropName}</InlineEditableCell></div>
                 </td>
                 <td className="px-4 py-2.5"><InlineEditableCell label={"Kategori "+c.varietyName} value={c.category??""} editable={can("crops.manage")} onSave={v=>saveCell(c,"category",v)}>{c.category}</InlineEditableCell></td>
                 <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={"Durasi semai "+c.varietyName} value={c.nurseryDays??""} editable={can("crops.manage")} kind="number" min={1} max={365} step={1} required={false} onSave={v=>saveCell(c,"nurseryDays",v)}>{c.nurseryDays ?? '—'}</InlineEditableCell></td>
@@ -148,19 +156,14 @@ export const CropsPage: React.FC = () => {
                     {c.verificationStatus === 'verified' ? 'Terverifikasi' : 'Belum Verifikasi'}
                   </Badge>
                 </td>
-                {can('crops.manage') && (
-                  <td className="pf-row-actions p-2">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(c)}>
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </Button><ManagedRemoveButton kind="crop" id={c.id} expectedUpdatedAt={c.updatedAt??c.createdAt} label={c.varietyName} />
-                  </td>
-                )}
+                {tools.menuCell(c)}
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
 
+      {tools.overlay}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit ${editing.varietyName}` : 'Tambah Komoditas'}>
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">

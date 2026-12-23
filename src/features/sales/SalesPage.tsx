@@ -1,11 +1,13 @@
 import {Link} from 'react-router-dom';
 import {findTariff} from '@/domain/commercialWorkflow';
 import type {Customer} from '@/types/entities';
-import { RowActionButton } from '@/components/ui/RowActionButton';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { selectableRow } from '@/components/ui/selectableRow';
-import { Plus,Trash2 } from 'lucide-react';
+import { useRowTools } from '@/components/ui/useRowTools';
+import { ReasonField } from '@/components/ui/ReasonField';
+import { FileDown,Files,Plus,Trash2 } from 'lucide-react';
+import { printInvoice } from '@/services/reporting/printInvoice';
+import { GroupInvoiceDialog } from './GroupInvoiceDialog';
 import { db } from '@/repositories/local/db';
 import { createSalesV2Tx,dispatchSalesPartialTx,correctSaleDraftTx,cancelSaleDraftTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -29,12 +31,26 @@ export const SalesPage:React.FC=()=>{
  const orders=useLiveQuery(()=>db.salesOrders.toArray(),[]);
  const customers=useLiveQuery(()=>db.customers.toArray(),[]);
  const crops=useLiveQuery(()=>db.crops.toArray(),[]);
+ const invoices=useLiveQuery(()=>db.invoices.toArray(),[]);
+ const [grouping,setGrouping]=useState<SalesOrder[]|null>(null);
  const stock=useLiveQuery(()=>db.inventoryItems.toArray(),[]);
  const [tab,setTab]=useState<'VEG'|'HYDRO'>('VEG'),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [form,setForm]=useState(newForm);
  const [editing,setEditing]=useState<SalesOrder|null>(null),[detail,setDetail]=useState<SalesOrder|null>(null),[reason,setReason]=useState('');
- const [cancel,setCancel]=useState<SalesOrder|null>(null);
+ const [showCancelled,setShowCancelled]=useState(false);
  const [dispatch,setDispatch]=useState<{order:SalesOrder;requestId:string;date:string;targets:string[];quantities:string[]}|null>(null);
+ const openOrder=(o:SalesOrder)=>{setError('');setReason('');if(!can('sales.manage')||!canCorrectSaleDraft(o)){setDetail(o);return;}setEditing(o);setForm({requestId:generateId(),customerId:o.customerId,orderDate:o.orderDate,deliveryDate:o.deliveryDate,items:o.items.map(l=>({key:generateId(),cropVarietyId:l.cropVarietyId,inventoryItemId:l.inventoryItemId??'',mode:l.priceBasis==='pack'?'pack':'kg',quantity:String(l.priceBasis==='pack'?l.packCount:l.quantityKg),packWeight:String(l.packWeightGrams??''),price:String(l.unitPriceIdr)})),discountIdr:String(o.discountIdr),deliveryFeeIdr:String(o.deliveryFeeIdr),notes:o.notes??''});setOpen(true);};
+ const manage=can('sales.manage'),cancelled=(orders??[]).filter(o=>o.orderStatus==='DIBATALKAN').length;
+ const rows=(orders??[]).filter(o=>showCancelled||o.orderStatus!=='DIBATALKAN').sort((a,b)=>b.orderDate.localeCompare(a.orderDate));
+ const newOrder=()=>{setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);};
+ const invoiceOf=(o:SalesOrder)=>invoices?.find(i=>o.groupedInvoiceId?i.id===o.groupedInvoiceId:i.salesOrderId===o.id&&!i.billingCancelled);
+ const download=async(o:SalesOrder)=>{const invoice=invoiceOf(o);if(!invoice){notify('Invoice pesanan ini belum tersedia.','error');return;}try{await printInvoice({invoice,customer:customers?.find(c=>c.id===o.customerId),orders:orders??[]});}catch(e){notify(e instanceof Error?e.message:'Gagal membuat PDF.','error');}};
+ const mayInvoice=can('receivables.view'),mayGroup=manage&&can('receivables.manage');
+ const tools=useRowTools<SalesOrder>({name:'Penjualan',create:manage?newOrder:undefined,
+  actions:o=>mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)}]:[],
+  bulk:list=>mayGroup&&list.length>1?[{label:'Gabungkan jadi satu invoice',icon:<Files size={16}/>,run:()=>setGrouping(list)}]:[],
+  rows,id:o=>o.id,label:o=>o.orderCode,open:openOrder,editable:o=>manage&&canCorrectSaleDraft(o),
+  remove:manage?{note:'Pesanan dan fakturnya dibatalkan lalu hilang dari daftar. Riwayat tetap tersimpan.',blocked:o=>canCorrectSaleDraft(o)?undefined:o.orderStatus==='DIBATALKAN'?'Sudah dibatalkan.':o.groupedInvoiceId?'Masuk faktur gabungan. Pisahkan fakturnya di Piutang dahulu.':'Sudah dikirim atau dibayar. Koreksi pengiriman atau pembayarannya dahulu.',run:(o,reason)=>cancelSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason},currentUser)}:undefined});
  if(!can('sales.view'))return <AccessDenied moduleName="Penjualan"/>;
  if(!orders||!customers||!crops||!stock)return <LoadingState/>;
  const eligible=stock.filter(i=>i.isActive&&i.category==='HASIL_PANEN'&&['kg','gram'].includes(i.unit));
@@ -43,7 +59,6 @@ export const SalesPage:React.FC=()=>{
  const stockOptions=[{value:'',label:'Pilih item hasil panen'},...eligible.map(i=>({value:i.id,label:i.name+' ('+i.unit+'), stok '+i.currentStock}))];
  let total:number|null=null;try{total=totalMoney(form.items.map(l=>saleSubtotal(lineInput(l))),Number(form.discountIdr),Number(form.deliveryFeeIdr));}catch{/* incomplete draft */}
  const editLine=(key:string,update:Partial<ReturnType<typeof newLine>>)=>setForm(f=>({...f,items:f.items.map(l=>l.key===key?{...l,...update}:l)}));
- const openOrder=(o:SalesOrder)=>{setError('');setReason('');if(!can('sales.manage')||!canCorrectSaleDraft(o)){setDetail(o);return;}setEditing(o);setForm({requestId:generateId(),customerId:o.customerId,orderDate:o.orderDate,deliveryDate:o.deliveryDate,items:o.items.map(l=>({key:generateId(),cropVarietyId:l.cropVarietyId,inventoryItemId:l.inventoryItemId??'',mode:l.priceBasis==='pack'?'pack':'kg',quantity:String(l.priceBasis==='pack'?l.packCount:l.quantityKg),packWeight:String(l.packWeightGrams??''),price:String(l.unitPriceIdr)})),discountIdr:String(o.discountIdr),deliveryFeeIdr:String(o.deliveryFeeIdr),notes:o.notes??''});setOpen(true);};
  const save=async(e:React.FormEvent)=>{
   e.preventDefault();if(busy)return;setBusy(true);setError('');
   try{const data={requestId:form.requestId,customerId:form.customerId,orderDate:form.orderDate,deliveryDate:form.deliveryDate,items:form.items.map(lineInput),discountIdr:Number(form.discountIdr),deliveryFeeIdr:Number(form.deliveryFeeIdr),notes:form.notes};const {order,invoice}=editing?await correctSaleDraftTx({id:editing.id,expectedUpdatedAt:editing.updatedAt,reason,data},currentUser):await createSalesV2Tx(data,currentUser);
@@ -56,16 +71,18 @@ export const SalesPage:React.FC=()=>{
   catch(err){setError(err instanceof Error?err.message:'Gagal memposting pengiriman.');}finally{setBusy(false);}
  };
  return <div className="space-y-5">
-  <PageHeader title="Penjualan" subtitle="Catat pesanan per kg atau pack, faktur otomatis, pengiriman dan pembayaran terpisah." actions={can('sales.manage')&&<Button onClick={()=>{setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);}}><Plus className="w-4 h-4"/> Buat Pesanan</Button>}/>
-  {can("receivables.view")&&<Link className="text-forest underline text-sm" to="/piutang">Kelola faktur, gabungkan kode pesanan, dan unduh PDF</Link>}
+  <PageHeader title="Penjualan" subtitle="Klik kanan pesanan untuk mengunduh invoice. Centang beberapa pesanan pelanggan yang sama untuk dijadikan satu invoice." actions={can('sales.manage')&&<Button onClick={newOrder}><Plus className="w-4 h-4"/> Buat Pesanan</Button>}/>
+  {can("receivables.view")&&<Link className="text-forest underline text-sm" to="/piutang">Lihat semua faktur dan pembayaran di Piutang</Link>}
   <div className="flex flex-wrap gap-1.5">{([{k:'VEG',l:'Penjualan Sayur'},{k:'HYDRO',l:'Produk Hidroponik & Margin'}] as const).map(t=><button key={t.k} type="button" onClick={()=>setTab(t.k)} className={'rounded-input px-3 py-1.5 text-xs font-medium border '+(tab===t.k?'bg-forest text-on-brand border-forest':'bg-surface text-ink-secondary border-border hover:bg-canvas')}>{t.l}</button>)}</div>
   {tab==='HYDRO'?<WorktablePanel group="hydro"/>:
-  <Card padding="none" className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{['Kode','Tanggal','Pelanggan','Produk','Total','Status Pesanan','Status Bayar','Stok','Aksi'].map(h=><th key={h} className={"text-left px-4 py-3 font-medium "+(h==="Aksi"?"sticky right-0 bg-canvas":"")}>{h}</th>)}</tr></thead>
-   <tbody className="divide-y divide-line">{orders.slice().sort((a,b)=>b.orderDate.localeCompare(a.orderDate)).map(o=><tr key={o.id} {...selectableRow('Buka pesanan '+o.orderCode,()=>openOrder(o),true)}>
+  <>{cancelled>0&&<label className="inline-flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={showCancelled} onChange={e=>setShowCancelled(e.target.checked)}/>Tampilkan {cancelled} pesanan yang dibatalkan</label>}
+  <Card padding="none" className="overflow-x-auto">{tools.bar}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal','Pelanggan','Produk','Total','Status Pesanan','Status Bayar','Stok'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
+   <tbody className="divide-y divide-line">{tools.view.map(o=><tr key={o.id} {...tools.rowProps(o)}>{tools.cell(o)}
     <td className="px-4 py-3 font-semibold">{o.orderCode}</td><td className="px-4 py-3">{formatDateShort(o.orderDate)}</td><td className="px-4 py-3">{customerById.get(o.customerId)?.name??'—'}</td><td className="px-4 py-3 min-w-40 text-xs">{o.items.map((it,k)=><div key={k}>{it.productName} · {it.priceBasis==='pack'?it.packCount+' pack × '+it.packWeightGrams+' g':it.quantityKg+' kg'}{o.recordingVersion===2&&<div className="text-ink-secondary">Dikirim {salesDispatchedGrams(o,k)} g · sisa {(it.quantityGrams??0)-salesDispatchedGrams(o,k)} g</div>}</div>)}</td>
     <td className="px-4 py-3 tabular-nums font-semibold">{formatCurrency(o.totalIdr)}</td><td className="px-4 py-3"><Badge tone="info">{ORDER_STATUS_LABELS[o.orderStatus]}</Badge></td><td className="px-4 py-3"><Badge tone={o.paymentStatus==='LUNAS'?'success':'warning'}>{PAYMENT_STATUS_LABELS[o.paymentStatus]}</Badge></td>
     <td className="px-4 py-3"><Badge tone={o.inventoryDispatched?'success':'warning'}>{o.inventoryDispatched?'Dikirim lengkap':o.dispatchEntries?.length?'Dikirim sebagian':'Belum diposting'}</Badge>{o.dispatchEntries?.map(e=><div key={e.id} className="text-xs mt-1">{formatDateShort(e.deliveryDate)}{e.items.map(i=><div key={i.lineIndex}>{o.items[i.lineIndex]?.productName??'Item'}: {i.quantityGrams} g</div>)}</div>)}{!o.inventoryDispatched&&o.recordingVersion===2&&o.orderStatus!=='DIBATALKAN'&&can('inventory.manage')&&can('sales.manage')&&<div className="mt-2"><Button variant="outline" onClick={()=>{setError('');setDispatch({order:o,requestId:generateId(),date:'',targets:o.items.map(i=>i.inventoryItemId??''),quantities:o.items.map(()=> '')});}}>Catat Pengiriman</Button></div>}{o.recordingVersion!==2&&!o.inventoryDispatched&&<p className="text-xs text-ink-secondary">Data lama: verifikasi</p>}</td>
-   <td className="sticky right-0 bg-surface px-2"><RowActionButton label={o.orderCode} editable={can("sales.manage")&&canCorrectSaleDraft(o)} onClick={()=>openOrder(o)}/>{can("sales.manage")&&<Button variant="ghost" size="sm" onClick={()=>{if(!canCorrectSaleDraft(o)){notify("Pesanan sudah diproses atau dibatalkan. Gunakan koreksi pengiriman/pembayaran; transaksi tidak boleh ditimpa.","error");return;}setCancel(o);setReason("");setError("");}}><Trash2 size={15}/> Hapus</Button>}</td></tr>)}{!orders.length&&<tr><td colSpan={9} className="p-5 text-sm text-ink-secondary">Belum ada pesanan.</td></tr>}</tbody></table></Card>}
+   {tools.menuCell(o)}</tr>)}{!rows.length&&<tr><td colSpan={10} className="p-5 text-sm text-ink-secondary">Belum ada pesanan.</td></tr>}</tbody></table></Card>{tools.overlay}</>}
+  {grouping&&<GroupInvoiceDialog orders={grouping} invoices={invoices??[]} customers={customers} onClose={()=>setGrouping(null)}/>}
   <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={editing?'Koreksi Pesanan '+editing.orderCode:'Buat Pesanan Penjualan'} maxWidth="lg">
    <form className="space-y-4" onSubmit={save}>
     {error&&<ErrorBanner message={error}/>}
@@ -86,12 +103,11 @@ export const SalesPage:React.FC=()=>{
     <Button variant="outline" disabled={busy||form.items.length>=30} onClick={()=>setForm(f=>({...f,items:[...f.items,applyTariff(newLine(),customerById.get(f.customerId))]}))}><Plus className="w-4 h-4"/> Tambah Item</Button>
     <div className="grid grid-cols-2 gap-3"><Input label="Diskon (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.discountIdr} onChange={e=>setForm({...form,discountIdr:e.target.value})}/><Input label="Ongkir (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.deliveryFeeIdr} onChange={e=>setForm({...form,deliveryFeeIdr:e.target.value})}/></div>
     <Textarea label="Catatan (opsional)" maxLength={500} disabled={busy} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/>
-    {editing&&<Textarea label="Alasan koreksi" required minLength={5} maxLength={500} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/>}
+    {editing&&<ReasonField label="Alasan koreksi" disabled={busy} value={reason} onChange={setReason}/>}
     <div className="bg-canvas rounded-input p-3 text-sm">Total faktur: <strong>{total===null?'Lengkapi data':formatCurrency(total)}</strong></div>
     <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Pesanan':'Simpan Pesanan'}</Button></div>
    </form>
   </Modal>
-  <Modal open={!!cancel} onClose={()=>{if(!busy)setCancel(null);}} title="Batalkan pesanan">{cancel&&<form className="space-y-3" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await cancelSaleDraftTx({id:cancel.id,expectedUpdatedAt:cancel.updatedAt,reason},currentUser);notify('Pesanan dan faktur dibatalkan.');setCancel(null);}catch(err){setError((err as Error).message);}finally{setBusy(false);}}}>{error&&<ErrorBanner message={error}/>}<p>Pesanan {cancel.orderCode} akan dibatalkan, riwayat tetap tersimpan.</p><Textarea label="Alasan pembatalan" required minLength={5} value={reason} onChange={e=>setReason(e.target.value)}/><Button type="submit" variant="danger" disabled={busy}>Konfirmasi pembatalan</Button></form>}</Modal>
   <Modal open={!!detail} onClose={()=>setDetail(null)} title={detail?'Detail Pesanan '+detail.orderCode:'Detail Pesanan'}>{detail&&<div className="space-y-3"><p className="text-sm text-ink-secondary">Catatan lama, pesanan yang sudah diproses, atau akses baca saja tidak bisa ditimpa. Gunakan transaksi pengiriman, pembayaran, atau koreksi ledger bila tersedia.</p><p>{customerById.get(detail.customerId)?.name??'—'} · {formatDateShort(detail.orderDate)}</p>{detail.items.map((l,i)=><Card key={i} padding="sm"><strong>{l.productName}</strong><p className="text-sm">{l.quantityKg} kg · {formatCurrency(l.subtotalIdr)}</p></Card>)}<p>Total: <strong>{formatCurrency(detail.totalIdr)}</strong></p>{detail.notes&&<p>{detail.notes}</p>}{detail.draftCorrections?.map(h=><Card key={h.requestId} padding="sm"><strong>Koreksi {formatDateShort(h.date.slice(0,10))}</strong><p>{h.reason}</p><p className="text-sm">{formatCurrency(Number(h.before.totalIdr))} → {formatCurrency(Number(h.after.totalIdr))}</p></Card>)}<Button variant="outline" onClick={()=>setDetail(null)}>Tutup</Button></div>}</Modal>
   <Modal open={!!dispatch} onClose={()=>{if(!busy)setDispatch(null);}} title="Catat Pengiriman Aktual">
    {dispatch&&<form onSubmit={ship} className="space-y-4">

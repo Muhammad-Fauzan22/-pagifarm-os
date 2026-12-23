@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
+import { auditText } from '@/domain/auditText';
 import { useApp } from '@/app/providers/AppContext';
 import { ROLE_LABELS } from '@/domain/constants';
 import { formatDateShort } from '@/utils/format';
@@ -40,7 +41,7 @@ export const AuditPage: React.FC = () => {
                 </td>
                 <td className="px-4 py-2.5"><Badge tone="neutral">{l.action}</Badge></td>
                 <td className="px-4 py-2.5 text-xs font-mono text-ink-muted">{l.entityType}</td>
-                <td className="px-4 py-2.5 text-xs">{l.summary}</td>
+                <td className="px-4 py-2.5 text-xs min-w-[16rem] [overflow-wrap:anywhere]">{auditText(l)}</td>
               </tr>
             ))}
           </tbody>

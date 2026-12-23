@@ -1,14 +1,14 @@
-import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeftRight, Plus, Pencil } from 'lucide-react';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { ArrowLeftRight, Plus } from 'lucide-react';
+import { useRowTools } from '@/components/ui/useRowTools';
+import { ReasonField } from '@/components/ui/ReasonField';
 import { generateId } from '@/utils/id';
 import type { InventoryItem } from '@/types/entities';
 import { db } from '@/repositories/local/db';
-import { recordInventoryMovementTx, createInventoryItem, updateInventoryMasterTx } from '@/repositories/local/store';
+import { removeManagedRowTx, recordInventoryMovementTx, createInventoryItem, updateInventoryMasterTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { INVENTORY_CATEGORY_LABELS } from '@/domain/constants';
 import { formatNumber, getJakartaToday } from '@/utils/format';
@@ -40,11 +40,20 @@ export const InventoryPage: React.FC = () => {
     notes: '',
   });
 
-  if (!items) return <LoadingState />;
-
-  const filtered = items.filter((i) =>
+  const manage = can('inventory.manage');
+  const filtered = (items ?? []).filter((i) =>
     i.isActive && `${i.sku} ${i.name} ${i.category}`.toLowerCase().includes(search.toLowerCase())
   );
+  const tools = useRowTools<InventoryItem>({name:'Persediaan',
+    rows: filtered, id: (i) => i.id, label: (i) => i.name,
+    open: manage ? openEdit : undefined,
+    remove: manage ? {
+      note: 'Barang hilang dari daftar aktif. Mutasi stok dan riwayat audit tetap tersimpan.',
+      blocked: (i) => i.currentStock !== 0 ? 'Stok belum nol. Koreksi stok dahulu.' : undefined,
+      run: (i, reason) => removeManagedRowTx({ kind: 'inventory', id: i.id, expectedUpdatedAt: i.updatedAt ?? i.createdAt, reason }, currentUser),
+    } : undefined,
+  });
+  if (!items) return <LoadingState />;
   const pendingCount = items.filter(i=>i.isActive&&i.stockInitializationPending).length;
   const lowStockCount = items.filter((i) => i.isActive && !i.stockInitializationPending && i.currentStock <= i.minStock).length;
 
@@ -125,28 +134,28 @@ export const InventoryPage: React.FC = () => {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          {tools.bar}<table className="w-full text-sm">
             <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-              <tr>
+              <tr>{tools.head}
                 <th className="text-left px-4 py-3 font-medium">SKU</th>
                 <th className="text-left px-4 py-3 font-medium">Nama Item</th>
                 <th className="text-left px-4 py-3 font-medium">Kategori</th>
                 <th className="text-right px-4 py-3 font-medium">Saldo Saat Ini</th>
                 <th className="text-right px-4 py-3 font-medium">Minimum</th>
                 <th className="text-right px-4 py-3 font-medium">Kekurangan</th>
-                <th className="text-left px-4 py-3 font-medium">Status</th>{can("inventory.manage")&&<th className="pf-row-actions p-2">Aksi</th>}
+                <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {filtered.map((item) => {
+              {tools.view.map((item) => {
                 const isLow = item.currentStock <= item.minStock;
                 return (
-                  <tr key={item.id} {...selectableRow("Edit barang "+item.name,()=>openEdit(item),can("inventory.manage"))}>
+                  <tr key={item.id} {...tools.rowProps(item)}>{tools.cell(item)}
                     <td className="px-4 py-2.5 font-mono text-xs"><InlineEditableCell label={"SKU "+item.name} value={item.sku} editable={can("inventory.manage")} onSave={v=>saveCell(item,"sku",v)}/></td>
-                    <td className="px-4 py-2.5 font-medium"><InlineEditableCell label={"Nama "+item.sku} value={item.name} editable={can("inventory.manage")} onSave={v=>saveCell(item,"name",v)}/>{can("inventory.manage")&&<Button size="sm" variant="ghost" aria-label={"Edit "+item.name} onClick={()=>openEdit(item)}><Pencil className="w-4 h-4"/> Edit</Button>}</td>
+                    <td className="px-4 py-2.5 font-medium"><InlineEditableCell label={"Nama "+item.sku} value={item.name} editable={can("inventory.manage")} onSave={v=>saveCell(item,"name",v)}/></td>
                     <td className="px-4 py-2.5 text-xs text-ink-secondary">{INVENTORY_CATEGORY_LABELS[item.category]}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
-                      <button type="button" title="Koreksi stok dengan mutasi audit" onClick={()=>openEdit(item)} className="hover:underline focus-visible:outline focus-visible:outline-forest">{item.stockInitializationPending?"Belum dihitung":formatNumber(item.currentStock, ['kg','liter','ml'].includes(item.unit) ? 3 : 0)+" "+item.unit}{can('inventory.manage')&&<span className="block text-xs font-normal text-forest">Koreksi stok</span>}</button>
+                      <button type="button" title="Koreksi stok dengan mutasi audit" onClick={()=>openEdit(item)} className="hover:underline focus-visible:outline focus-visible:outline-forest">{item.stockInitializationPending?"Belum dihitung":formatNumber(item.currentStock, ['kg','liter','ml'].includes(item.unit) ? 3 : 0)+" "+item.unit}</button>
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-ink-muted">
                       <InlineEditableCell label={"Stok minimum "+item.sku} value={item.minStock} kind="number" min={0} step={0.001} editable={can("inventory.manage")} onSave={v=>saveCell(item,"minStockMilli",v)}>{formatNumber(item.minStock)} {item.unit}</InlineEditableCell>
@@ -159,7 +168,7 @@ export const InventoryPage: React.FC = () => {
                     <td className="px-4 py-2.5">
                       <Badge tone={item.stockInitializationPending?"neutral":isLow?"warning":"success"}>{item.stockInitializationPending?"Belum diverifikasi":isLow?"Stok Rendah":"Aman"}</Badge>
                     </td>
-                  {can("inventory.manage")&&<td className="pf-row-actions p-2"><ManagedRemoveButton kind="inventory" id={item.id} expectedUpdatedAt={item.updatedAt??item.createdAt} label={item.name} blocked={item.currentStock!==0?"Stok belum nol. Koreksi stok dahulu.":undefined}/></td>}</tr>
+                  {tools.menuCell(item)}</tr>
                 );
               })}
             </tbody>
@@ -170,6 +179,7 @@ export const InventoryPage: React.FC = () => {
       </>
       )}
 
+      {tools.overlay}
       <Modal open={!!edit} onClose={()=>{if(!savingItem)setEdit(null);}} title="Edit Barang dan Stok">{edit&&<form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(savingItem)return;setSavingItem(true);setError('');try{
        const toMilli=(v:string)=>{const n=Number(v)*1000;if(!v.trim()||!Number.isSafeInteger(Math.round(n))||n<0||Math.abs(n-Math.round(n))>0.000001)throw new Error('Kuantitas maksimal tiga desimal.');return Math.round(n);};
        const target=toMilli(edit.stock),expected=toMilli(String(edit.item.currentStock));await updateInventoryMasterTx({id:edit.item.id,expectedUpdatedAt:edit.item.updatedAt,expectedStockMilli:expected,fields:{sku:edit.sku,name:edit.name,minStockMilli:toMilli(edit.minimum),storageLocation:edit.location,notes:edit.notes},stockCorrection:target===expected&&!edit.item.stockInitializationPending?null:{requestId:edit.requestId,targetMilli:target,reason:edit.reason}},currentUser);notify('Perubahan barang tersimpan; koreksi stok masuk ke buku mutasi.');setEdit(null);
@@ -181,7 +191,7 @@ export const InventoryPage: React.FC = () => {
        <Input label="Lokasi penyimpanan" value={edit.location} onChange={e=>setEdit({...edit,location:e.target.value})}/>
        <Input label="Stok minimum" required type="number" min="0" step="0.001" value={edit.minimum} onChange={e=>setEdit({...edit,minimum:e.target.value})}/>
        <Input label="Saldo fisik aktual" required type="number" min="0" step="0.001" value={edit.stock} onChange={e=>setEdit({...edit,stock:e.target.value})} hint="Isi saldo hasil hitung fisik hanya jika perlu koreksi. Selisih tercatat sebagai mutasi stok."/>
-       {(edit.item.stockInitializationPending||Number(edit.stock)!==edit.item.currentStock)&&<Input label="Alasan koreksi stok" minLength={5} required value={edit.reason} onChange={e=>setEdit({...edit,reason:e.target.value})}/>}
+       {(edit.item.stockInitializationPending||Number(edit.stock)!==edit.item.currentStock)&&<ReasonField label="Alasan koreksi stok" options={['Hitung fisik','Salah input','Barang rusak atau hilang']} value={edit.reason} onChange={reason=>setEdit({...edit,reason})}/>}
        <Input label="Catatan" value={edit.notes} onChange={e=>setEdit({...edit,notes:e.target.value})}/>
        <Button type="submit" disabled={savingItem}>Simpan Perubahan</Button>
       </form>}</Modal>

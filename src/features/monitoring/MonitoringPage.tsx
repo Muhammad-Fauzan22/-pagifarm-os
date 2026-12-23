@@ -1,7 +1,7 @@
-import {RemoveOperationalButton} from '@/components/ui/RemoveOperationalButton';
-import { RowActionButton } from '@/components/ui/RowActionButton';
-import { mayCorrectMonitoring } from '@/domain/monitoringCorrection';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
+import { CELL_EDIT_REASON } from '@/components/ui/reasons';
+import { mayCorrectMonitoring, type MonitoringCorrectionPatch } from '@/domain/monitoringCorrection';
+import { useRowTools } from '@/components/ui/useRowTools';
 import type { MonitoringLog } from '@/types/entities';
 import { MonitoringRowEditor } from './MonitoringRowEditor';
 import React, { useState, useEffect, useRef } from 'react';
@@ -12,12 +12,13 @@ import { DateRangeControls } from '@/components/ui/DateRangeControls';
 import { useReportDateRange } from '@/components/ui/useReportDateRange';
 import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
 import { db } from '@/repositories/local/db';
-import { createMonitoringLogV2Tx } from '@/repositories/local/store';
+import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
-import { emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
+import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringMeasurementSummary } from './MonitoringMeasurementSummary';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
+import { generateId } from '@/utils/id';
 import { formatDateShort, formatTimeWib, getJakartaToday } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
@@ -62,13 +63,31 @@ export const MonitoringPage: React.FC = () => {
     }
   }, [error, modalOpen]);
 
-  if (!logs || !areas) return <LoadingState />;
-
-  const areaById = new Map(areas.map((a) => [a.id, a]));
-  const sorted = monitoringInRange(logs, range, areaFilter);
+  const areaById = new Map((areas ?? []).map((a) => [a.id, a]));
+  const sorted = monitoringInRange(logs ?? [], range, areaFilter);
   const pageSize = 40;
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
+  const pageRows = sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const openNew = () => {
+    setForm(freshForm(areas?.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
+    setMeasurements(emptyMeasurementForm());
+    setError('');
+    setModalOpen(true);
+  };
+  const labelOf = (l: MonitoringLog) => (areaById.get(l.areaId)?.code ?? l.areaId) + ' · ' + formatDateShort(l.inspectionDate) + ' ' + formatTimeWib(l.inspectionTime);
+  const saveCell = async (l: MonitoringLog, fields: MonitoringCorrectionPatch) => { await correctMonitoringTx({ id: l.id, expectedUpdatedAt: l.updatedAt, requestId: generateId(), reason: CELL_EDIT_REASON, fields }, currentUser); };
+  const tools = useRowTools<MonitoringLog>({name:'Monitoring',create:can('monitoring.record')?openNew:undefined,paged:true,
+    rows: pageRows, id: (l) => l.id,
+    label: labelOf,
+    open: setEditing, editable: (l) => mayCorrectMonitoring(currentUser, l),
+    remove: {
+      note: 'Catatan pengukuran dihapus dari laporan. Data asli tersimpan di audit.',
+      blocked: (l) => l.historicalSource ? 'Riwayat impor Excel dipertahankan.' : mayCorrectMonitoring(currentUser, l) ? undefined : 'Akun ini tidak berhak menghapus catatan ini.',
+      run: (l, reason) => removeOperationalRowTx({ kind: 'monitoring', id: l.id, expectedUpdatedAt: l.updatedAt, reason }, currentUser),
+    },
+  });
+  if (!logs || !areas) return <LoadingState />;
   const oldest = logs.reduce((min, l) => l.inspectionDate < min ? l.inspectionDate : min, getJakartaToday());
 
   const handleSave = async (e: React.FormEvent) => {
@@ -97,12 +116,7 @@ export const MonitoringPage: React.FC = () => {
         subtitle="Pemeriksaan kualitas air, pompa, kebersihan instalasi, dan kondisi tanaman."
         actions={
           <Button
-            onClick={() => {
-              setForm(freshForm(areas.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
-              setMeasurements(emptyMeasurementForm());
-              setError('');
-              setModalOpen(true);
-            }}
+            onClick={openNew}
           >
             <Plus className="w-4 h-4" /> Catat Monitoring
           </Button>
@@ -111,27 +125,26 @@ export const MonitoringPage: React.FC = () => {
 
       <Card>
         <div className="space-y-3">
-          <DateRangeControls value={range} onChange={next => { setRange(next); setPage(0); }} />
-          <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+          <DateRangeControls value={range} onChange={next => { setRange(next); setPage(0); }} actions={<Button type="button" variant="outline" className="flex-1 whitespace-nowrap" onClick={() => { setRange({ start: oldest, end: getJakartaToday() }); setPage(0); }}>Seluruh riwayat</Button>}>
             <Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} />
-            <Button onClick={() => { setRange({ start: oldest, end: getJakartaToday() }); setPage(0); }}>Seluruh riwayat</Button>
-          </div>
+          </DateRangeControls>
           <p className="text-xs text-ink-secondary">{sorted.length} catatan dalam periode terpilih. Catatan lama dengan fase tidak tercatat dipisahkan. Jam pencatatan otomatis untuk tanggal hari ini; tanggal sebelumnya tidak diberi jam rekaan.</p>
         </div>
       </Card>
       <MonitoringAnalyticsPanel range={range} areaFilter={areaFilter}/>
 
       <div className="space-y-2 md:hidden">
-        {sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(l => (
-          <div key={l.id} {...selectableRow('Buka monitoring '+(areaById.get(l.areaId)?.code??l.areaId)+' '+l.inspectionDate,()=>setEditing(l),true)}><Card>
+        {tools.view.map(l => (
+          <div key={l.id} {...tools.rowProps(l)}><Card>
             <div className="flex justify-between gap-2 items-start">
               <div className="min-w-0">
                 <div className="font-semibold">{areaById.get(l.areaId)?.code ?? '—'} · {formatDateShort(l.inspectionDate)}</div>
                 <div className="text-xs text-ink-secondary">{formatTimeWib(l.inspectionTime)} · {monitoringStatusLabel(l.shift)}</div>
               </div>
               {l.historicalSource && <Badge tone="neutral">Excel</Badge>}{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
+              <div className="flex shrink-0">{tools.checkbox(l)}{tools.menuButton(l)}</div>
             </div>
-            <div className="mt-2"><MonitoringMeasurementSummary log={l} /></div><RowActionButton label={(areaById.get(l.areaId)?.code??l.areaId)+" "+l.inspectionDate} editable={mayCorrectMonitoring(currentUser,l)} onClick={()=>setEditing(l)}/>{mayCorrectMonitoring(currentUser,l)&&!l.historicalSource&&<RemoveOperationalButton kind="monitoring" id={l.id} expectedUpdatedAt={l.updatedAt}/>}
+            <div className="mt-2"><MonitoringMeasurementSummary log={l} /></div>
             <details className="mt-2 text-sm break-words">
               <summary className="cursor-pointer text-ink-secondary py-2">Lihat detail</summary>
               <p>Pompa: {monitoringStatusLabel(l.pumpCondition)}</p>
@@ -145,36 +158,35 @@ export const MonitoringPage: React.FC = () => {
               {l.correctiveAction && <p>Tindakan: {l.correctiveAction}</p>}
               {l.notes && <p>Catatan: {l.notes}</p>}
             </details>
-            <Button type="button" variant="outline" size="sm" onClick={()=>setEditing(l)}>Buka catatan</Button>
           </Card></div>
         ))}
       </div>
       <Card padding="none" className="hidden md:block overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Tanggal & Jam</th>
               <th className="text-left px-4 py-3 font-medium">Shift</th>
               <th className="text-left px-4 py-3 font-medium">Area</th>
-              <th className="text-left px-4 py-3 font-medium min-w-[300px]">Pengukuran &amp; penambahan (mL)</th>
+              {measurementKeys.map(k => <th key={k} className="text-right px-3 py-3 font-medium">{measurementLabels[k]}</th>)}
               <th className="text-left px-4 py-3 font-medium">Pompa</th>
-              <th className="text-left px-4 py-3 font-medium">Tanaman</th><th className="pf-row-actions p-2">Aksi</th>
+              <th className="text-left px-4 py-3 font-medium">Tanaman</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((l) => (
-              <tr key={l.id} {...selectableRow('Buka monitoring '+(areaById.get(l.areaId)?.code??l.areaId)+' '+l.inspectionDate,()=>setEditing(l),true)}>
+            {tools.view.map((l) => (
+              <tr key={l.id} {...tools.rowProps(l)}>{tools.cell(l)}
                 <td className="px-4 py-2.5">
                   <div>{formatDateShort(l.inspectionDate)}</div>{!!l.correctionHistory?.length&&<Badge tone="info">Dikoreksi</Badge>}
-                  <div className="text-xs text-ink-muted">{formatTimeWib(l.inspectionTime)}</div>{l.historicalSource && <div className="text-xs text-ink-muted">Excel · {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</div>}
+                  <div className="text-xs text-ink-muted">{formatTimeWib(l.inspectionTime)}</div>{l.measurementVersion !== 2 && <div className="text-xs text-ink-muted">pH lama {monitoringReadings(l).legacyPh ?? '—'} · PPM lama {monitoringReadings(l).legacyPpm ?? '—'}</div>}{l.historicalSource && <div className="text-xs text-ink-muted">Excel · {l.historicalSource.sheet.trim()} #{l.historicalSource.row}</div>}
                 </td>
                 <td className="px-4 py-2.5">
-                  <Badge tone={l.shift === 'PAGI' ? 'info' : l.shift === 'SORE' ? 'purple' : 'neutral'}>{monitoringStatusLabel(l.shift)}</Badge>
+                  <InlineEditableCell label={'Shift ' + labelOf(l)} value={l.shift} options={['PAGI','SORE','TIDAK_TERCATAT'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { shift: v as MonitoringLog['shift'] })}><Badge tone={l.shift === 'PAGI' ? 'info' : l.shift === 'SORE' ? 'purple' : 'neutral'}>{monitoringStatusLabel(l.shift)}</Badge></InlineEditableCell>
                 </td>
-                <td className="px-4 py-2.5 font-semibold">{areaById.get(l.areaId)?.code ?? '—'}</td>
-                <td className="px-4 py-2.5"><MonitoringMeasurementSummary log={l}/></td>
+                <td className="px-4 py-2.5 font-semibold"><InlineEditableCell label={'Area ' + labelOf(l)} value={l.areaId} options={areas.filter(x => x.id === l.areaId || (!x.isArchived && x.verificationStatus !== 'provisional')).map(x => ({ value: x.id, label: x.code }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { areaId: v })}>{areaById.get(l.areaId)?.code ?? '—'}</InlineEditableCell></td>
+                {measurementKeys.map(k => <td key={k} className="px-3 py-2.5 text-right tabular-nums"><InlineEditableCell label={measurementLabels[k] + ' ' + labelOf(l)} kind="number" min={0} step={0.01} required={false} value={l[k] ?? ''} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { [k]: v.trim() ? Number(v) : null })}>{l[k] ?? '—'}</InlineEditableCell></td>)}
                 <td className="px-4 py-2.5">
-                  <Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : l.pumpCondition === 'TIDAK_TERCATAT' ? 'neutral' : 'danger'}>{monitoringStatusLabel(l.pumpCondition)}</Badge>
+                  <InlineEditableCell label={'Pompa ' + labelOf(l)} value={l.pumpCondition} options={['TIDAK_TERCATAT','LANCAR','TERSUMBAT','MATI','LAINNYA'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { pumpCondition: v as MonitoringLog['pumpCondition'] })}><Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : l.pumpCondition === 'TIDAK_TERCATAT' ? 'neutral' : 'danger'}>{monitoringStatusLabel(l.pumpCondition)}</Badge></InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5 text-xs">
                   {monitoringPlantLabel(l)}
@@ -186,7 +198,7 @@ export const MonitoringPage: React.FC = () => {
                     {l.notes && <p>Catatan: {l.notes}</p>}
                   </details>
                 </td>
-                <td className="pf-row-actions p-2"><div className="flex gap-1 items-center"><RowActionButton label={(areaById.get(l.areaId)?.code??l.areaId)+" "+l.inspectionDate} editable={mayCorrectMonitoring(currentUser,l)} onClick={()=>setEditing(l)}/>{mayCorrectMonitoring(currentUser,l)&&!l.historicalSource&&<RemoveOperationalButton kind="monitoring" id={l.id} expectedUpdatedAt={l.updatedAt}/>}</div></td>
+                {tools.menuCell(l)}
               </tr>
             ))}
           </tbody>
@@ -199,6 +211,7 @@ export const MonitoringPage: React.FC = () => {
         <Button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>Berikutnya</Button>
       </div>
 
+      {tools.overlay}
       {editing&&<MonitoringRowEditor key={editing.id} log={editing} areas={areas} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi monitoring disimpan.')}/>}
       <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Input Monitoring Cepat">
         <form onSubmit={handleSave} className="space-y-4">

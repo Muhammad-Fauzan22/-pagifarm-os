@@ -1,8 +1,8 @@
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { Plus, RotateCcw } from 'lucide-react';
+import { useRowTools } from '@/components/ui/useRowTools';
 import { updateCustomerMasterTx,archiveCustomerTx } from '@/repositories/local/store';
 import { db } from '@/repositories/local/db';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
@@ -34,11 +34,25 @@ export const CustomersPage: React.FC = () => {
     paymentTermsDays: '14', notes:'',
   });
 
+  const openEdit=(c:Customer)=>{setEditing(c);setTariffs(c.tariffs??[]);setError('');setForm({name:c.name,businessName:c.businessName??'',category:c.category,contactPerson:c.contactPerson??'',phone:c.phone??'',address:c.address??'',paymentTermsDays:String(c.paymentTermsDays),notes:c.notes??''});setModalOpen(true);};
+  const openNew=()=>{setEditing(null);setTariffs([]);setError('');setForm({name:'',businessName:'',category:'RESTORAN',contactPerson:'',phone:'',address:'',paymentTermsDays:'14',notes:''});setModalOpen(true);};
+  const manage = can('customers.manage');
+  const [showArchived, setShowArchived] = useState(false);
+  const rows = (customers ?? []).filter((c) => showArchived || c.isActive);
+  const tools = useRowTools<Customer>({name:'Pelanggan',create:manage?openNew:undefined,duplicate:manage?c=>{openEdit(c);setEditing(null);}:undefined,
+    rows, id: (c) => c.id, label: (c) => c.name, open: manage ? openEdit : undefined,
+    actions: (c) => manage && !c.isActive ? [{ label: 'Aktifkan kembali', icon: <RotateCcw size={16} />, run: () => { void archiveCustomerTx({ id: c.id, expectedUpdatedAt: c.updatedAt, active: true }, currentUser).then(() => notify(c.name + ' aktif kembali.')).catch((e: Error) => notify(e.message, 'error')); } }] : [],
+    remove: manage ? {
+      note: 'Pelanggan hilang dari daftar dan pilihan pesanan. Pesanan, faktur, dan pembayaran lama tetap utuh, dan pelanggan bisa diaktifkan kembali kapan saja.',
+      askReason: false,
+      blocked: (c) => c.isActive ? undefined : 'Sudah diarsipkan.',
+      run: (c) => archiveCustomerTx({ id: c.id, expectedUpdatedAt: c.updatedAt, active: false }, currentUser),
+    } : undefined,
+  });
+
   if (!can('customers.view')) return <AccessDenied moduleName="Pelanggan" />;
   if (!customers) return <LoadingState />;
 
-  const openEdit=(c:Customer)=>{setEditing(c);setTariffs(c.tariffs??[]);setError('');setForm({name:c.name,businessName:c.businessName??'',category:c.category,contactPerson:c.contactPerson??'',phone:c.phone??'',address:c.address??'',paymentTermsDays:String(c.paymentTermsDays),notes:c.notes??''});setModalOpen(true);};
-  const openNew=()=>{setEditing(null);setTariffs([]);setError('');setForm({name:'',businessName:'',category:'RESTORAN',contactPerson:'',phone:'',address:'',paymentTermsDays:'14',notes:''});setModalOpen(true);};
   const saveCell=async(c:Customer,key:string,value:string)=>{
     const fields=customerSchema.parse({name:c.name,businessName:c.businessName??'',category:c.category,contactPerson:c.contactPerson??'',phone:c.phone??'',address:c.address??'',paymentTermsDays:String(c.paymentTermsDays),notes:c.notes??'', [key]:value});
     await updateCustomerMasterTx({id:c.id,expectedUpdatedAt:c.updatedAt,fields},currentUser);notify('Sel pelanggan disimpan.');
@@ -67,11 +81,13 @@ export const CustomersPage: React.FC = () => {
     setModalOpen(false);
   };
 
+  const archived = customers.filter((c) => !c.isActive).length;
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Data Pelanggan"
-        subtitle="Daftar mitra. Klik dua kali pada sel untuk mengubah data, atau gunakan tombol Edit."
+        subtitle="Klik dua kali pada sel untuk mengubah isinya. Klik kanan pada baris untuk edit, salin, atau hapus."
         actions={
           can('customers.manage') && (
             <Button onClick={openNew}>
@@ -81,36 +97,38 @@ export const CustomersPage: React.FC = () => {
         }
       />
 
+      {archived > 0 && <label className="inline-flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Tampilkan {archived} pelanggan yang diarsipkan</label>}
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {tools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
-            <tr>
+            <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>
               <th className="text-left px-4 py-3 font-medium">Nama Pelanggan</th>
               <th className="text-left px-4 py-3 font-medium">Kategori</th>
               <th className="text-left px-4 py-3 font-medium">Kontak</th>
               <th className="text-left px-4 py-3 font-medium">Alamat</th>
-              <th className="text-right px-4 py-3 font-medium">Termin (hari)</th><th className="px-4 py-3">Tarif khusus</th><th className="sticky right-0 bg-canvas px-4 py-3">Aksi</th>
+              <th className="text-right px-4 py-3 font-medium">Termin (hari)</th><th className="px-4 py-3">Tarif khusus</th>{tools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {!customers.length&&<tr><td colSpan={8} className="p-5 text-center text-ink-secondary">Belum ada pelanggan. Tambahkan pelanggan baru.</td></tr>}
-            {customers.map((c) => (
-              <tr key={c.id} {...selectableRow("Edit pelanggan "+c.name,()=>openEdit(c),can("customers.manage"))}>
-                <td className="px-4 py-2.5 font-mono text-xs">{c.customerCode}</td>
+            {!rows.length&&<tr><td colSpan={9} className="p-5 text-center text-ink-secondary">Belum ada pelanggan. Tambahkan pelanggan baru.</td></tr>}
+            {tools.view.map((c) => (
+              <tr key={c.id} {...tools.rowProps(c)}>{tools.cell(c)}
+                <td className="px-4 py-2.5 font-mono text-xs">{c.customerCode}{!c.isActive&&<div><Badge tone="warning">Arsip</Badge></div>}</td>
                 <td className="px-4 py-2.5 font-semibold"><InlineEditableCell label={"Nama "+c.customerCode} value={c.name} editable={can("customers.manage")} onSave={v=>saveCell(c,"name",v)}/></td>
                 <td className="px-4 py-2.5"><InlineEditableCell label={"Kategori "+c.customerCode} value={c.category} editable={can("customers.manage")} options={Object.entries(CUSTOMER_CATEGORY_LABELS).map(([value,label])=>({value,label}))} onSave={v=>saveCell(c,"category",v)}><Badge tone="forest">{CUSTOMER_CATEGORY_LABELS[c.category]}</Badge></InlineEditableCell></td>
                 <td className="px-4 py-2.5 text-xs"><InlineEditableCell label={'Kontak '+c.customerCode} value={c.contactPerson??''} editable={can('customers.manage')} required={false} onSave={v=>saveCell(c,'contactPerson',v)}/><InlineEditableCell label={'Telepon '+c.customerCode} value={c.phone??''} editable={can('customers.manage')} required={false} onSave={v=>saveCell(c,'phone',v)}/></td>
                 <td className="px-4 py-2.5 text-xs text-ink-secondary"><InlineEditableCell label={'Alamat '+c.customerCode} value={c.address??''} editable={can('customers.manage')} required={false} onSave={v=>saveCell(c,'address',v)}/></td>
                 <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={"Termin "+c.customerCode} value={c.paymentTermsDays} editable={can("customers.manage")} kind="number" min={0} step={1} onSave={v=>saveCell(c,"paymentTermsDays",v)}/></td>
                 <td className="px-4 py-2.5 text-xs">{c.tariffs?.map((t,i)=><div key={i}>{crops?.find(x=>x.id===t.cropVarietyId)?.varietyName??"Default"}: {formatCurrency(t.unitPriceIdr)}/{t.basis}{t.packWeightGrams?' · '+t.packWeightGrams+' g':''}</div>)??'—'}</td>
-                <td className="sticky right-0 bg-surface px-2 whitespace-nowrap">{!c.isActive&&<Badge tone="warning">Arsip</Badge>}{can('customers.manage')&&<><Button variant="ghost" size="sm" onClick={()=>openEdit(c)}><Pencil size={15}/> Edit</Button><Button variant="ghost" size="sm" onClick={async()=>{if(!window.confirm(c.isActive?'Arsipkan pelanggan? Transaksi tetap tersimpan.':'Aktifkan kembali pelanggan?'))return;try{await archiveCustomerTx({id:c.id,expectedUpdatedAt:c.updatedAt,active:!c.isActive},currentUser);notify('Status pelanggan diperbarui.');}catch(e){notify((e as Error).message,'error');}}}>{c.isActive?<Trash2 size={15}/>:null}{c.isActive?'Hapus / arsip':'Aktifkan'}</Button></>}</td>
+                {tools.menuCell(c)}
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
 
+      {tools.overlay}
       <Modal open={modalOpen} onClose={() => {if(!saving)setModalOpen(false);}} title={editing?"Edit Pelanggan":"Tambah Pelanggan"}>
         <form onSubmit={handleSave} className="space-y-4">
           {error && <ErrorBanner message={error} />}

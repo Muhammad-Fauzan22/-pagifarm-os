@@ -2,13 +2,13 @@ import {TrainingProducePanel} from './TrainingProducePanel';
 import {trainingProduceRevenue} from '@/domain/trainingProduce';
 import {BookingPanel,TrainingMaster} from './BookingPanel';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
-import { selectableRow } from '@/components/ui/selectableRow';
+import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
 import type { TrainingEvent } from '@/types/entities';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useApp } from '@/app/providers/AppContext';
 import { summarizeTrainingEvent } from '@/domain/batch4Management';
 import { formatCurrency, formatDateShort, getJakartaToday } from '@/utils/format';
@@ -156,9 +156,18 @@ export const TrainingPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!can('training.manage')||!window.confirm('Arsipkan jadwal pelatihan ini?')) return;
-    try{if(isCloud)await cloudCommand('archiveTraining',[id]);else {if(events.find(e=>e.id===id)?.produceSales?.some(s=>!s.reversedAt))throw Error('Balikkan penjualan sayur terlebih dahulu.');await db.trainingEvents.update(id,{archivedAt:new Date().toISOString()});await db.agendaEvents.update('training-'+id,{cancelledAt:new Date().toISOString()});}notify('Program pelatihan diarsipkan.');}catch(e){notify((e as Error).message,'error');}
+    if (!can('training.manage')) throw Error('Tidak memiliki izin mengelola pelatihan.');
+    if(isCloud)await cloudCommand('archiveTraining',[id]);else {if(events.find(e=>e.id===id)?.produceSales?.some(s=>!s.reversedAt))throw Error('Balikkan penjualan sayur terlebih dahulu.');await db.trainingEvents.update(id,{archivedAt:new Date().toISOString()});await db.agendaEvents.update('training-'+id,{cancelledAt:new Date().toISOString()});}
   };
+
+  const manage = can('training.manage');
+  const removal = manage ? {
+    askReason: false, note: 'Program hilang dari daftar dan agenda. Datanya tetap tersimpan sebagai arsip.',
+    blocked: (ev: StoredTrainingEvent) => ev.booking ? 'Berasal dari booking yang sudah dikonfirmasi. Koreksi lewat bagian Booking.' : undefined,
+    run: (ev: StoredTrainingEvent) => handleDelete(ev.id),
+  } : undefined;
+  const doneTools = useRowTools<StoredTrainingEvent>({name:'Pelatihan terlaksana',create:manage?openNew:undefined, rows: summaries.map((s) => s.raw), id: (e) => e.id, label: (e) => e.title, open: manage ? (e) => { if (e.booking) notify('Program dari booking dikoreksi lewat bagian Booking.', 'info'); else openEdit(e); } : undefined, remove: removal });
+  const historyTools = useRowTools<StoredTrainingEvent>({name:'Riwayat pelatihan', rows: history, id: (e) => e.id, label: (e) => e.title, open: manage ? openEdit : undefined, remove: removal });
 
   return (
     <div className="space-y-5">
@@ -174,6 +183,7 @@ export const TrainingPage: React.FC = () => {
 
       <div className="flex gap-2"><Button variant={section==='booking'?'primary':'outline'} onClick={()=>setSection('booking')}>Mendatang / Booking</Button><Button variant={section==='history'?'primary':'outline'} onClick={()=>setSection('history')}>Terlaksana & Bisdev</Button></div>
       <TrainingProducePanel/>
+      {doneTools.overlay}{historyTools.overlay}
       {section==='booking'?<><BookingPanel/><TrainingMaster/></>:<>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Total Pendapatan" value={formatCurrency(totalRevenue)} tone="success" />
@@ -183,9 +193,9 @@ export const TrainingPage: React.FC = () => {
       </div>
 
       <Card className="p-0 overflow-x-auto">
-        <table className="w-full text-sm">
+        {doneTools.bar}<table className="w-full text-sm">
           <thead className="bg-canvas text-ink-secondary text-xs">
-            <tr>
+            <tr>{doneTools.head}
               <th className="text-left px-4 py-3 font-medium">Tanggal</th>
               <th className="text-left px-4 py-3 font-medium">Program & Silabus</th>
               <th className="text-right px-4 py-3 font-medium">Peserta</th>
@@ -193,19 +203,19 @@ export const TrainingPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Total Biaya</th>
               <th className="text-right px-4 py-3 font-medium">Profit Bersih</th>
               <th className="text-right px-4 py-3 font-medium">Bagi Hasil</th>
-              <th className="text-right px-4 py-3 font-medium">Aksi</th>
+              {doneTools.menuHead}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {summaries.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-sm text-ink-secondary">
+                <td colSpan={9} className="px-4 py-8 text-center text-sm text-ink-secondary">
                   Belum ada jadwal pelatihan. Klik <strong>Tambah Pelatihan</strong> untuk mulai mencatat.
                 </td>
               </tr>
             ) : (
-              summaries.map(({ raw, totalCost, summary }) => (
-                <tr key={raw.id} {...selectableRow("Edit "+raw.title,()=>openEdit(raw),can("training.manage")&&!raw.booking)}>
+              doneTools.view.map((raw) => { const { totalCost, summary } = summaries.find((s) => s.raw.id === raw.id)!; return (
+                <tr key={raw.id} {...doneTools.rowProps(raw)}>{doneTools.cell(raw)}
                   <td className="px-4 py-2.5 whitespace-nowrap">{formatDateShort(raw.eventDate)}</td>
                   <td className="px-4 py-2.5">
                     <div className="font-medium">{raw.title}</div>
@@ -229,18 +239,9 @@ export const TrainingPage: React.FC = () => {
                     <br />
                     {100 - raw.primarySharePct}%: {formatCurrency(summary.secondaryShareIdr)}
                   </td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1">
-                      <Button variant="ghost" size="sm" disabled={!can('training.manage')||!!raw.booking} onClick={() => openEdit(raw)} title="Ubah">
-                        <Pencil className="w-3.5 h-3.5 text-forest" /> Edit
-                      </Button>
-                      <Button variant="ghost" size="sm" disabled={!can('training.manage')||!!raw.booking} onClick={() => handleDelete(raw.id)} title="Hapus">
-                        <Trash2 className="w-3.5 h-3.5 text-status-danger" />
-                      </Button>
-                    </div>
-                  </td>
+                  {doneTools.menuCell(raw)}
                 </tr>
-              ))
+              ); })
             )}
           </tbody>
         </table>
@@ -248,7 +249,7 @@ export const TrainingPage: React.FC = () => {
 
       <Card className="space-y-3">
         <div><h2 className="font-semibold">Riwayat Pelatihan Terlaksana ({history.length})</h2><p className="text-xs text-ink-secondary">Catatan dokumentasi dari sumber yang disahkan, bukan transaksi pendapatan atau jadwal baru. Nama instansi tetap internal.</p></div>
-        {!history.length?<p className="text-sm text-ink-muted">Belum ada riwayat.</p>:<div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-xs text-ink-secondary bg-canvas"><tr>{["Tanggal","Program","Instansi / klien","Peserta","Aksi"].map(h=><th key={h} className="text-left p-2">{h}</th>)}</tr></thead><tbody className="divide-y divide-line">{history.map(ev=><tr key={ev.id}><td className="p-2"><InlineEditableCell label={"Tanggal "+ev.title} value={ev.eventDate} kind="date" editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"eventDate",v)}>{formatDateShort(ev.eventDate)}</InlineEditableCell></td><td className="p-2"><InlineEditableCell label={"Program "+ev.id} value={ev.title} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"title",v)}/></td><td className="p-2">{ev.historicalReference?.organization||"—"}</td><td className="p-2"><InlineEditableCell label={"Peserta "+ev.id} value={ev.participants} kind="number" min={0} max={100000} step={1} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"participants",v)}/></td><td className="p-2">{can("training.manage")&&<Button size="sm" variant="outline" onClick={()=>openEdit(ev)}><Pencil className="w-4 h-4"/> Edit</Button>}{can("training.manage")&&<Button size="sm" variant="ghost" onClick={()=>handleDelete(ev.id)} aria-label={"Hapus "+ev.title}><Trash2 size={16}/> Hapus</Button>}</td></tr>)}</tbody></table></div>}
+        {!history.length?<p className="text-sm text-ink-muted">Belum ada riwayat.</p>:<div className="overflow-x-auto">{historyTools.bar}<table className="w-full text-sm"><thead className="text-xs text-ink-secondary bg-canvas"><tr>{historyTools.head}{["Tanggal","Program","Instansi / klien","Peserta"].map(h=><th key={h} className="text-left p-2">{h}</th>)}{historyTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{historyTools.view.map(ev=><tr key={ev.id} {...historyTools.rowProps(ev)}>{historyTools.cell(ev)}<td className="p-2"><InlineEditableCell label={"Tanggal "+ev.title} value={ev.eventDate} kind="date" editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"eventDate",v)}>{formatDateShort(ev.eventDate)}</InlineEditableCell></td><td className="p-2"><InlineEditableCell label={"Program "+ev.id} value={ev.title} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"title",v)}/></td><td className="p-2">{ev.historicalReference?.organization||"—"}</td><td className="p-2"><InlineEditableCell label={"Peserta "+ev.id} value={ev.participants} kind="number" min={0} max={100000} step={1} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"participants",v)}/></td>{historyTools.menuCell(ev)}</tr>)}</tbody></table></div>}
       </Card>
       </>}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editId ? 'Ubah Pelatihan' : 'Tambah Pelatihan'}>

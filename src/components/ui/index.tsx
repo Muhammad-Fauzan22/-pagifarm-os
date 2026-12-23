@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React from 'react';
 import { ModalUpdateNotice } from '@/features/updates/ModalUpdateNotice';
 import { X, AlertCircle, Inbox } from 'lucide-react';
@@ -160,7 +161,7 @@ export const Input = React.forwardRef<
         )}
         {...props}
       />
-      {(hint||fieldHint(label)) && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint||fieldHint(label)}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
       {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
     </div>
   );
@@ -202,7 +203,7 @@ export const Select = React.forwardRef<
             ))
           : children}
       </select>
-      {(hint||fieldHint(label)) && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint||fieldHint(label)}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
       {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
     </div>
   );
@@ -232,7 +233,7 @@ export const Textarea = React.forwardRef<
         )}
         {...props}
       />
-      {(hint||fieldHint(label)) && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint||fieldHint(label)}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
       {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
     </div>
   );
@@ -253,7 +254,8 @@ export const Modal: React.FC<{
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
   };
-  return (
+  // Dipasang di body: header dan kartu yang memakai efek blur akan menggeser elemen fixed di dalamnya.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40 p-0 sm:p-4"
       role="dialog"
@@ -265,7 +267,7 @@ export const Modal: React.FC<{
     >
       <div
         className={clsx(
-          'w-full min-w-0 max-w-full bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col overflow-hidden',
+          'w-full min-w-0 bg-surface border border-line rounded-t-2xl sm:rounded-card shadow-xl max-h-[92dvh] flex flex-col overflow-hidden',
           widths[maxWidth]
         )}
       >
@@ -283,7 +285,8 @@ export const Modal: React.FC<{
         <ModalUpdateNotice />
         <div className="pf-modal-body min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden pb-safe">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
