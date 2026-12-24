@@ -1,3 +1,4 @@
+import {serverReady} from '@/app/serverReady';
 import {useMemo,useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {LineChart as ChartIcon} from 'lucide-react';
@@ -23,14 +24,14 @@ export function MonitoringRecapPanel({areaFilter,onOpen}:{areaFilter:string;onOp
  return <Card padding="none"><div className="flex flex-wrap items-end justify-between gap-3 p-4">
   <div><h2 className="font-semibold text-lg">Rekap semua meja</h2><p className="text-sm text-ink-secondary">{group==='meja'?rangeLabel(range):'Seluruh siklus tanam, tanpa batas tanggal'}. Meja dengan pH paling cepat berubah ada di atas. Klik dua kali untuk melihat grafiknya.</p></div>
   <div className="w-44"><Select label="Kelompokkan" value={group} onChange={e=>setGroup(e.target.value as RecapGroup)} options={[{value:'meja',label:'Per meja'},{value:'siklus',label:'Per siklus tanam'}]}/></div></div>
-  <div className="overflow-x-auto">{tools.bar}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Meja',...(group==='siklus'?['Siklus']:[]),'Catatan','Nutrisi (mL)','pH Up (mL)','pH Down (mL)','Rentang pH','Perubahan pH per hari','Rentang PPM','Arah PPM per hari','Yang perlu diperiksa'].map(h=><th key={h} className="text-left px-3 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
+  <div className="overflow-x-auto">{tools.bar}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Meja',...(group==='siklus'?['Siklus']:[]),'Catatan','Nutrisi (mL)','pH Up (mL)','pH Down (mL)','Rentang pH','Perubahan pH per hari','Rentang PPM','Arah PPM per hari',...(serverReady?['Suhu air (°C)','Air ditambah (L)']:[]),'Yang perlu diperiksa'].map(h=><th key={h} className="text-left px-3 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
    <tbody className="divide-y divide-line">{tools.view.map(r=><tr key={r.id} {...tools.rowProps(r)}>{tools.cell(r)}
     <td className="px-3 py-2.5 font-semibold">{code(r)}</td>{group==='siklus'&&<td className="px-3 py-2.5">{batch(r)?.batchCode??'—'}</td>}<td className="px-3 py-2.5">{r.records}</td>
     <td className="px-3 py-2.5">{total(r.nutrient)}</td><td className="px-3 py-2.5">{total(r.up)}</td><td className="px-3 py-2.5">{total(r.down)}</td>
     <td className="px-3 py-2.5">{r.phMin==null?'—':show(r.phMin,2)+' – '+show(r.phMax,2)}</td><td className="px-3 py-2.5 font-semibold">{show(r.phSwingPerDay,2)}</td>
-    <td className="px-3 py-2.5">{r.ppmMin==null?'—':show(r.ppmMin)+' – '+show(r.ppmMax)}</td><td className="px-3 py-2.5">{signed(r.ppmTrendPerDay)}</td>
+    <td className="px-3 py-2.5">{r.ppmMin==null?'—':show(r.ppmMin)+' – '+show(r.ppmMax)}</td><td className="px-3 py-2.5">{signed(r.ppmTrendPerDay)}</td>{serverReady&&<><td className="px-3 py-2.5">{show(r.waterTempC,1)}</td><td className="px-3 py-2.5">{show(r.waterAddedL,1)}</td></>}
     <td className="px-3 py-2.5"><div className="pf-cell-long">{recapHint(r)}</div></td>{tools.menuCell(r)}</tr>)}
-   {!rows.length&&<tr><td colSpan={12} className="p-4 text-ink-secondary">{group==='siklus'?'Belum ada catatan yang pasti milik satu siklus tanam.':'Belum ada catatan pada periode ini.'}</td></tr>}</tbody></table></div>
+   {!rows.length&&<tr><td colSpan={14} className="p-4 text-ink-secondary">{group==='siklus'?'Belum ada catatan yang pasti milik satu siklus tanam.':'Belum ada catatan pada periode ini.'}</td></tr>}</tbody></table></div>
   <p className="px-4 py-3 text-xs text-ink-secondary">Perubahan dihitung di antara dua pemeriksaan, paling lama 3 hari, sehingga nutrisi dan pH Up/Down yang ditambahkan petugas tidak ikut terhitung. Catatan yang jam atau angkanya kosong dilewati. Kolom terakhir adalah petunjuk, bukan kepastian penyebab.</p>
   {tools.overlay}</Card>;
 }

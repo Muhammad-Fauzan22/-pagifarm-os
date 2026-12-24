@@ -14,6 +14,8 @@ export type MonitoringRecapRow={
  /** Arah PPM per hari di antara dua pemeriksaan: minus berarti menurun. */
  ppmTrendPerDay:number|null;
  intervals:number;rainNotes:number;
+ /** Rata-rata suhu air dan jumlah air yang ditambah; null bila tidak pernah dicatat. */
+ waterTempC:number|null;waterAddedL:number|null;
 };
 const at=(r:MonitoringAnalyticRow)=>/^([01]\d|2[0-3]):[0-5]\d/.test(r.time)?Date.parse(r.date+'T'+r.time.slice(0,5)+':00+07:00'):NaN;
 const span=(values:(number|null)[])=>{const v=values.filter((x):x is number=>x!=null);return v.length?[Math.min(...v),Math.max(...v)]:[null,null];};
@@ -31,7 +33,7 @@ function drift(rows:MonitoringAnalyticRow[],metric:'ph'|'ppm'){
 }
 
 export function monitoringRecap(logs:MonitoringLog[],cycles:PlantingCycle[],harvests:HarvestRecord[],group:RecapGroup,range?:{start:string;end:string}):MonitoringRecapRow[]{
- const groups=new Map<string,MonitoringAnalyticRow[]>();
+ const source=new Map(logs.map(l=>[l.id,l])),groups=new Map<string,MonitoringAnalyticRow[]>();
  for(const r of monitoringAnalytics(logs,cycles,harvests)){
   if(range&&(r.date<range.start||r.date>range.end)||group==='siklus'&&!r.cycleId)continue;
   const key=group==='siklus'?r.cycleId!:r.areaId;groups.set(key,[...(groups.get(key)??[]),r]);
@@ -39,8 +41,9 @@ export function monitoringRecap(logs:MonitoringLog[],cycles:PlantingCycle[],harv
  return [...groups].map(([id,rows])=>{
   const totals=monitoringTotals(rows),ph=drift(rows,'ph'),ppm=drift(rows,'ppm');
   const [phMin,phMax]=span(rows.flatMap(r=>[r.phBefore,r.phAfter])),[ppmMin,ppmMax]=span(rows.flatMap(r=>[r.ppmBefore,r.ppmAfter]));
-  return {id,areaId:rows[0].areaId,cycleId:group==='siklus'?id:null,records:rows.length,...totals,phMin,phMax,ppmMin,ppmMax,
-   phSwingPerDay:ph?.perDay??null,ppmTrendPerDay:ppm?.trend??null,intervals:Math.max(ph?.count??0,ppm?.count??0),rainNotes:rows.filter(r=>/hujan/i.test(r.notes)).length};
+  const own=rows.flatMap(r=>source.get(r.id)??[]),temps=own.flatMap(l=>l.waterTempC??[]),water=own.flatMap(l=>l.waterAddedL??[]),sum=(v:number[])=>v.reduce((a,b)=>a+b,0);
+  return {waterTempC:temps.length?sum(temps)/temps.length:null,waterAddedL:water.length?sum(water):null,id,areaId:rows[0].areaId,cycleId:group==='siklus'?id:null,records:rows.length,...totals,phMin,phMax,ppmMin,ppmMax,
+   phSwingPerDay:ph?.perDay??null,ppmTrendPerDay:ppm?.trend??null,intervals:Math.max(ph?.count??0,ppm?.count??0),rainNotes:rows.filter(r=>source.get(r.id)?.weather==='HUJAN'||/hujan/i.test(r.notes)).length};
  }).sort((a,b)=>(b.phSwingPerDay??-1)-(a.phSwingPerDay??-1)||b.records-a.records);
 }
 
