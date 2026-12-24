@@ -1,4 +1,6 @@
+import { waterProblems } from './waterLimits';
 import type {
+  CropVariety,
   FarmTask,
   GrowingArea,
   Incident,
@@ -34,6 +36,8 @@ export function buildOperationalAlerts(params: {
   inventoryItems: InventoryItem[];
   invoices: Invoice[];
   approachingHarvestDays?: number;
+  /** Diisi bila batas aman air boleh dipakai untuk peringatan. */
+  crops?: CropVariety[];
 }): IntelligenceAlert[] {
   const alerts: IntelligenceAlert[] = [];
   const {
@@ -108,6 +112,9 @@ export function buildOperationalAlerts(params: {
       category: 'Monitoring',
     });
   }
+
+  const water = params.crops ? waterProblems({ areas, cycles: plantingCycles, crops: params.crops, logs: monitoringLogs }, todayJakarta) : [];
+  if (water.length) alerts.push({ id: 'alert-water-limits', severity: 'danger', title: `pH atau PPM di luar batas aman di ${water.length} meja`, detail: water.slice(0, 3).map(w => `${w.code}: ${w.text}`).join(' · ') + (water.length > 3 ? ` · dan ${water.length - 3} meja lain` : ''), linkPath: water.length === 1 ? '/meja/' + encodeURIComponent(water[0].areaId) : '/monitoring', category: 'Air' });
 
   // 5. Tugas terlambat
   const overdueTasks = tasks.filter(

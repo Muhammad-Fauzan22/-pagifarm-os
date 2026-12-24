@@ -117,3 +117,9 @@ export const customerSchema = z.object({
   paymentTermsDays: z.coerce.number().int().min(0).max(180),
   notes: z.string().max(500).optional(),
 });
+
+const limit=(max:number)=>z.number().finite().min(0).max(max).nullable();
+/** Batas aman air per sayuran. Kosong berarti tidak diperingatkan. */
+export const cropLimitsSchema=z.strictObject({phMin:limit(14),phMax:limit(14),ppmMin:limit(10000),ppmMax:limit(10000)}).partial()
+ .refine(v=>v.phMin==null||v.phMax==null||v.phMin<v.phMax,'pH terendah harus di bawah pH tertinggi.')
+ .refine(v=>v.ppmMin==null||v.ppmMax==null||v.ppmMin<v.ppmMax,'PPM terendah harus di bawah PPM tertinggi.');

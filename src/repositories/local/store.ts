@@ -1,6 +1,6 @@
 import { trackCriticalWork } from '@/features/updates/criticalWork';
 import * as local from './engine';
-import {editTaskRowTx as editTaskLocal} from './taskRowEngine';
+import {editTaskRowTx as editTaskLocal,setTaskStatusTx as setTaskStatusLocal,setTaskStepTx as setTaskStepLocal} from './taskRowEngine';
 import {correctIncidentTx as correctIncidentLocal} from './incidentCorrectionEngine';
 import {editOperationalRowTx as editOperationalLocal} from './operationalRowEngine';
 import * as monitoringCorrections from './monitoringCorrectionEngine';
@@ -107,3 +107,5 @@ import {removeManagedRowTx as removeManagedLocal} from './removeManagedRowEngine
 import {removeOperationalRowTx as removeOperationalLocal} from './removeOperationalEngine';
 export const removeManagedRowTx:typeof removeManagedLocal=(input,actor)=>isCloud?cloudCommand('removeManagedRowTx',[input]):trackCriticalWork(()=>removeManagedLocal(input,actor));
 export const removeOperationalRowTx:typeof removeOperationalLocal=(input,actor)=>isCloud?cloudCommand('removeOperationalRowTx',[input]):trackCriticalWork(()=>removeOperationalLocal(input,actor));
+export const setTaskStatusTx: typeof setTaskStatusLocal = (...args) => isCloud ? cloudCommand('taskStatus', args.slice(0, 2)) : trackCriticalWork(() => setTaskStatusLocal(...args));
+export const setTaskStepTx: typeof setTaskStepLocal = (...args) => isCloud ? cloudCommand('taskStep', args.slice(0, 3)) : trackCriticalWork(() => setTaskStepLocal(...args));

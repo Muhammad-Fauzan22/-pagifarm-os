@@ -1,3 +1,5 @@
+import { serverReady } from '@/app/serverReady';
+import { parseIndonesianNumber } from '@/utils/format';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { mayCorrectMonitoring, type MonitoringCorrectionPatch } from '@/domain/monitoringCorrection';
@@ -27,6 +29,8 @@ const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore
     ...emptyMonitoringConditions(), pestObservation: '', correctiveAction: '', notes: '',
   });
 
+const amount = (label: string, text: string) => { if (!text.trim()) return null; const n = parseIndonesianNumber(text); if (n === null) throw new Error(label + ': masukkan angka.'); return n; };
+
 export const MonitoringPage: React.FC = () => {
   const { currentUser, isOnline, notify, can } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,6 +49,7 @@ export const MonitoringPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [measurements, setMeasurements] = useState(emptyMeasurementForm);
   const [form, setForm] = useState(() => freshForm());
+  const [around, setAround] = useState({ waterTempC: '', waterAddedL: '', weather: '' });
 
   useEffect(() => {
     if (searchParams.get('action') === 'new' && areas) {
@@ -99,10 +104,12 @@ export const MonitoringPage: React.FC = () => {
     setError('');
     setSaving(true);
     try {
-      const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements)});
+      const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements), ...(serverReady ? { waterTempC: amount('Suhu air', around.waterTempC), waterAddedL: amount('Air ditambah', around.waterAddedL), weather: around.weather || null } : {})});
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
       await createMonitoringLogV2Tx(parsed.data, currentUser, !isOnline);
       setMeasurements(emptyMeasurementForm());
+      // Cuaca sama untuk semua meja di putaran yang sama; suhu dan air berbeda tiap meja.
+      setAround(a => ({ waterTempC: '', waterAddedL: '', weather: onward ? a.weather : '' }));
       if (onward) {
         notify((areaById.get(form.areaId)?.code ?? 'Meja') + ' tersimpan.');
         setForm({ ...freshForm(onward.id), inspectionDate: form.inspectionDate, shift: form.shift });
@@ -241,6 +248,11 @@ export const MonitoringPage: React.FC = () => {
               ]}
             />
           </div>
+          {serverReady && <div className="grid pf-pair grid-cols-2 sm:grid-cols-3 gap-3">
+            <Input label="Suhu air (°C)" inputMode="decimal" placeholder="Belum diukur" value={around.waterTempC} onChange={e => setAround({ ...around, waterTempC: e.target.value })} disabled={saving} />
+            <Input label="Air ditambah (liter)" inputMode="decimal" placeholder="Tidak ada" value={around.waterAddedL} onChange={e => setAround({ ...around, waterAddedL: e.target.value })} disabled={saving} />
+            <Select label="Cuaca" value={around.weather} onChange={e => setAround({ ...around, weather: e.target.value })} disabled={saving} options={[{ value: '', label: 'Tidak dicatat' }, { value: 'CERAH', label: 'Cerah' }, { value: 'BERAWAN', label: 'Berawan' }, { value: 'HUJAN', label: 'Hujan' }]} />
+          </div>}
           <details className="rounded-input border border-line p-3">
             <summary className="cursor-pointer text-sm font-medium">Kebersihan, hama, tindakan, dan catatan (opsional)</summary>
             <div className="space-y-3 mt-3">

@@ -886,7 +886,7 @@ export async function createMonitoringLogV2Tx(
     const log: MonitoringLog = {
       ...v, measurementVersion: 2, employeeId: actor.id,
       inspectionTime: v.inspectionDate === getJakartaToday(stamp) ? getJakartaTime(stamp) : '',
-      ph: null, ppm: null, ec: null, waterTempC: null, ambientTempC: null, humidityPct: null, waterLevel: null,
+      ph: null, ppm: null, ec: null, waterTempC: v.waterTempC ?? null, ambientTempC: null, humidityPct: null, waterLevel: null,
       id: generateId(), syncStatus: isOffline ? 'PENDING_SYNC' : 'LOCAL_SAVED',
       createdAt: stamp.toISOString(), updatedAt: stamp.toISOString(),
     };

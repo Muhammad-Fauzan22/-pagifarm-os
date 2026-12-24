@@ -1,3 +1,4 @@
+import { serverReady } from '@/app/serverReady';
 import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
@@ -139,7 +140,7 @@ export const SettingsPage: React.FC = () => {
       </Card>
 
       <BackupSettings />
-      <InvoiceProfileSettings />
+      {serverReady && <InvoiceProfileSettings />}
       <UpdateSettings />
       <DynamicOptionsEditor />
       <HarvestGradeSettings />

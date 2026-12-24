@@ -41,6 +41,10 @@ export type Permission =
   | 'settings.manage'
   | 'import.manage';
 
+/** Hak ini baru berlaku bersama pagifarm-api versi 19, supaya menu tidak terbuka selagi server masih menolaknya. */
+const SERVER_19 = import.meta.env.VITE_DATA_MODE !== 'supabase' || import.meta.env.VITE_SERVER_READY === '19';
+const MANAGER_COMMERCE: Permission[] = ['customers.view', 'customers.manage', 'sales.view', 'sales.manage', 'training.view', 'training.manage'];
+
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   OWNER: [
     'notifications.view', 'notifications.create', 'agenda.manage', 'training.view', 'training.manage',
@@ -102,6 +106,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'packing.manage',
     'reports.view',
     'import.manage',
+    ...(SERVER_19 ? MANAGER_COMMERCE : []),
   ],
   OPERATOR: [
     'notifications.view',

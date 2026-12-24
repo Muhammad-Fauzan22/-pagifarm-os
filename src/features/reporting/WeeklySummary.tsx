@@ -2,6 +2,7 @@ import {useLiveQuery} from 'dexie-react-hooks';
 import {Link} from 'react-router-dom';
 import {db} from '@/repositories/local/db';
 import {useApp} from '@/app/providers/AppContext';
+import {serverReady} from '@/app/serverReady';
 import {useCanVisit,useVisit} from '@/app/router/useVisit';
 import {Badge,Card,KpiCard,LoadingState} from '@/components/ui';
 import {Dated} from '@/components/ui/DateMenu';
@@ -15,7 +16,7 @@ const RANK={danger:0,warning:1,info:2};
 const compare=(now:number,before:number|undefined)=>before===undefined?undefined:before===0?(now===0?'Sama seperti periode sebelumnya':'Periode sebelumnya belum ada'):now===before?'Sama seperti periode sebelumnya':`${now>before?'Naik':'Turun'} ${formatNumber(Math.abs(now-before)/Math.abs(before)*100)}% dari periode sebelumnya`;
 export function WeeklySummary(){
  const {can}=useApp(),visit=useVisit(),allowed=useCanVisit(),today=getJakartaToday();
- const d=useLiveQuery(async()=>({harvests:await db.harvestRecords.toArray(),orders:await db.salesOrders.toArray(),transactions:await db.cashTransactions.toArray(),invoices:await db.invoices.toArray(),areas:await db.areas.toArray(),plantingCycles:await db.plantingCycles.toArray(),monitoringLogs:await db.monitoringLogs.toArray(),incidents:await db.incidents.toArray(),tasks:await db.tasks.toArray(),inventoryItems:await db.inventoryItems.toArray()}),[]);
+ const d=useLiveQuery(async()=>({harvests:await db.harvestRecords.toArray(),orders:await db.salesOrders.toArray(),transactions:await db.cashTransactions.toArray(),invoices:await db.invoices.toArray(),areas:await db.areas.toArray(),plantingCycles:await db.plantingCycles.toArray(),monitoringLogs:await db.monitoringLogs.toArray(),incidents:await db.incidents.toArray(),tasks:await db.tasks.toArray(),inventoryItems:await db.inventoryItems.toArray(),crops:serverReady?await db.crops.toArray():undefined}),[]);
  if(!d)return <LoadingState/>;
  const late=d.invoices.filter(i=>i.dueDate<today).map(calculateOutstandingReceivable).filter(n=>n>0);
  const urgent=buildOperationalAlerts({todayJakarta:today,...d}).filter(a=>allowed(a.linkPath)).sort((a,b)=>RANK[a.severity]-RANK[b.severity]).slice(0,3);

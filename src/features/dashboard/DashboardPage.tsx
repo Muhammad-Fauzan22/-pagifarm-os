@@ -1,3 +1,4 @@
+import { serverReady } from '@/app/serverReady';
 import { auditText } from '@/domain/auditText';
 import {forecastRemaining} from '@/domain/trainingProduce';
 import React, { useState } from 'react';
@@ -78,6 +79,7 @@ export const DashboardPage: React.FC = () => {
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
+  const crops = useLiveQuery(() => db.crops.toArray(), []);
   const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(3).toArray(), []);
 
   if (!areas || !cycles || !harvests || !monitoring || !incidents || !tasks || !inventory || !invoices || !payments || !accounts || !transactions || !staff) {
@@ -182,6 +184,7 @@ export const DashboardPage: React.FC = () => {
 
   // Alerts
   const alerts = buildOperationalAlerts({
+    crops: serverReady ? crops : undefined,
     todayJakarta: today,
     areas,
     plantingCycles: cycles,

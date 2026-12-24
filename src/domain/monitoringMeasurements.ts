@@ -42,7 +42,14 @@ export const emptyMonitoringConditions = () => ({
   pumpCondition: unknown, waterCirculation: unknown, gullyCleanliness: unknown,
   areaCleanliness: unknown, plantCondition: unknown,
 });
+/** Keterangan sekitar meja, supaya penyebab pH atau PPM bergeser bisa dilihat. Selalu boleh kosong. */
+export const surroundingFields = {
+  waterTempC: z.number().finite().min(0, 'Suhu air minimal 0 °C.').max(60, 'Suhu air maksimal 60 °C.').nullable().optional(),
+  waterAddedL: z.number().finite().min(0, 'Air ditambah tidak boleh negatif.').max(100000).nullable().optional(),
+  weather: z.enum(['CERAH', 'BERAWAN', 'HUJAN']).nullable().optional(),
+};
 export const monitoringV2Schema = measurementSchema.extend({
+  ...surroundingFields,
   inspectionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal tidak valid.').refine(d => {
     const ms = Date.parse(d);
     return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === d && d <= getJakartaToday();
