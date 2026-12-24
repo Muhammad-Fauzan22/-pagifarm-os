@@ -2,6 +2,7 @@ import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
 import { UpdateSettings } from '@/features/updates/UpdateShell';
+import { BackupSettings } from './BackupSettings';
 import { InvoiceProfileSettings } from './InvoiceProfileSettings';
 import { HarvestGradeSettings } from "./HarvestGradeSettings";
 import React, { useState } from 'react';
@@ -137,6 +138,7 @@ export const SettingsPage: React.FC = () => {
         <div>Integrasi AI Opsional: <strong className="text-ink">Nonaktif secara default (tidak wajib)</strong></div>
       </Card>
 
+      <BackupSettings />
       <InvoiceProfileSettings />
       <UpdateSettings />
       <DynamicOptionsEditor />
