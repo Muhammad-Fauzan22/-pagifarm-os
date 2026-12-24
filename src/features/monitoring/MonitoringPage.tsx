@@ -17,6 +17,7 @@ import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasuremen
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
+import { monitoringRound } from '@/domain/monitoringRound';
 import { generateId } from '@/utils/id';
 import { formatDateShort, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
@@ -90,8 +91,10 @@ export const MonitoringPage: React.FC = () => {
   });
   if (!logs || !areas) return <LoadingState />;
 
+  const round = monitoringRound(areas, logs, form.inspectionDate, form.shift, form.areaId);
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const onward = (e.nativeEvent as SubmitEvent).submitter?.dataset.next === '1' ? round.next : undefined;
     if (saving || !can('monitoring.record')) return;
     setError('');
     setSaving(true);
@@ -99,9 +102,15 @@ export const MonitoringPage: React.FC = () => {
       const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements)});
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
       await createMonitoringLogV2Tx(parsed.data, currentUser, !isOnline);
-      notify('Catatan monitoring berhasil disimpan.');
-      setModalOpen(false);
       setMeasurements(emptyMeasurementForm());
+      if (onward) {
+        notify((areaById.get(form.areaId)?.code ?? 'Meja') + ' tersimpan.');
+        setForm({ ...freshForm(onward.id), inspectionDate: form.inspectionDate, shift: form.shift });
+        requestAnimationFrame(() => document.getElementById('measurement-phBefore')?.focus());
+      } else {
+        notify('Catatan monitoring berhasil disimpan.');
+        setModalOpen(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan monitoring.');
     } finally {
@@ -199,11 +208,12 @@ export const MonitoringPage: React.FC = () => {
             />
           </div>
           <Select
-            label="Area Tanam"
+            label="Meja"
             value={form.areaId}
             onChange={(e) => setForm({ ...form, areaId: e.target.value })}
-            options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+            options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').sort((a, b) => a.code.localeCompare(b.code, 'id', { numeric: true })).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
           />
+          <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
           <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} />
           <div className="grid grid-cols-2 gap-3">
             <Select
@@ -232,22 +242,23 @@ export const MonitoringPage: React.FC = () => {
             />
           </div>
           <details className="rounded-input border border-line p-3">
-            <summary className="cursor-pointer text-sm font-medium">Pemeriksaan tambahan (opsional)</summary>
+            <summary className="cursor-pointer text-sm font-medium">Kebersihan, hama, tindakan, dan catatan (opsional)</summary>
             <div className="space-y-3 mt-3">
               <Select label="Sirkulasi air" value={form.waterCirculation} onChange={e=>setForm({...form,waterCirculation:e.target.value as typeof form.waterCirculation})}
                 options={[{value:'TIDAK_TERCATAT',label:'Tidak tercatat'},{value:'BAIK',label:'Baik'},{value:'LEMAH',label:'Lemah'},{value:'BERHENTI',label:'Berhenti'}]}/>
               {(['gullyCleanliness','areaCleanliness'] as const).map(key=><Select key={key} label={key==='gullyCleanliness'?'Kebersihan gully':'Kebersihan area'}
                 value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value as typeof form[typeof key]})}
                 options={[{value:'TIDAK_TERCATAT',label:'Tidak tercatat'},{value:'BERSIH',label:'Bersih'},{value:'PERLU_DIBERSIHKAN',label:'Perlu dibersihkan'},{value:'KOTOR',label:'Kotor'}]}/>)}
-            </div>
-          </details>
           <Input label="Observasi Hama (opsional)" value={form.pestObservation} onChange={(e) => setForm({ ...form, pestObservation: e.target.value })} />
           <Input label="Tindakan Korektif (opsional)" value={form.correctiveAction} onChange={(e) => setForm({ ...form, correctiveAction: e.target.value })} />
           <Input label="Catatan (opsional)" value={form.notes ?? ''} onChange={e=>setForm({...form, notes:e.target.value})}/>
-          <p className="text-xs text-ink-muted">Lampiran belum tersedia untuk penyimpanan monitoring. Catat keterangan yang diperlukan.</p>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" disabled={saving} onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Menyimpan…" : "Simpan Monitoring"}</Button>
+            </div>
+          </details>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>Tutup</Button>
+            {/* Di urutan pertama supaya tombol Enter juga lanjut ke meja berikutnya. */}
+            {round.next && <Button type="submit" data-next="1" className="order-last" disabled={saving}>Simpan, lanjut {round.next.code}</Button>}
+            <Button type="submit" variant={round.next ? 'outline' : 'primary'} disabled={saving}>{saving ? "Menyimpan…" : "Simpan"}</Button>
           </div>
         </form>
       </Modal>

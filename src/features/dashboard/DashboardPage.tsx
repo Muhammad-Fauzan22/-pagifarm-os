@@ -1,7 +1,6 @@
 import { auditText } from '@/domain/auditText';
 import {forecastRemaining} from '@/domain/trainingProduce';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ResponsiveContainer,
@@ -48,6 +47,8 @@ import { Badge, Button, Card, KpiCard, LoadingState, PageHeader } from '@/compon
 
 import { OwnerAnnouncementCard } from '@/features/dashboard/OwnerAnnouncementCard';
 import { DashboardAnalytics } from '@/features/dashboard/DashboardAnalytics';
+import { TodayCards } from '@/features/dashboard/TodayCards';
+import { useVisit } from '@/app/router/useVisit';
 import { DashboardCalendarWidget } from '@/features/dashboard/DashboardCalendarWidget';
 import { inDateRange, withRange, type DateRange } from '@/domain/dateRange';
 import { capacityOn, holesByZone, openIncidentsIn, openTasksIn, plantsOn, positionDate, receivableOn } from '@/domain/positionAt';
@@ -61,7 +62,7 @@ export const DashboardPage: React.FC = () => {
   // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
   const [allAlerts, setAllAlerts] = useState(false);
   const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
-  const navigate = useNavigate();
+  const visit = useVisit();
   const { can } = useApp();
   const today = getJakartaToday();
 
@@ -213,74 +214,76 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard Manajemen"
-        subtitle="Ringkasan operasional, produksi, kesehatan kebun, dan arus kas."
+        title="Dashboard"
+        subtitle="Keadaan kebun hari ini, lalu ringkasannya."
       />
 
       <OwnerAnnouncementCard />
+
+      <TodayCards today={today} problems={alerts.filter((a) => a.severity !== 'info').length} />
 
       <DashboardCalendarWidget />
 
       {/* Section A — Primary KPIs */}
       <Dated title="Ringkasan kebun" desc="Kapasitas dan tanaman aktif adalah posisi pada tanggal akhir.">{range => { const { at, estHarvestMonthKg, actualHarvestMonthKg, capStats, plants, incidents: openIncidents, tasks: openTasks } = summaryFor(range); return (
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Indikator utama">
-        <KpiCard
+        {visit('/area-tanam') && <KpiCard
           label="Total Area Tanam"
           value={capStats ? formatNumber(capStats.verifiedAreasCount) : '—'}
           sublabel={capStats ? `${capStats.unverifiedAreasCount} area belum terverifikasi` : NO_HISTORY}
           icon={<Grid className="w-4 h-4" />}
-          onClick={() => navigate('/area-tanam')}
-        />
-        <KpiCard
+          onClick={visit('/area-tanam')}
+        />}
+        {visit('/peta-kebun') && <KpiCard
           label="Kapasitas Terverifikasi"
           value={capStats ? `${formatNumber(capStats.totalVerifiedCapacity)} lubang` : '—'}
           sublabel={capStats ? `Utilisasi ${formatPercent(capStats.overallUtilizationPct)}` : NO_HISTORY}
           tone="info"
-          onClick={() => navigate('/peta-kebun')}
-        />
-        <KpiCard
+          onClick={visit('/peta-kebun')}
+        />}
+        {visit('/penanaman') && <KpiCard
           label="Tanaman Aktif"
           value={plants.plants === null ? '—' : formatNumber(plants.plants)}
           sublabel={plants.unknown ? `${plants.unknown} siklus tidak menyimpan tanggal perubahannya` : plants.incomplete ? `${plants.incomplete} siklus: populasi belum lengkap` : `${plants.active} siklus tanam aktif`}
           tone="success"
           icon={<Sprout className="w-4 h-4" />}
-          onClick={() => navigate('/penanaman')}
-        />
-        <KpiCard
+          onClick={visit('/penanaman')}
+        />}
+        {visit(withRange('/temuan', range)) && <KpiCard
           label="Temuan Belum Selesai"
           value={formatNumber(openIncidents.length)}
           sublabel={`${openIncidents.filter((i) => i.riskLevel === 'TINGGI').length} risiko tinggi`}
           tone={openIncidents.some((i) => i.riskLevel === 'TINGGI') ? 'danger' : 'warning'}
           icon={<AlertTriangle className="w-4 h-4" />}
-          onClick={() => navigate(withRange('/temuan', range))}
-        />
-        <KpiCard
+          onClick={visit(withRange('/temuan', range))}
+        />}
+        {visit(withRange('/estimasi-panen', range)) && <KpiCard
           label="Sisa Estimasi Panen Periode"
           value={formatKg(estHarvestMonthKg)}
           sublabel="Target neto dikurangi panen dan sayur pelatihan"
           icon={<CalendarClock className="w-4 h-4" />}
-          onClick={() => navigate(withRange('/estimasi-panen', range))}
-        />
-        <KpiCard
+          onClick={visit(withRange('/estimasi-panen', range))}
+        />}
+        {visit(withRange('/realisasi-panen', range)) && <KpiCard
           label="Realisasi Panen Periode"
           value={formatKg(actualHarvestMonthKg)}
           sublabel="Total berat layak jual"
           tone="success"
           icon={<TrendingUp className="w-4 h-4" />}
-          onClick={() => navigate(withRange('/realisasi-panen', range))}
-        />
-        <KpiCard
+          onClick={visit(withRange('/realisasi-panen', range))}
+        />}
+        {visit(withRange('/monitoring', range)) && <KpiCard
           label="Monitoring Periode"
           value={formatNumber(monitoring.filter((m) => inDateRange(m.inspectionDate, range)).length)}
           sublabel="Catatan inspeksi shift pagi/sore"
-          onClick={() => navigate(withRange('/monitoring', range))}
-        />
-        <KpiCard
+          onClick={visit(withRange('/monitoring', range))}
+        />}
+        {visit(withRange('/tugas', range)) && <KpiCard
           label="Tugas Belum Selesai"
           value={formatNumber(openTasks.length)}
           sublabel={`${openTasks.filter((t) => t.dueDate < at).length} melewati tenggat`}
-          onClick={() => navigate(withRange('/tugas', range))}
-        />
+          onClick={visit(withRange('/tugas', range))}
+        />}
       </section>
       ); }}</Dated>
 
@@ -370,17 +373,17 @@ export const DashboardPage: React.FC = () => {
       </Button>
 
       {/* Section C & D — Harvest Agenda + Operational Health */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <section id="peringatan" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-semibold text-ink">Agenda Panen Terdekat</h2>
-            <button
+            {visit('/estimasi-panen') && <button
               type="button"
-              onClick={() => navigate('/estimasi-panen')}
+              onClick={visit('/estimasi-panen')}
               className="text-xs font-medium text-forest hover:underline inline-flex items-center gap-1"
             >
               Lihat semua ({harvestAgendaTotal}) <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </button>}
           </div>
           {agendaCycles.length === 0 ? (
             <p className="text-sm text-ink-muted py-6 text-center">
@@ -451,7 +454,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   key={alert.id}
                   type="button"
-                  onClick={() => navigate(alert.linkPath)}
+                  onClick={visit(alert.linkPath)}
                   className="w-full text-left p-3 rounded-input border border-line hover:bg-canvas transition-colors flex items-start justify-between gap-3"
                 >
                   <div>
@@ -509,7 +512,7 @@ export const DashboardPage: React.FC = () => {
               value={totalReceivables === null ? '—' : formatCurrency(totalReceivables)}
               sublabel={totalReceivables === null ? 'Riwayat sebagian invoice tidak lengkap' : 'Seluruh invoice yang belum lunas'}
               tone={totalReceivables === null || totalReceivables > 0 ? 'warning' : 'success'}
-              onClick={() => navigate('/piutang')}
+              onClick={visit('/piutang')}
             />
           </div>
           ); }}</Dated>
@@ -542,7 +545,7 @@ export const DashboardPage: React.FC = () => {
           {can('audit.view') && (
             <button
               type="button"
-              onClick={() => navigate('/riwayat-aktivitas')}
+              onClick={visit('/riwayat-aktivitas')}
               className="text-xs font-medium text-forest hover:underline"
             >
               Semua riwayat

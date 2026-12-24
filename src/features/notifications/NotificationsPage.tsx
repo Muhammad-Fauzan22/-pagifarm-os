@@ -1,3 +1,4 @@
+import {useCanVisit} from '@/app/router/useVisit';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -14,6 +15,7 @@ import { Badge, Button, Card, Input, LoadingState, PageHeader, Select, Textarea 
 
 export const NotificationsPage: React.FC = () => {
   const navigate = useNavigate();
+  const allowed=useCanVisit();
   const [params] = useSearchParams();
   const {currentUser,can,notify}=useApp();
   const items=useLiveQuery(()=>db.notifications.toArray(), []);
@@ -74,7 +76,7 @@ export const NotificationsPage: React.FC = () => {
       <div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-sm break-words">{n.title}</h3><Badge tone={isScheduled(n)?'info':notificationRead(n,currentUser.id)?'neutral':'warning'}>{isScheduled(n)?'Terjadwal':notificationRead(n,currentUser.id)?'Dibaca':'Baru'}</Badge></div>
       <p className="text-sm text-ink-secondary whitespace-pre-wrap break-words">{n.message}</p>
       <p className="text-xs text-ink-muted">{formatJakartaTimestamp(n.scheduledAt||n.createdAt)} · {n.senderName||'Sistem'} · {n.targetUserId?staff.find(s=>s.id===n.targetUserId)?.fullName||'Pegawai':n.targetRole&&n.targetRole!=='ALL'?ROLE_LABELS[n.targetRole]:'Semua tim'}</p>
-      <div className="flex flex-wrap gap-2">{isScheduled(n)?(currentUser.role==='OWNER'||n.senderId===currentUser.id)&&<><Button size="sm" variant="outline" onClick={()=>setReschedule({id:n.id,date:getJakartaToday(),time:getJakartaTime().slice(0,5)})}>Ubah jadwal</Button><Button size="sm" variant="ghost" onClick={()=>cancel(n)}>Batalkan</Button></>:<Button size="sm" variant="outline" onClick={async()=>{try{await markRead(n);if(n.linkPath!=='/notifikasi')navigate(n.linkPath);}catch(e){notify((e as Error).message,'error');}}}>{n.linkPath==='/notifikasi'?'Tandai dibaca':'Buka detail'}</Button>}</div>
+      <div className="flex flex-wrap gap-2">{isScheduled(n)?(currentUser.role==='OWNER'||n.senderId===currentUser.id)&&<><Button size="sm" variant="outline" onClick={()=>setReschedule({id:n.id,date:getJakartaToday(),time:getJakartaTime().slice(0,5)})}>Ubah jadwal</Button><Button size="sm" variant="ghost" onClick={()=>cancel(n)}>Batalkan</Button></>:<Button size="sm" variant="outline" onClick={async()=>{try{await markRead(n);if(n.linkPath!=='/notifikasi'&&allowed(n.linkPath))navigate(n.linkPath);}catch(e){notify((e as Error).message,'error');}}}>{n.linkPath==='/notifikasi'||!allowed(n.linkPath)?'Tandai dibaca':'Buka detail'}</Button>}</div>
     </div>)}</Card>
   </div>;
 };
