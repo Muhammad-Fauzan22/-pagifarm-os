@@ -4,7 +4,7 @@
   "notes": [
     "Persediaan menampilkan nutrisi, pH Up, pH Down, dan benih yang sudah dipakai tetapi belum dikurangi dari stok. Periksa jumlahnya, lalu simpan. Tidak akan terpotong dua kali.",
     "Setiap pemberitahuan punya tombol Kirim ke WhatsApp.",
-    "Batas aman air dan langkahnya bisa diisi dari angka riset sebagai titik awal, dan ditandai sementara sampai diganti angka kebun.",
+    "Batas aman air dan langkahnya terisi otomatis dari hasil riset untuk sayuran yang belum punya angka kebun, dan ditandai sementara. Skala alat ukur PPM bisa dipilih, 500 atau 700.",
     "Pertanyaan sebelum menghapus kini memakai tampilan aplikasi.",
     "Website Manager: foto produk dan program bisa diganti langsung dari tabel."
   ]
