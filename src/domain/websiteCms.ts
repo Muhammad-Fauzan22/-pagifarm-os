@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const cmsGroups=['site_settings','site_strings','page_sections','content_posts','content_placements','catalog_products','catalog_programs'] as const;
+export const cmsGroups=['site_settings','site_strings','page_sections','content_posts','content_placements','catalog_products','catalog_programs','pages','articles'] as const;
 export type CmsGroup=typeof cmsGroups[number];
 export const cmsPages=['homepage','programs','farm','guides','shop','about','contact'] as const;
 export const videoPages=['homepage','programs','farm','guides'] as const;
@@ -52,7 +52,7 @@ const settingsSchema=z.strictObject({
   whatsappUrl:publicLink,instagramUrl:publicLink,tiktokUrl:publicLink,
   email:txt(160).refine(v=>!v||z.email().safeParse(v).success),
   announcement:txt(300),
-  navigation:z.array(z.strictObject({label:required(48),path:z.enum(['/','/belanja','/program','/kebun-kami','/panduan','/tentang','/kontak']),children:z.array(z.strictObject({label:required(56),path:z.string().regex(/^\/(belanja|program|produk|panduan|kebun-kami|kontak|tentang)(\/[a-z0-9-]+)?$/)})).max(12)})).min(1).max(8).refine(items=>new Set(items.map(i=>i.path)).size===items.length,'Menu tidak boleh berulang').optional(),
+  navigation:z.array(z.strictObject({label:required(48),path:z.enum(['/','/belanja','/program','/kemitraan','/kebun-kami','/panduan','/tentang','/kontak']),children:z.array(z.strictObject({label:required(56),path:z.string().regex(/^\/(belanja|program|produk|panduan|kebun-kami|kontak|tentang)(\/[a-z0-9-]+)?$/)})).max(12)})).min(1).max(8).refine(items=>new Set(items.map(i=>i.path)).size===items.length,'Menu tidak boleh berulang').optional(),
   blocks:z.array(z.strictObject({page:z.enum(cmsPages),kind:z.enum(['faq','article','gallery']),title:required(120),body:required(2000),photo:publicAsset,alt:txt(140),rights:z.boolean()}).refine(b=>(!b.photo||(b.rights&&!!b.alt))&&(b.kind!=='gallery'||!!b.photo),'Lengkapi foto, teks alternatif dan izin publikasi')).max(40).optional()
 });
 const stringSchema=z.strictObject({value:required(1200)});
@@ -75,15 +75,52 @@ function catalogReview(v:{until_changed?:boolean;status:string;rights_confirmed:
  if(v.reference_price_idr!==null&&v.price_idr!==null&&v.reference_price_idr<v.price_idr)ctx.addIssue({code:'custom',message:'Harga normal tidak boleh lebih rendah dari harga penawaran.'});
 }
 const productSchema=z.strictObject({...catalogBase,availability:z.enum(['ask','available','sold-out']).optional(),availability_until:priceDate.optional(),family:txt(64).optional(),inventory_item_id:txt(120),category:z.enum(['sayuran-segar','nutrisi-media','benih','alat-hidroponik','perlengkapan','starter-kit']),unit_label:required(80),weight_grams:z.number().int().positive().max(1_000_000).nullable()}).superRefine((v,ctx)=>{
- catalogReview(v,ctx);if(v.availability&&v.availability!=='ask'&&!v.availability_until)ctx.addIssue({code:'custom',message:'Isi batas konfirmasi ketersediaan.'});if(v.status==='ready'&&!v.inventory_item_id)ctx.addIssue({code:'custom',message:'Tautkan produk ke item master persediaan yang aktif.'});
+ catalogReview(v,ctx);if(v.availability&&v.availability!=='ask'&&!v.availability_until)ctx.addIssue({code:'custom',message:'Isi batas konfirmasi ketersediaan.'});
 });
 const programSchema=z.strictObject({...catalogBase,price_basis:z.enum(['person','group','ask']).optional(),
  sessions:z.array(z.strictObject({date:priceDate.unwrap(),deadline:priceDate.unwrap(),remaining:z.number().int().min(0).max(100000),closed:z.boolean()}).refine(r=>r.deadline<=r.date,'Penutupan melewati jadwal')).max(90).refine(a=>new Set(a.map(x=>x.date)).size===a.length,'Jadwal ganda').optional(),category:z.enum(['outing-class','workshop','private-class','institusi-korporasi','sertifikasi-bnsp']),audience:required(160),duration:required(100),benefits:z.array(required(200)).max(30),min_participants:z.number().int().positive().nullable(),max_participants:z.number().int().positive().nullable()}).superRefine((v,ctx)=>{
  catalogReview(v,ctx);if(v.min_participants!==null&&v.max_participants!==null&&v.min_participants>v.max_participants)ctx.addIssue({code:'custom',message:'Batas peserta tidak valid.'});
 });
+// Halaman = daftar bagian berurutan. Website dan Website Manager memakai aturan yang sama.
+export const sitePages=['home','shop','programs','partners','farm','guides','about','contact'] as const;
+export type SitePage=typeof sitePages[number];
+export const sitePageMeta:Record<SitePage,{label:string;path:string}>={
+  home:{label:'Beranda',path:'/'},shop:{label:'Belanja',path:'/belanja'},programs:{label:'Pelatihan',path:'/program'},partners:{label:'Kemitraan',path:'/kemitraan'},farm:{label:'Kebun Kami',path:'/kebun-kami'},
+  guides:{label:'Panduan',path:'/panduan'},about:{label:'Tentang Kami',path:'/tentang'},contact:{label:'Kontak',path:'/kontak'},
+};
+const siteLink=z.string().max(300).refine(v=>/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?)?$/.test(v)||https(v),'Gunakan halaman website (contoh /belanja) atau alamat HTTPS.');
+const button=z.strictObject({label:required(48),path:siteLink});
+const base={id:z.string().regex(/^[a-z0-9-]{1,40}$/),hidden:z.boolean().optional(),title:txt(160),text:txt(2000)};
+const photo={image:publicAsset,alt:txt(140)};
+const point=z.strictObject({title:required(120),text:txt(600),meta:txt(80).optional(),image:publicAsset.optional(),alt:txt(140).optional()});
+const picks=z.array(z.string().regex(/^[a-z0-9-]{1,100}$/)).max(12);
+const limit=z.number().int().min(1).max(12);
+export const pageSectionSchema=z.discriminatedUnion('type',[
+  z.strictObject({type:z.literal('hero'),...base,...photo,eyebrow:txt(80),primary:button.optional(),secondary:button.optional()}),
+  z.strictObject({type:z.literal('text'),...base,...photo,button:button.optional()}),
+  z.strictObject({type:z.literal('products'),...base,picks,limit}),
+  z.strictObject({type:z.literal('programs'),...base,picks,limit}),
+  z.strictObject({type:z.literal('schedule'),...base}),
+  z.strictObject({type:z.literal('steps'),...base,items:z.array(point).max(12)}),
+  z.strictObject({type:z.literal('cards'),...base,items:z.array(point).max(24)}),
+  z.strictObject({type:z.literal('gallery'),...base,items:z.array(z.strictObject({...photo,caption:txt(200)}).refine(p=>!!p.image&&!!p.alt,'Lengkapi foto dan deskripsinya.')).max(24)}),
+  z.strictObject({type:z.literal('videos'),...base}),
+  z.strictObject({type:z.literal('articles'),...base,limit}),
+  z.strictObject({type:z.literal('faq'),...base,items:z.array(z.strictObject({q:required(200),a:required(1500)})).max(30)}),
+  z.strictObject({type:z.literal('contact'),...base,address:txt(300),hours:txt(300),mapsUrl:publicLink}),
+  z.strictObject({type:z.literal('tool'),...base,tool:z.enum(['garden','growth','nutrient'])}),
+  z.strictObject({type:z.literal('cta'),...base,primary:button.optional(),secondary:button.optional()}),
+]);
+export type PageSection=z.infer<typeof pageSectionSchema>;
+export type SectionType=PageSection['type'];
+export const sectionLabels:Record<SectionType,string>={hero:'Pembuka',text:'Teks dan foto',products:'Produk pilihan',programs:'Program pilihan',schedule:'Jadwal terbuka',steps:'Tahapan',cards:'Kartu',gallery:'Galeri foto',videos:'Video',articles:'Artikel',faq:'Tanya jawab',contact:'Alamat dan jam buka',tool:'Simulasi',cta:'Ajakan'};
+const pageSchema=z.strictObject({title:required(70),description:required(200),image:publicAsset,sections:z.array(pageSectionSchema).max(24).refine(a=>new Set(a.map(s=>s.id)).size===a.length,'ID bagian tidak boleh ganda.')});
+export type PageContent=z.infer<typeof pageSchema>;
+const articleSchema=z.strictObject({title:required(160),category:required(60),summary:required(300),...photo,sort_order:z.number().int().min(0).max(9999),status:z.enum(['draft','ready','archived']),sections:z.array(z.strictObject({heading:txt(160),body:required(4000)})).min(1).max(20)});
+export type Article=z.infer<typeof articleSchema>;
 export type CatalogProduct=z.infer<typeof productSchema>;
 export type CatalogProgram=z.infer<typeof programSchema>;
-export const cmsSchemas={site_settings:settingsSchema,site_strings:stringSchema,page_sections:sectionSchema,content_posts:postSchema,content_placements:placementSchema,catalog_products:productSchema,catalog_programs:programSchema};
+export const cmsSchemas={site_settings:settingsSchema,site_strings:stringSchema,page_sections:sectionSchema,content_posts:postSchema,content_placements:placementSchema,catalog_products:productSchema,catalog_programs:programSchema,pages:pageSchema,articles:articleSchema};
 export type CmsSettings=z.infer<typeof settingsSchema>;
 export type CmsPost=z.infer<typeof postSchema>;
 export type CmsPlacement=z.infer<typeof placementSchema>;
@@ -96,7 +133,8 @@ export function parseCmsMutation(groupInput:unknown,idInput:unknown,data:unknown
   if(group==='site_settings'&&id!=='global')throw new Error('Pengaturan global tidak valid.');
   if(group==='site_strings'&&!cmsStringKeys.includes(id))throw new Error('Teks belum terhubung ke komponen website.');
   if(group==='page_sections'&&!videoPages.some(p=>id===p+':video-gallery'))throw new Error('Section belum didukung.');
-  if((group==='catalog_products'||group==='catalog_programs')&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))throw new Error('Slug katalog harus huruf kecil, angka, dan tanda hubung.');
+  if(group==='pages'&&!sitePages.some(p=>p===id))throw new Error('Halaman tidak dikenal.');
+  if((group==='catalog_products'||group==='catalog_programs'||group==='articles')&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))throw new Error('Slug katalog harus huruf kecil, angka, dan tanda hubung.');
   const parsed=data===null?null:cmsSchemas[group].parse(data);
   if(group==='site_strings'&&parsed&&(/\.heading$|\.title$|\.cta_(primary|secondary)$/.test(id))&&(parsed as {value:string}).value.length>150)throw new Error('Judul atau tombol maksimal 150 karakter.');
   if(group==='page_sections'&&parsed&&id!==(parsed as z.infer<typeof sectionSchema>).page_key+':video-gallery')throw new Error('ID section tidak sesuai.');

@@ -25,7 +25,7 @@ import { generateDemoDataset } from '../src/data/demo/seed.ts';
 import { monitoringLogSchema, incidentSchema, customerSchema } from '../src/domain/validation.ts';
 import { z } from 'zod';
 import { parseCmsMutation } from '../src/domain/websiteCms.ts';
-import { catalogMappingError,cmsRpcError } from '../src/domain/catalogMapping.ts';
+import { cmsRpcError } from '../src/domain/catalogMapping.ts';
 import { monitoringV2Schema } from '../src/domain/monitoringMeasurements.ts';
 import { parseWorkrow, updateWorktable, visibleWorktables, worktableDefinition } from '../src/domain/worktables.ts';
 import { projectStaff, projectSharedSettings, readCommandEnvelope } from '../src/domain/cloudBoundary.ts';
@@ -341,10 +341,6 @@ async function handle(req){
    if(command==='cmsMutate'){
     const v=parseCmsMutation(args[0],args[1],args[2]);
     if(v.data===null&&v.group.startsWith('catalog_'))fail('Arsipkan produk atau program untuk mempertahankan riwayat.',400);
-    if(v.group==='catalog_products'&&v.data?.status==='ready'){
-     const message=catalogMappingError(v.data,await db.inventoryItems.get(v.data.inventory_item_id));
-     if(message)fail(message,400);
-    }
     rpc='pf_cms_mutate';params={...params,p_expected:int(args[3],0,2147483646),p_group:v.group,p_id:v.id,p_data:v.data};
    }
    if(command==='cmsPublish'){rpc='pf_cms_publish';params={...params,p_expected:int(args[0],0,2147483646)};}
