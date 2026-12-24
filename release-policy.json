@@ -1,11 +1,8 @@
 {
-  "version": "2.2.22",
+  "version": "2.2.23",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Persediaan menampilkan nutrisi, pH Up, pH Down, dan benih yang sudah dipakai tetapi belum dikurangi dari stok. Periksa jumlahnya, lalu simpan. Tidak akan terpotong dua kali.",
-    "Setiap pemberitahuan punya tombol Kirim ke WhatsApp.",
-    "Batas aman air dan langkahnya terisi otomatis dari hasil riset untuk sayuran yang belum punya angka kebun, dan ditandai sementara. Skala alat ukur PPM bisa dipilih, 500 atau 700.",
-    "Pertanyaan sebelum menghapus kini memakai tampilan aplikasi.",
-    "Website Manager: foto produk dan program bisa diganti langsung dari tabel."
+    "Barang di Persediaan bisa diberi tanggal kedaluwarsa. Tanggal yang sudah lewat tampil merah.",
+    "HP yang mengaktifkan notifikasi mendapat ringkasan setiap pagi: panen, stok menipis, dan invoice lewat tempo. Notifikasi lain tetap datang sepanjang hari seperti biasa."
   ]
 }
