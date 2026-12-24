@@ -1,14 +1,10 @@
 {
-  "version": "2.2.18",
+  "version": "2.2.19",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Monitoring tetap bisa disimpan saat internet mati, lalu terkirim sendiri satu kali.",
-    "Batas aman pH dan PPM, suhu air, air ditambah, dan cuaca bisa dicatat.",
-    "Tugas rutin muncul sendiri, lengkap dengan langkah kerjanya.",
-    "Tim bisa mengajukan Permintaan Belanja di Persediaan, lalu pengurus pembelian menyetujui.",
-    "Retur penjualan bisa menambah stok dan memotong tagihan.",
-    "Pesanan bisa dijadikan langganan mingguan.",
-    "Template isi invoice bisa disimpan dan dipakai lagi.",
-    "Manajer bisa membuka Penjualan dan Pelatihan."
+    "Beranda dibuka dengan Kerjakan sekarang: pekerjaan yang mendesak ada di atas.",
+    "Pencarian seluruh aplikasi: tekan Ctrl K, atau kaca pembesar di HP.",
+    "Kalender agenda diisi dan diubah dengan klik dua kali. Di HP, ketuk dua kali.",
+    "Grafik pH dan PPM menampilkan batas aman, dan batasnya bisa diubah per sayuran."
   ]
 }
