@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import { useEffect,useRef,useState,useSyncExternalStore,type ReactNode } from 'react';
 import { DownloadCloud,AlertTriangle } from 'lucide-react';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
@@ -25,7 +26,7 @@ function useDraftSafety(root:React.RefObject<HTMLDivElement>){
   el.addEventListener('input',input,true);el.addEventListener('change',input,true);el.addEventListener('reset',reset,true);
   scan();return ()=>{observer.disconnect();el.removeEventListener('input',input,true);el.removeEventListener('change',input,true);el.removeEventListener('reset',reset,true);};
  },[root]);
- const acknowledge=()=>{if(window.confirm('Pastikan semua perubahan sudah disimpan atau memang ingin dibatalkan. Lanjutkan pembaruan?')){dirty.current.clear();setDraft(false);}};
+ const acknowledge=async()=>{if(await askConfirm('Pastikan semua perubahan sudah disimpan atau memang ingin dibatalkan. Lanjutkan pembaruan?','Lanjutkan pembaruan')){dirty.current.clear();setDraft(false);}};
  return {draft,dialog,acknowledge};
 }
 export function UpdateShell({children}:{children:ReactNode}){

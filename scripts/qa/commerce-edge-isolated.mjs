@@ -155,5 +155,12 @@ try{
   await req('saveCrop',[v.id,{...crop,limits:{phMin:8,phMax:6}}],'qa-owner',version,400);await req('saveCrop',[v.id,{...crop,limits:{phMax:null}}],'qa-op',version,403);
   console.log('PASS recurring tasks create one next schedule, steps are checked, crop water limits kept when absent and validated');
  }
+ {
+  const get=async()=>(await req('snapshot',[],'qa-owner',null)).data.inventoryItems.find(i=>i.sku==='EXP1'),save=async(expiryDate,status)=>{const i=await get();return req('updateInventoryMasterTx',[{id:i.id,expectedUpdatedAt:i.updatedAt,expectedStockMilli:0,fields:{sku:i.sku,name:i.name,minStockMilli:0,storageLocation:'',notes:'',...expiryDate},stockCorrection:null}],'qa-owner',version,...(status?[status]:[]));};
+  for(const i of payload.inventoryItems)i.sku??=i.id;
+  await req('createInventoryItem',[{sku:'EXP1',name:'Benih QA',category:'BENIH',unit:'pcs',minStock:0,expiryDate:'2027-02-01'}]);assert.equal((await get()).expiryDate,'2027-02-01');
+  await save({});assert.equal((await get()).expiryDate,'2027-02-01');await save({expiryDate:'2027-03-01'});assert.equal((await get()).expiryDate,'2027-03-01');await save({expiryDate:'besok'},400);await save({expiryDate:null});assert.equal((await get()).expiryDate,undefined);
+  console.log('PASS item expiry date saved, kept when absent, validated and cleared');
+ }
  if(process.env.PF_IMPORT_BROWSER)await (await import("./import-browser.mjs")).exercise(handler);
 }finally{await fs.rm(dir,{recursive:true,force:true});}

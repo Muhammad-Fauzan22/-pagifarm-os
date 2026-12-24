@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import React, { useState } from 'react';
 import { Plus, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import {
@@ -56,8 +57,8 @@ export const DynamicOptionsEditor: React.FC = () => {
     persist(toggleDynamicOption(options, activeGroup, id));
   };
 
-  const handleReset = () => {
-    if (!window.confirm('Kembalikan seluruh pilihan dropdown ke bawaan awal?')) return;
+  const handleReset = async () => {
+    if (!(await askConfirm('Kembalikan seluruh pilihan dropdown ke bawaan awal?', 'Kembalikan', true))) return;
     persist(DEFAULT_DYNAMIC_OPTIONS);
   };
 

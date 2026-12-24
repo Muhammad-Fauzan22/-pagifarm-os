@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Camera,Loader2,X} from 'lucide-react';
 import {useApp} from '@/app/providers/AppContext';
@@ -26,7 +27,7 @@ export function IncidentPhotos({incidentId,canAdd}:{incidentId:string;canAdd:boo
  useEffect(()=>{void load();},[load]);
  const add=async(files:File[])=>{if(!files.length||!photos)return;const free=MAX_PHOTOS-photos.length;setBusy(true);const failed=await addPhotos(incidentId,files.slice(0,free));await load();setBusy(false);
   if(failed)notify(failed+' foto gagal diunggah. Periksa koneksi, lalu coba lagi.','error');else notify(files.length>free?`Foto tersimpan. Paling banyak ${MAX_PHOTOS} foto per temuan.`:'Foto tersimpan.');};
- const remove=async(path:string)=>{if(!window.confirm('Hapus foto ini? Foto tidak bisa dikembalikan.'))return;try{await removePhoto(path);await load();}catch(e){notify((e as Error).message,'error');}};
+ const remove=async(path:string)=>{if(!await askConfirm('Hapus foto ini? Foto tidak bisa dikembalikan.','Hapus foto',true))return;try{await removePhoto(path);await load();}catch(e){notify((e as Error).message,'error');}};
  if(photos&&!photos.length&&!canAdd&&!error)return null;
  return <section aria-label="Foto temuan"><h3 className="mb-2 text-sm font-semibold text-ink">Foto</h3>
   {error&&<p role="alert" className="mb-2 text-sm text-status-danger">{error} <button type="button" className="underline" onClick={()=>void load()}>Muat ulang</button></p>}

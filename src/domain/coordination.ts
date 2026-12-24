@@ -31,3 +31,6 @@ export const isTaskOverdue = (task: {dueDate:string;dueTime?:string;status:strin
 export function formatJakartaTimestamp(value: string) {
   return new Intl.DateTimeFormat('id-ID', {timeZone:'Asia/Jakarta', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date(value)) + ' WIB';
 }
+
+/** Isi pesan mengikuti yang tampil di layar, ditambah alamat halamannya bila ada. */
+export const notificationText=(n:Pick<AppNotification,'title'|'message'|'linkPath'>,origin:string)=>['*'+n.title.trim()+'*',n.message.trim(),...(n.linkPath&&n.linkPath!=='/notifikasi'&&n.linkPath.startsWith('/')?[origin+n.linkPath]:[])].filter(Boolean).join('\n\n');

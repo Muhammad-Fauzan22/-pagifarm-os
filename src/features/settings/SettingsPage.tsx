@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import { serverReady } from '@/app/serverReady';
 import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
@@ -28,7 +29,7 @@ export const SettingsPage: React.FC = () => {
   const supa = getSupabaseProductionStatus();
 
   const handleReset = async () => {
-    if (!window.confirm('Atur ulang seluruh data simulasi ke kondisi awal? Perubahan lokal akan diganti.')) return;
+    if (!(await askConfirm('Atur ulang seluruh data simulasi ke kondisi awal? Perubahan lokal akan diganti.', 'Atur ulang', true))) return;
     setBusy(true);
     try {
       await resetDemo();
@@ -38,7 +39,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   const handleClear = async () => {
-    if (!window.confirm('Kosongkan seluruh data simulasi di penyimpanan lokal browser ini?')) return;
+    if (!(await askConfirm('Kosongkan seluruh data simulasi di penyimpanan lokal browser ini?', 'Kosongkan', true))) return;
     setBusy(true);
     try {
       await clearDemoDatabase();

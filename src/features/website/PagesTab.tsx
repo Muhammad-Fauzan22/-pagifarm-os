@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {useState} from 'react';
 import {ChevronDown,Eye,EyeOff} from 'lucide-react';
 import {Button,Input,Select,Textarea} from '@/components/ui';
@@ -35,7 +36,7 @@ export function PagesTab(){
       <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-ink-secondary hover:bg-canvas sm:h-9 sm:w-9" aria-pressed={!s.hidden} aria-label={(s.hidden?'Tampilkan ':'Sembunyikan ')+name} title={s.hidden?'Tampilkan':'Sembunyikan'} onClick={()=>{const next={...s};if(s.hidden)delete next.hidden;else next.hidden=true;edit(s.id,next);}}>{s.hidden?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button>
       <RowButtons at={i} count={value.sections.length} name={name} move={to=>put(moved(value.sections,i,to))}/></div>
      {on&&<div className="space-y-4 border-t border-line bg-canvas/50 p-3 sm:p-4"><Fields fields={SECTION_FIELDS[s.type]} value={s as unknown as Record<string,unknown>} set={v=>edit(s.id,v as unknown as PageSection)}/>
-      <Button size="sm" variant="ghost" onClick={()=>{if(window.confirm(`Hapus bagian “${name}” dari halaman ini?`)){put(value.sections.filter(x=>x.id!==s.id));setOpen(null);}}}>Hapus bagian ini</Button></div>}
+      <Button size="sm" variant="ghost" onClick={async()=>{if(await askConfirm(`Hapus bagian “${name}” dari halaman ini?`,'Hapus bagian',true)){put(value.sections.filter(x=>x.id!==s.id));setOpen(null);}}}>Hapus bagian ini</Button></div>}
     </li>;})}</ol>
     <div className="flex items-end gap-2"><Select label="Tambah bagian" value={adding} options={[{value:'',label:'Pilih jenis bagian'},...(Object.keys(sectionLabels) as SectionType[]).map(t=>({value:t,label:sectionLabels[t]+': '+SECTION_HELP[t].toLowerCase()}))]} onChange={e=>setAdding(e.target.value as SectionType|'')}/>
      <Button variant="outline" className="shrink-0" disabled={!adding||value.sections.length>=24} onClick={()=>{if(!adding)return;const s=newSection(adding,value.sections.map(x=>x.id));put([...value.sections,s]);setAdding('');focus(s.id);}}>Tambah</Button></div>

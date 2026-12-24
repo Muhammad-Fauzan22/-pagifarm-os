@@ -1,15 +1,17 @@
+import {askConfirm} from '@/components/ui/confirm';
+import {whatsAppShare} from '@/domain/invoicePayment';
 import {PushCard} from './PushCard';
 import {useCanVisit} from '@/app/router/useVisit';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Megaphone, Send, Clock, CheckCheck } from 'lucide-react';
+import { Megaphone, Send, Clock, CheckCheck, MessageCircle } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
 import { createNotificationDirectiveTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { ROLE_LABELS } from '@/domain/constants';
-import { formatJakartaTimestamp, isScheduled, isDirective, notificationRead, visibleNotification, jakartaDateTime } from '@/domain/coordination';
+import { formatJakartaTimestamp, isScheduled, isDirective, notificationRead, visibleNotification, jakartaDateTime, notificationText } from '@/domain/coordination';
 import { getJakartaToday, getJakartaTime } from '@/utils/format';
 import type { AppNotification, UserRole } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, PageHeader, Select, Textarea } from '@/components/ui';
@@ -46,7 +48,7 @@ export const NotificationsPage: React.FC = () => {
     }catch(e){notify((e as Error).message,'error');}finally{setBusy(false);}
   };
   const cancel=async(n:AppNotification)=>{
-    if(!window.confirm('Batalkan pengiriman pemberitahuan ini?'))return;
+    if(!await askConfirm('Batalkan pengiriman pemberitahuan ini?','Batalkan pengiriman',true))return;
     try{if(isCloud)await cloudCommand('cancelNotification',[n.id]);else await db.notifications.update(n.id,{cancelledAt:new Date().toISOString()});notify('Jadwal dibatalkan.');}catch(e){notify((e as Error).message,'error');}
   };
   const move=async(e:React.FormEvent)=>{
@@ -78,7 +80,7 @@ export const NotificationsPage: React.FC = () => {
       <div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-sm break-words">{n.title}</h3><Badge tone={isScheduled(n)?'info':notificationRead(n,currentUser.id)?'neutral':'warning'}>{isScheduled(n)?'Terjadwal':notificationRead(n,currentUser.id)?'Dibaca':'Baru'}</Badge></div>
       <p className="text-sm text-ink-secondary whitespace-pre-wrap break-words">{n.message}</p>
       <p className="text-xs text-ink-muted">{formatJakartaTimestamp(n.scheduledAt||n.createdAt)} · {n.senderName||'Sistem'} · {n.targetUserId?staff.find(s=>s.id===n.targetUserId)?.fullName||'Pegawai':n.targetRole&&n.targetRole!=='ALL'?ROLE_LABELS[n.targetRole]:'Semua tim'}</p>
-      <div className="flex flex-wrap gap-2">{isScheduled(n)?(currentUser.role==='OWNER'||n.senderId===currentUser.id)&&<><Button size="sm" variant="outline" onClick={()=>setReschedule({id:n.id,date:getJakartaToday(),time:getJakartaTime().slice(0,5)})}>Ubah jadwal</Button><Button size="sm" variant="ghost" onClick={()=>cancel(n)}>Batalkan</Button></>:<Button size="sm" variant="outline" onClick={async()=>{try{await markRead(n);if(n.linkPath!=='/notifikasi'&&allowed(n.linkPath))navigate(n.linkPath);}catch(e){notify((e as Error).message,'error');}}}>{n.linkPath==='/notifikasi'||!allowed(n.linkPath)?'Tandai dibaca':'Buka detail'}</Button>}</div>
+      <div className="flex flex-wrap gap-2">{isScheduled(n)?(currentUser.role==='OWNER'||n.senderId===currentUser.id)&&<><Button size="sm" variant="outline" onClick={()=>setReschedule({id:n.id,date:getJakartaToday(),time:getJakartaTime().slice(0,5)})}>Ubah jadwal</Button><Button size="sm" variant="ghost" onClick={()=>cancel(n)}>Batalkan</Button></>:<Button size="sm" variant="outline" onClick={async()=>{try{await markRead(n);if(n.linkPath!=='/notifikasi'&&allowed(n.linkPath))navigate(n.linkPath);}catch(e){notify((e as Error).message,'error');}}}>{n.linkPath==='/notifikasi'||!allowed(n.linkPath)?'Tandai dibaca':'Buka detail'}</Button>}<a href={whatsAppShare(notificationText(n,window.location.origin))} target="_blank" rel="noopener noreferrer" aria-label={'Kirim ke WhatsApp: '+n.title} className="inline-flex min-h-9 items-center gap-1.5 rounded-input border border-line px-3 text-xs font-medium text-ink hover:bg-canvas"><MessageCircle className="w-4 h-4"/> Kirim ke WhatsApp</a></div>
     </div>)}</Card>
   </div>;
 };

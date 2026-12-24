@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {useCanVisit} from '@/app/router/useVisit';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
@@ -101,7 +102,7 @@ export const DashboardCalendarWidget:React.FC=()=>{
   else notify('Agenda ini hanya bisa diubah oleh pembuatnya atau pengelola agenda.','error');
  };
  const saveConfig=async(e:React.FormEvent)=>{e.preventDefault();try{const v=lead.trim()===''?null:Number(lead)*Number(leadUnit);if(v!==null&&(!Number.isInteger(v)||v<0||v>525600))throw new Error('Pengingat harus 0–525600 menit.');if(isCloud)await cloudCommand('setReminderLead',[v]);else if(settings)await db.settings.update(settings.id,{reminderLeadMinutes:v});setConfigOpen(false);notify('Pengaturan pengingat disimpan.');}catch(e){notify((e as Error).message,'error');}};
- const cancel=async(id:string)=>{if(!window.confirm('Batalkan agenda ini?'))return;try{await cancelAgenda(id);notify('Agenda dibatalkan.');}catch(e){notify((e as Error).message,'error');}};
+ const cancel=async(id:string)=>{if(!await askConfirm('Batalkan agenda ini?','Batalkan agenda',true))return;try{await cancelAgenda(id);notify('Agenda dibatalkan.');}catch(e){notify((e as Error).message,'error');}};
  const activeReminder=(e:AgendaEvent)=>{const at=e.reminderAt||(defaultLead!=null?reminderTime(e.date,e.time||'23:59',defaultLead):undefined);return at&&Date.parse(at)<=Date.now()&&Date.parse(jakartaDateTime(e.date,e.time||'23:59'))>=Date.now();};
  const byDay=new Map<string,AgendaEvent[]>();for(const e of all)byDay.set(e.date,[...(byDay.get(e.date)??[]),e]);
  return <Card className="min-w-0"><section ref={section} id="agenda" className="scroll-mt-24 space-y-3">

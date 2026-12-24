@@ -35,7 +35,7 @@ export async function updateSupplierMasterTx(input:SupplierEdit,actor:StaffProfi
   await writeAuditLog(actor,'UPDATE_SUPPLIER','suppliers',old.id,'Data pemasok diperbarui.');return next;
  });
 }
-const inventoryEdit=z.strictObject({id:key,expectedUpdatedAt:stamp,expectedStockMilli:milli,fields:z.strictObject({sku:z.string().trim().min(1).max(40),name:z.string().trim().min(2).max(120),minStockMilli:milli,storageLocation:z.string().trim().max(120),notes:z.string().trim().max(500)}),stockCorrection:z.strictObject({requestId:z.uuid(),targetMilli:milli,reason:z.string().trim().min(5).max(500)}).nullable()});
+const inventoryEdit=z.strictObject({id:key,expectedUpdatedAt:stamp,expectedStockMilli:milli,fields:z.strictObject({sku:z.string().trim().min(1).max(40),name:z.string().trim().min(2).max(120),minStockMilli:milli,storageLocation:z.string().trim().max(120),notes:z.string().trim().max(500),expiryDate:z.iso.date().nullable().optional()}),stockCorrection:z.strictObject({requestId:z.uuid(),targetMilli:milli,reason:z.string().trim().min(5).max(500)}).nullable()});
 export type InventoryEdit=z.input<typeof inventoryEdit>;
 const toMilli=(n:number)=>{const m=Math.round(n*1000);if(!Number.isSafeInteger(m)||m<0||Math.abs(n*1000-m)>0.000001)throw new Error('Saldo atau satuan historis belum konsisten.');return m;};
 export async function updateInventoryMasterTx(input:InventoryEdit,actor:StaffProfile){
@@ -64,7 +64,7 @@ export async function updateInventoryMasterTx(input:InventoryEdit,actor:StaffPro
     current=target/1000;
    }
   }
-  const next={...old,sku,name:v.fields.name,minStock:v.fields.minStockMilli/1000,storageLocation:v.fields.storageLocation,notes:v.fields.notes,currentStock:current,stockInitializationPending:v.stockCorrection?false:old.stockInitializationPending,updatedAt:now};
+  const next={...old,sku,name:v.fields.name,minStock:v.fields.minStockMilli/1000,storageLocation:v.fields.storageLocation,notes:v.fields.notes,expiryDate:v.fields.expiryDate===undefined?old.expiryDate:v.fields.expiryDate??undefined,currentStock:current,stockInitializationPending:v.stockCorrection?false:old.stockInitializationPending,updatedAt:now};
   await db.inventoryItems.put(next);await writeAuditLog(actor,'UPDATE_INVENTORY_MASTER','inventory_items',old.id,'Data master barang diperbarui; satuan dan saldo awal dipertahankan.');return next;
  });
 }

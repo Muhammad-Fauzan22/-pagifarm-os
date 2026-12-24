@@ -39,7 +39,7 @@ export function StockUseDialog({items,movements,monitoring=[],start,onClose}:{it
   {error&&<ErrorBanner message={error}/>}
   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Jenis catatan">{(Object.keys(KINDS) as UseKind[]).map(x=><button key={x} type="button" disabled={busy} aria-pressed={x===kind} onClick={()=>{setKind(x);setNotes('');setError('');}} className={'min-h-11 rounded-input border px-3 text-sm font-medium '+(x===kind?'bg-forest text-on-brand border-forest':'border-line text-ink')}>{KINDS[x].label}</button>)}</div>
   <Input label="Tanggal" type="date" required disabled={busy} max={getJakartaToday()} value={date} onChange={e=>setDate(e.target.value)}/>
-  {added.length>0&&<p className="rounded-input bg-canvas p-3 text-sm text-ink-secondary">Monitoring tanggal ini mencatat tambahan {added.join(', ')}.</p>}
+  {added.length>0&&<p className="rounded-input bg-canvas p-3 text-sm text-ink-secondary">Monitoring tanggal ini mencatat tambahan {added.join(', ')}. Untuk bahan itu pakai “Kurangi stok” di halaman Persediaan, supaya tidak tercatat dua kali.</p>}
   {lines.map((l,i)=>{const item=byId.get(l.itemId);return <div key={l.key} className="grid grid-cols-[1fr_auto] gap-2 items-end border-b border-line pb-3">
    <div className="grid gap-2 sm:grid-cols-[1fr_9rem]">
     <Select label={'Barang '+(i+1)} required disabled={busy} value={l.itemId} onChange={e=>edit(l.key,{itemId:e.target.value})} options={[{value:'',label:'Pilih barang'},...ready.map(x=>({value:x.id,label:x.name+' (sisa '+formatQty(x.currentStock)+' '+x.unit+')'}))]}/>
