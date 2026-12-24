@@ -1,8 +1,12 @@
 {
-  "version": "2.2.23",
+  "version": "2.2.24",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Barang di Persediaan bisa diberi tanggal kedaluwarsa. Tanggal yang sudah lewat tampil merah.",
-    "HP yang mengaktifkan notifikasi mendapat ringkasan setiap pagi: panen, stok menipis, dan invoice lewat tempo. Notifikasi lain tetap datang sepanjang hari seperti biasa."
+    "Tabel di HP tampil sebagai kartu, dan tombol simpan selalu terlihat.",
+    "Temuan bisa diselesaikan dengan memilih status dan menulis tindakannya.",
+    "Laporan temuan baru tidak lagi otomatis memilih meja A1, jadi pilih mejanya sendiri.",
+    "Warna di Peta Kebun bisa ditekan untuk menyaring meja.",
+    "Kolom status di laptop tidak lagi terpotong.",
+    "Website Manager memuat 24 panduan terbaru."
   ]
 }
