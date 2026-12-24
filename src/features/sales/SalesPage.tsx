@@ -1,9 +1,10 @@
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {findTariff} from '@/domain/commercialWorkflow';
 import type {Customer} from '@/types/entities';
-import React, { useState } from 'react';
+import React, { useEffect,useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRowTools } from '@/components/ui/useRowTools';
+import { MoreFields } from '@/components/ui/MoreFields';
 import { ReasonField } from '@/components/ui/ReasonField';
 import { FileDown,Files,Plus,Trash2 } from 'lucide-react';
 import { printInvoice } from '@/services/reporting/printInvoice';
@@ -45,6 +46,8 @@ export const SalesPage:React.FC=()=>{
  const manage=can('sales.manage'),cancelled=(orders??[]).filter(o=>o.orderStatus==='DIBATALKAN').length;
  const rows=(orders??[]).filter(o=>showCancelled||o.orderStatus!=='DIBATALKAN').sort((a,b)=>b.orderDate.localeCompare(a.orderDate));
  const newOrder=()=>{setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);};
+ const [params,setParams]=useSearchParams();
+ useEffect(()=>{if(params.get('action')!=='new')return;if(can('sales.manage')){setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);}const next=new URLSearchParams(params);next.delete('action');setParams(next,{replace:true});},[params,setParams,can]);
  const invoiceOf=(o:SalesOrder)=>invoices?.find(i=>o.groupedInvoiceId?i.id===o.groupedInvoiceId:i.salesOrderId===o.id&&!i.billingCancelled);
  const download=async(o:SalesOrder)=>{const invoice=invoiceOf(o);if(!invoice){notify('Invoice pesanan ini belum tersedia.','error');return;}try{await printInvoice({invoice,customer:customers?.find(c=>c.id===o.customerId),orders:orders??[]});}catch(e){notify(e instanceof Error?e.message:'Gagal membuat PDF.','error');}};
  const mayInvoice=can('receivables.view'),mayGroup=manage&&can('receivables.manage');
@@ -97,11 +100,10 @@ export const SalesPage:React.FC=()=>{
     {error&&<ErrorBanner message={error}/>}
     {editing&&<p className="text-sm text-ink-secondary">Hanya pesanan yang belum dibayar atau dikirim dapat dikoreksi. Nomor pesanan dan faktur tetap; histori asli tersimpan.</p>}
     <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!window.confirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>applyTariff(l,customerById.get(id)))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
-    <div className="grid grid-cols-2 gap-3"><Input label="Tanggal Pesan" type="date" required max={getJakartaToday()} disabled={busy} value={form.orderDate} onChange={e=>setForm({...form,orderDate:e.target.value})}/><Input label="Rencana Pengiriman" type="date" required disabled={busy} min={form.orderDate} value={form.deliveryDate} onChange={e=>setForm({...form,deliveryDate:e.target.value})}/></div>
+    <Input label="Rencana Pengiriman" type="date" required disabled={busy} min={form.orderDate} value={form.deliveryDate} onChange={e=>setForm({...form,deliveryDate:e.target.value})}/>
     {form.items.map((l,i)=><Card key={l.key} className="space-y-3" padding="sm">
       <div className="flex justify-between items-center"><strong className="text-sm">Item {i+1}</strong><Button variant="ghost" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter(x=>x.key!==l.key)}))} aria-label={'Hapus item '+(i+1)}><Trash2 className="w-4 h-4"/></Button></div>
       <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={e=>{if(l.cropVarietyId&&(l.price||l.quantity)&&!window.confirm('Ganti komoditas dan gunakan tarif yang sesuai?'))return;editLine(l.key,applyTariff({...l,cropVarietyId:e.target.value,inventoryItemId:''},customerById.get(form.customerId)));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
-      <Select label="Item stok (boleh ditentukan saat pengiriman)" disabled={busy} value={l.inventoryItemId} onChange={e=>editLine(l.key,{inventoryItemId:e.target.value})} options={stockOptions}/>
       <div className="grid grid-cols-2 gap-3">
        <Select label="Satuan jual" disabled={busy} value={l.mode} onChange={e=>editLine(l.key,{mode:e.target.value,quantity:'',packWeight:'',price:''})} options={[{value:'kg',label:'Per kg'},{value:'pack',label:'Per pack'}]}/>
        <Input label={l.mode==='pack'?'Jumlah pack':'Berat (kg)'} type="number" required disabled={busy} step={l.mode==='pack'?'1':'0.001'} min={l.mode==='pack'?'1':'0.001'} value={l.quantity} onChange={e=>editLine(l.key,{quantity:e.target.value})}/>
@@ -110,8 +112,12 @@ export const SalesPage:React.FC=()=>{
       </div>
     </Card>)}
     <Button variant="outline" disabled={busy||form.items.length>=30} onClick={()=>setForm(f=>({...f,items:[...f.items,applyTariff(newLine(),customerById.get(f.customerId))]}))}><Plus className="w-4 h-4"/> Tambah Item</Button>
-    <div className="grid grid-cols-2 gap-3"><Input label="Diskon (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.discountIdr} onChange={e=>setForm({...form,discountIdr:e.target.value})}/><Input label="Ongkir (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.deliveryFeeIdr} onChange={e=>setForm({...form,deliveryFeeIdr:e.target.value})}/></div>
-    <Textarea label="Catatan (opsional)" maxLength={500} disabled={busy} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/>
+    <MoreFields key={editing?.id??form.requestId} open={!!editing} summary={'Tanggal pesan '+formatDateShort(form.orderDate)+', diskon '+formatCurrency(Number(form.discountIdr)||0)+', ongkir '+formatCurrency(Number(form.deliveryFeeIdr)||0)}>
+     <Input label="Tanggal Pesan" type="date" required max={getJakartaToday()} disabled={busy} value={form.orderDate} onChange={e=>setForm({...form,orderDate:e.target.value})}/>
+     <div className="grid grid-cols-2 gap-3"><Input label="Diskon (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.discountIdr} onChange={e=>setForm({...form,discountIdr:e.target.value})}/><Input label="Ongkir (Rp)" type="number" min="0" step="1" required disabled={busy} value={form.deliveryFeeIdr} onChange={e=>setForm({...form,deliveryFeeIdr:e.target.value})}/></div>
+     <Textarea label="Catatan (opsional)" maxLength={500} disabled={busy} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/>
+     {form.items.map((l,i)=><Select key={l.key} label={'Item stok untuk '+(crops.find(c=>c.id===l.cropVarietyId)?.varietyName??'item '+(i+1))} hint="Boleh ditentukan saat pengiriman." disabled={busy} value={l.inventoryItemId} onChange={e=>editLine(l.key,{inventoryItemId:e.target.value})} options={stockOptions}/>)}
+    </MoreFields>
     {editing&&<ReasonField label="Alasan koreksi" disabled={busy} value={reason} onChange={setReason}/>}
     <div className="bg-canvas rounded-input p-3 text-sm">Total faktur: <strong>{total===null?'Lengkapi data':formatCurrency(total)}</strong></div>
     <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Pesanan':'Simpan Pesanan'}</Button></div>

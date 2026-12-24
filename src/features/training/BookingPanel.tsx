@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {CheckCheck,Coins} from 'lucide-react';
+import {MoreFields} from '@/components/ui/MoreFields';
 import {InlineEditableCell} from '@/components/ui/InlineEditableCell';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {useLiveQuery} from 'dexie-react-hooks';
@@ -8,7 +9,7 @@ import {saveBookingTx,finishBookingTx,setTrainingPackageTx} from '@/repositories
 import {useApp} from '@/app/providers/AppContext';
 import {facilities,bookingTotal,type BookingInput,type TrainingPackage} from '@/domain/commercialWorkflow';
 import {Button,Card,Input,Select,Textarea,Modal,ErrorBanner,Badge} from '@/components/ui';
-import {formatCurrency,formatDateShort,getJakartaToday} from '@/utils/format';
+import {addCalendarDays,formatCurrency,formatDateShort,getJakartaToday} from '@/utils/format';
 import {generateId} from '@/utils/id';
 import type {TrainingEvent} from '@/types/entities';
 import {printInvoice} from '@/services/reporting/printInvoice';
@@ -18,6 +19,10 @@ function FacilityChecks({chosen,onChange}:{chosen:Facility[];onChange:(a:Facilit
  return <fieldset className="space-y-2"><legend className="font-medium">Fasilitas & materi invoice</legend><div className="grid sm:grid-cols-2 gap-2">{facilities.map(f=><label key={f} className="flex gap-2 text-sm items-center"><input type="checkbox" checked={chosen.includes(f)} onChange={e=>onChange(e.target.checked?[...chosen,f]:chosen.filter(x=>x!==f))}/>{f}</label>)}</div></fieldset>;
 }
 const blank=():BookingInput=>({id:generateId(),expectedUpdatedAt:null,customerId:'',packageId:null,title:'',syllabus:'',bookingDate:getJakartaToday(),eventDate:'',participants:1,companions:0,basis:'peserta',priceIdr:0,facilities:[],dpRequiredIdr:0,dpDueDate:'',dueDate:''});
+/** Tenggat DP seminggu sebelum acara dan pelunasan di hari acara, kecuali sudah diubah sendiri. */
+const deadlines=(booking:string,event:string)=>{const week=event?addCalendarDays(event,-7):'';return {dpDueDate:week&&week<booking?booking:week,dueDate:event};};
+const withEventDate=(f:BookingInput,eventDate:string):BookingInput=>{const auto=deadlines(f.bookingDate,f.eventDate),next=deadlines(f.bookingDate,eventDate);
+ return {...f,eventDate,dpDueDate:!f.dpDueDate||f.dpDueDate===auto.dpDueDate?next.dpDueDate:f.dpDueDate,dueDate:!f.dueDate||f.dueDate===auto.dueDate?next.dueDate:f.dueDate};};
 export function TrainingMaster(){
  const {currentUser,can,notify}=useApp();const settings=useLiveQuery(()=>db.settings.toCollection().first(),[]);
  const [pkg,setPkg]=useState<TrainingPackage|null>(null),[stamp,setStamp]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -70,9 +75,14 @@ export function BookingPanel(){
   <td className="px-3 py-2"><Badge tone={b.status==='COMPLETED'?'success':'info'}>{b.status==='BOOKED'?'Booking':b.status==='COMPLETED'?'Terlaksana':'Dibatalkan'}</Badge></td>{tools.menuCell(e)}</tr>;})}{!active.length&&<tr><td colSpan={13} className="p-4 text-ink-secondary">Belum ada booking.</td></tr>}</tbody></table></div>
  </Card>{tools.overlay}
  <Modal open={!!form} title="Booking pelatihan" onClose={()=>{if(!busy)setForm(null);}} maxWidth="lg">{form&&<form onSubmit={submit} className="space-y-3">{error&&<ErrorBanner message={error}/>}<Select label="Instansi / pelanggan" required value={form.customerId} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]} onChange={e=>setForm({...form,customerId:e.target.value})}/><Select label="Paket pelatihan" value={form.packageId??''} options={[{value:'',label:'Kustom'},...(settings?.trainingPackages??[]).filter(p=>p.active).map(p=>({value:p.id,label:p.name}))]} onChange={e=>{const p=settings?.trainingPackages?.find(x=>x.id===e.target.value);setForm({...form,packageId:p?.id??null,...(p?{title:p.name,syllabus:p.syllabus,basis:p.basis,priceIdr:p.priceIdr,facilities:p.facilities}:{})});}}/>
- <Input label="Nama kegiatan" required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/><Textarea label="Silabus" value={form.syllabus} onChange={e=>setForm({...form,syllabus:e.target.value})}/>
- <div className="grid grid-cols-2 gap-3">{(['bookingDate','eventDate','dpDueDate','dueDate'] as const).map((k,i)=><Input key={k} label={['Tanggal booking','Tanggal kegiatan','Tenggat DP','Jatuh tempo pelunasan'][i]} type="date" required value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/>)}{(['participants','companions','priceIdr','dpRequiredIdr'] as const).map((k,i)=><Input key={k} label={['Peserta','Pendamping','Tarif (Rp)','DP wajib (Rp)'][i]} type="number" min={k==='participants'||k==='priceIdr'?1:0} step="1" required value={form[k]} onChange={e=>setForm({...form,[k]:Number(e.target.value)})}/>)}<Select label="Basis tarif" value={form.basis} options={[{value:'peserta',label:'Per peserta'},{value:'paket',label:'Per paket'}]} onChange={e=>setForm({...form,basis:e.target.value as BookingInput['basis']})}/></div>
- <FacilityChecks chosen={form.facilities} onChange={facilities=>setForm({...form,facilities})}/><p className="font-medium">Total tagihan {formatCurrency(bookingTotal(form))} · DP {formatCurrency(form.dpRequiredIdr)}</p><Button type="submit" disabled={busy}>Simpan booking & faktur</Button></form>}</Modal>
+ {!form.packageId&&<Input label="Nama kegiatan" required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>}
+ <div className="grid grid-cols-2 gap-3"><Input label="Tanggal kegiatan" type="date" required min={form.bookingDate} value={form.eventDate} onChange={e=>setForm(withEventDate(form,e.target.value))}/>{(['participants','priceIdr','dpRequiredIdr'] as const).map((k,i)=><Input key={k} label={['Peserta',form.basis==='peserta'?'Tarif per peserta (Rp)':'Tarif per paket (Rp)','DP wajib (Rp)'][i]} type="number" min={k==='dpRequiredIdr'?0:1} step="1" required value={form[k]||(k==='dpRequiredIdr'?0:'')} onChange={e=>setForm({...form,[k]:Number(e.target.value)})}/>)}</div>
+ <MoreFields key={form.id} summary={form.eventDate?'Tenggat DP '+formatDateShort(form.dpDueDate)+', pelunasan '+formatDateShort(form.dueDate)+', '+form.facilities.length+' fasilitas':'Silabus, pendamping, tenggat, dan fasilitas'}>
+  {form.packageId&&<Input label="Nama kegiatan" required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>}
+  <Textarea label="Silabus" value={form.syllabus} onChange={e=>setForm({...form,syllabus:e.target.value})}/>
+  <div className="grid grid-cols-2 gap-3">{(['bookingDate','dpDueDate','dueDate'] as const).map((k,i)=><Input key={k} label={['Tanggal booking','Tenggat DP','Jatuh tempo pelunasan'][i]} type="date" required value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/>)}<Input label="Pendamping" type="number" min={0} step="1" required value={form.companions} onChange={e=>setForm({...form,companions:Number(e.target.value)})}/><Select label="Basis tarif" value={form.basis} options={[{value:'peserta',label:'Per peserta'},{value:'paket',label:'Per paket'}]} onChange={e=>setForm({...form,basis:e.target.value as BookingInput['basis']})}/></div>
+  <FacilityChecks chosen={form.facilities} onChange={facilities=>setForm({...form,facilities})}/>
+ </MoreFields><p className="font-medium">Total tagihan {formatCurrency(bookingTotal(form))} · DP {formatCurrency(form.dpRequiredIdr)}</p><Button type="submit" disabled={busy}>Simpan booking & faktur</Button></form>}</Modal>
  <Modal open={!!close} title={close?.cancel?'Batalkan booking':'Konfirmasi pelatihan terlaksana'} onClose={()=>{if(!busy)setClose(null);}}>{close&&<form className="space-y-3" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const {event,...fields}=close;await finishBookingTx({...fields,id:event.id,expectedUpdatedAt:event.updatedAt??''},currentUser);setClose(null);notify('Status booking diperbarui.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>{error&&<ErrorBanner message={error}/>}<p>{close.event.title}. {close.cancel?'Tagihan dan agenda dibatalkan setelah pembayaran direkonsiliasi.':'Pendapatan kontrak masuk rekap pelatihan. Kas tetap mengikuti pembayaran aktual.'}</p>{!close.cancel&&(['expenseIdr','teamFeeIdr','marketingBudgetIdr','primarySharePct'] as const).map((k,i)=><Input key={k} label={['Biaya operasional (Rp)','Team fee (Rp)','Marketing (Rp)','Bagi hasil utama (%)'][i]} type="number" min="0" step="1" required value={close[k]} onChange={e=>setClose({...close,[k]:Number(e.target.value)})}/>)}<Textarea label="Alasan / catatan" minLength={5} required value={close.reason} onChange={e=>setClose({...close,reason:e.target.value})}/><Button type="submit" disabled={busy}>{close.cancel?'Konfirmasi pembatalan':'Konfirmasi selesai'}</Button></form>}</Modal>
  </div>;
 }
