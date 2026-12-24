@@ -1,1 +1,10 @@
-{"version": "2.2.15", "minimumVersion": "2.1.4", "notes": ["Catat pemakaian nutrisi, benih, dan bahan lain untuk beberapa barang sekaligus. Stoknya langsung berkurang.", "Hitung Stok: tulis jumlah di gudang untuk semua barang dalam satu layar, selisihnya terlihat.", "Riwayat Stok menampilkan semua barang masuk dan keluar. Baris yang salah bisa dibatalkan.", "Surat jalan PDF tanpa harga bisa diunduh dari menu tiap pesanan di Penjualan.", "Pengemasan menampilkan pack yang siap jual dan yang sudah dipesan.", "Biaya tetap dan gaji muncul sebagai tagihan yang menunggu. Kas baru berkurang setelah Anda tekan Catat Bayar."]}
+{
+  "version": "2.2.16",
+  "minimumVersion": "2.1.4",
+  "notes": [
+    "Atur isi invoice sebelum diunduh: judul, nama barang, keterangan, catatan, dan penanda tangan. Angkanya tetap mengikuti transaksi.",
+    "Invoice bisa diunduh sebagai Word, selain PDF.",
+    "Invoice gabungan bisa menyatukan barang yang sama dari beberapa pesanan dalam satu baris.",
+    "Laporan Untung punya Modal per komoditas: rincian bahan, tenaga, dan biaya bersama sampai modal per kg."
+  ]
+}
