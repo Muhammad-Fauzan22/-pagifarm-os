@@ -77,7 +77,7 @@ export const NurseryPage: React.FC = () => {
   return <div className="space-y-5">
     <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={<>{can('planting.view')&&<Button variant="outline" onClick={()=>navigate('/penanaman?tampilan=alur')}>Alur sampai panen</Button>}{can('nursery.manage')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Tambah Semai</Button>}</>}/>
     <Card padding="none" className="overflow-x-auto">
-      {tools.bar}<table className="w-full text-sm whitespace-nowrap">
+      {tools.bar}{tools.cards(b=>({title:(cropById.get(b.cropVarietyId)?.varietyName??'—')+' · '+(areaById.get(b.nurseryAreaId)?.code??'—'),amount:formatNumber(calculateRemainingSeedlings(b.successfulSeedlings,b.transplantedSeedlings,b.rejectedSeedlings))+' bibit',detail:<>{b.batchCode} · disemai {formatDateShort(b.sowingDate)}<br/>Rencana pindah {formatDateShort(b.expectedTransplantDate)} · {formatNumber(b.trayCount)} baki</>}))}<table className="w-full text-sm whitespace-nowrap">
         <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah','Lot Benih','Catatan'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
         <tbody className="divide-y divide-line">{tools.view.map(b=><tr key={b.id} {...tools.rowProps(b)}>{tools.cell(b)}
           <td className="px-4 py-3 font-semibold">{b.batchCode}</td><td className="px-4 py-3"><InlineEditableCell label={'Tanggal semai '+b.batchCode} kind="date" value={b.sowingDate} editable={inline(b)} onSave={v=>saveCell(b,{sowingDate:v})}>{formatDateShort(b.sowingDate)}</InlineEditableCell></td>
@@ -95,7 +95,7 @@ export const NurseryPage: React.FC = () => {
       <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={target?'Edit '+target.batchCode:'Catat Batch Persemaian'}>
       <form onSubmit={save} className="space-y-4">
         {error&&<ErrorBanner message={error}/>}
-        <Input label="Tanggal Semai" type="date" max={getJakartaToday()} value={form.sowingDate} onChange={e=>setForm({...form,sowingDate:e.target.value})} required disabled={busy}/>
+        <div><Input label="Tanggal Semai" type="date" max={getJakartaToday()} value={form.sowingDate} onChange={e=>setForm({...form,sowingDate:e.target.value})} required disabled={busy}/>{!form.sowingDate&&<button type="button" disabled={busy} className="mt-1 min-h-[32px] text-sm text-forest underline" onClick={()=>setForm({...form,sowingDate:getJakartaToday()})}>Isi hari ini</button>}</div>
         <Select label="Komoditas" value={form.cropVarietyId} onChange={e=>setForm({...form,cropVarietyId:e.target.value})} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]} required disabled={busy}/>
         <Select label="Meja Semai" value={form.nurseryAreaId} onChange={e=>setForm({...form,nurseryAreaId:e.target.value})} options={[{value:'',label:'Pilih meja semai'},...nurseryAreas.map(a=>({value:a.id,label:a.code+' — '+a.name}))]} required disabled={busy}/>
         <Input label="Jumlah Baki" type="number" min="1" max="100000" step="1" value={form.trayCount} onChange={e=>setForm({...form,trayCount:e.target.value})} required disabled={busy} placeholder="Jumlah aktual"/>

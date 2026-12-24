@@ -8,6 +8,15 @@ import { Badge, Card, KpiCard, LoadingState, PageHeader, Select } from '@/compon
 
 import { SharedTable } from '@/components/ui/SharedTable';
 
+const READINESS = {
+  incomplete: ['warning', 'Belum Lengkap'], overdue: ['danger', 'Terlambat'], ready: ['forest', 'Siap Hari Ini'],
+  approaching: ['warning', 'Mendekati'], growing: ['success', 'Pertumbuhan'],
+} as const;
+const ReadinessBadge: React.FC<{ value: string }> = ({ value }) => {
+  const [tone, text] = READINESS[value as keyof typeof READINESS] ?? READINESS.growing;
+  return <Badge tone={tone}>{text}</Badge>;
+};
+
 export const ForecastingPage: React.FC = () => {
   const today = getJakartaToday();
   const [windowFilter, setWindowFilter] = useState<'ALL' | 'OVERDUE' | 'READY' | 'INCOMPLETE'>('ALL');
@@ -87,14 +96,14 @@ export const ForecastingPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KpiCard label="Terlambat Panen" value={`${overdue.length} siklus`} tone={overdue.length > 0 ? 'danger' : 'success'} />
-        <KpiCard label="Siap Hari Ini" value={`${ready.length} siklus`} tone="success" />
+        <KpiCard label="Terlambat Panen" value={`${overdue.length} siklus`} tone={overdue.length > 0 ? 'danger' : 'success'} active={windowFilter === 'OVERDUE'} onClick={() => setWindowFilter(windowFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE')} />
+        <KpiCard label="Siap Hari Ini" value={`${ready.length} siklus`} tone="success" active={windowFilter === 'READY'} onClick={() => setWindowFilter(windowFilter === 'READY' ? 'ALL' : 'READY')} />
         <KpiCard label="Estimasi 7 Hari ke Depan" value={formatKg(thisWeekKg)} tone="info" />
         <KpiCard label="Estimasi 30 Hari ke Depan" value={formatKg(next30Kg)} />
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <SharedTable name="Prakiraan panen" date={x=>x.cycle.originalEstimatedHarvestDate} future rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
+        <SharedTable name="Prakiraan panen" date={x=>x.cycle.originalEstimatedHarvestDate} future rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><>{tools.cards(({cycle,readiness})=>({title:(areaById.get(cycle.areaId)?.code??'—')+' · '+cycle.varietyNameSnapshot,amount:cycle.originalEstimatedNetGrams!==null?formatKg((forecastRemaining(cycle,harvests)??0)/1000):'—',detail:`${formatDateShort(cycle.originalEstimatedHarvestDate)} · ${formatNumber(cycle.transplantedPlants)} tanaman · ${cycle.batchCode}`,badges:<ReadinessBadge value={readiness}/>}))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Target Tanggal</th>
@@ -126,34 +135,12 @@ export const ForecastingPage: React.FC = () => {
                   {staffById.get(cycle.responsibleId)?.fullName ?? '—'}
                 </td>
                 <td className="px-4 py-2.5">
-                  <Badge
-                    tone={
-                      readiness === 'incomplete'
-                        ? 'warning'
-                        : readiness === 'overdue'
-                        ? 'danger'
-                        : readiness === 'ready'
-                        ? 'forest'
-                        : readiness === 'approaching'
-                        ? 'warning'
-                        : 'success'
-                    }
-                  >
-                    {readiness === 'incomplete'
-                      ? 'Belum Lengkap'
-                      : readiness === 'overdue'
-                      ? 'Terlambat'
-                      : readiness === 'ready'
-                      ? 'Siap Hari Ini'
-                      : readiness === 'approaching'
-                      ? 'Mendekati'
-                      : 'Pertumbuhan'}
-                  </Badge>
+                  <ReadinessBadge value={readiness} />
                 </td>{tools.menuCell({cycle,readiness})}
               </tr>
             ))}
           </tbody>
-        </table>}</SharedTable>
+        </table></>}</SharedTable>
       </Card>
     </div>
   );

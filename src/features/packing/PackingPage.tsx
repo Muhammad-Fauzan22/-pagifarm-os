@@ -130,7 +130,7 @@ export const PackingPage: React.FC = () => {
       />
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards((b) => ({ title: `${cropById.get(b.cropVarietyId)?.varietyName ?? '—'} ${formatNumber(b.packSizeGrams)} g`, amount: formatNumber(b.packCount) + ' pack', detail: `${b.packingCode} · ${formatDateShort(b.packingDate)} · ${formatKg(b.packedWeightGrams / 1000)} dikemas` }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>

@@ -391,7 +391,7 @@ export const UsersPage: React.FC = () => {
       )}
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards((s) => ({ title: s.fullName, detail: <>{ROLE_LABELS[s.role]} · {s.username ?? s.email}</>, badges: <><Badge tone={s.isActive ? 'success' : 'neutral'}>{s.isActive ? 'Aktif' : 'Nonaktif'}</Badge>{((s.permissionOverrides?.grant?.length ?? 0) + (s.permissionOverrides?.revoke?.length ?? 0)) > 0 && <Badge tone="info">Hak akses khusus</Badge>}</> }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Nama Lengkap</th>

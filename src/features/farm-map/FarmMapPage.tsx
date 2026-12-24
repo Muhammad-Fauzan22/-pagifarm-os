@@ -1,6 +1,7 @@
 import { saveMonitoring } from '@/features/monitoring/outbox';
 import {forecastRemaining} from '@/domain/trainingProduce';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -19,6 +20,7 @@ import {
   ShieldCheck,
   ZoomIn,
   ZoomOut,
+  X,
 } from 'lucide-react';
 import { cropsWithLimits } from '@/repositories/cropLimits';
 import { db } from '@/repositories/local/db';
@@ -82,6 +84,8 @@ export const FarmMapPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<MapViewMode>('status');
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
+  const panel = useRef<HTMLDivElement>(null);
+  const [peek, setPeek] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [searchFeedback, setSearchFeedback] = useState<string | null>(null);
@@ -131,18 +135,20 @@ export const FarmMapPage: React.FC = () => {
     [activeAreas, cycles, monitoring, incidents, crops, today]
   );
 
+  // Sama dengan warna di denah: meja yang posisinya belum dicek punya warnanya sendiri.
+  const stateOf = useCallback((a: GrowingArea) => a.verificationStatus !== 'verified' ? 'cek_posisi' : conditions.get(a.id)?.key ?? 'kosong', [conditions]);
   const filteredAreas = useMemo(() => {
     if (zoneFilter === 'FAC') return [];
     return activeAreas.filter((a) => {
       if (zoneFilter !== 'ALL' && a.zone !== zoneFilter) return false;
-      if (statusFilter !== 'ALL' && conditions.get(a.id)?.key !== statusFilter) return false;
+      if (statusFilter !== 'ALL' && stateOf(a) !== statusFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (!`${a.code} ${a.name}`.toLowerCase().includes(q)) return false;
       }
       return true;
     });
-  }, [activeAreas, zoneFilter, statusFilter, search, conditions]);
+  }, [activeAreas, zoneFilter, statusFilter, search, stateOf]);
 
   const filteredFacilities = useMemo(() => {
     if (zoneFilter !== 'ALL' && zoneFilter !== 'FAC') return [];
@@ -210,10 +216,14 @@ export const FarmMapPage: React.FC = () => {
   const liveTotalHoles = activeAreas.reduce((sum, a) => sum + (a.capacityHoles ?? 0), 0) || layoutStats.totalLegendHoles;
   const canManageAreas = can('areas.manage');
 
+  // Di HP rincian berada di bawah denah, jadi ringkasannya muncul di dekat jari.
+  const toPanel = () => { setPeek(false); setTimeout(() => panel.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); };
+  const showPicked = () => { if (!phone) return; if (viewMode === 'list') toPanel(); else setPeek(true); };
   const selectBed = (area: GrowingArea) => {
     setSelectedFacilityId(null);
     setSelectedAreaId(area.id);
     setDrawerMode('detail');
+    showPicked();
     setSearchFeedback(null);
     const defaultPlants =
       area.occupiedHoles > 0
@@ -235,6 +245,7 @@ export const FarmMapPage: React.FC = () => {
     setSelectedAreaId(null);
     setSelectedFacilityId(fac.id);
     setDrawerMode('detail');
+    showPicked();
     setSearchFeedback(null);
     setTaskTitle(`${fac.defaultTask} (${fac.name})`);
   };
@@ -454,7 +465,7 @@ export const FarmMapPage: React.FC = () => {
       />
 
       {/* Official Layout KPI Strip */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div className="hidden sm:grid grid-cols-3 gap-3">
         <Card padding="sm" className="text-center sm:text-left">
           <div className="text-xs text-ink-muted">Meja produksi</div>
           <div className="text-xl sm:text-2xl font-bold text-forest tabular-nums">
@@ -477,10 +488,10 @@ export const FarmMapPage: React.FC = () => {
 
       {/* Filter & Search Bar */}
       <Card padding="sm">
-        <form onSubmit={handleFindSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-          <div className="sm:col-span-4 relative">
+        <form onSubmit={handleFindSubmit} className="flex flex-wrap items-end gap-2">
+          <div className="relative min-w-0 flex-[1_1_8rem] sm:max-w-xs">
             <Input
-              placeholder="Cari kode (mis. A1, F3, Gudang)..."
+              placeholder="Cari A1, Gudang"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -491,39 +502,24 @@ export const FarmMapPage: React.FC = () => {
             <button
               type="submit"
               aria-label="Temukan kode"
-              className="absolute right-2.5 top-2.5 text-ink-muted hover:text-forest"
+              className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center text-ink-muted hover:text-forest"
             >
               <Search className="w-4 h-4" />
             </button>
           </div>
-          <div className="sm:col-span-3">
+          <div className="min-w-0 flex-[1_1_8rem] sm:max-w-xs">
             <Select
               aria-label="Filter zona"
               value={zoneFilter}
               onChange={(e) => setZoneFilter(e.target.value)}
               options={[
-                { value: 'ALL', label: 'Semua zona & fasilitas' },
+                { value: 'ALL', label: 'Semua zona' },
                 ...ZONE_LETTERS.map((z) => ({ value: z, label: `Zona ${z}` })),
                 { value: 'FAC', label: 'Fasilitas (11)' },
               ]}
             />
           </div>
-          <div className="sm:col-span-3">
-            <Select
-              aria-label="Filter keadaan meja"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              disabled={zoneFilter === 'FAC'}
-              options={[
-                { value: 'ALL', label: 'Semua keadaan' },
-                ...(Object.keys(CONDITIONS) as ConditionKey[]).map((s) => ({
-                  value: s,
-                  label: CONDITIONS[s].label,
-                })),
-              ]}
-            />
-          </div>
-          <div className="sm:col-span-2 flex items-center justify-end gap-1">
+          <div className="ml-auto hidden sm:flex items-center gap-1">
             <Button
               type="button"
               variant="outline"
@@ -564,42 +560,29 @@ export const FarmMapPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        {viewMode === 'raw' ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-line text-ink-secondary">
-            Denah asli · Ketuk posisi meja atau fasilitas. Tanda tanya (?) menandakan kode sementara (C3–C8).
-          </span>
-        ) : viewMode === 'capacity' ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-line text-ink-secondary">
-            Angka menunjukkan jumlah lubang menurut legenda resmi · ? = posisi C3–C8 perlu verifikasi lapangan.
-          </span>
-        ) : (
-          <>
-            {/* Hanya keadaan yang sedang terjadi, supaya keterangannya pendek. */}
-            {[...(Object.keys(CONDITIONS) as ConditionKey[]).filter((k) => activeAreas.some((a) => a.verificationStatus === 'verified' && conditions.get(a.id)?.key === k)), ...(positionCheckCount ? ['cek_posisi' as const] : [])].map((st) => {
-              const isUnv = st === 'cek_posisi';
-              const c = isUnv ? { fill: '#e2d8f1', stroke: '#7c5db5', label: 'Cek posisi' } : CONDITIONS[st];
-              return (
-                <span
-                  key={st}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-line"
-                >
-                  <span
-                    className="w-3 h-3 rounded-sm border"
-                    style={{
-                      backgroundColor: c.fill,
-                      borderColor: c.stroke,
-                      borderStyle: isUnv ? 'dashed' : 'solid',
-                    }}
-                  />
-                  {c.label}
-                </span>
-              );
-            })}
-          </>
-        )}
+      {/* Keterangan warna sekaligus saringan. Hanya keadaan yang sedang terjadi, supaya pendek. */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs sm:flex-wrap" role="group" aria-label="Saring keadaan meja">
+        {[...(Object.keys(CONDITIONS) as ConditionKey[]), 'cek_posisi' as const].map((st) => {
+          const count = activeAreas.filter((a) => stateOf(a) === st).length, on = statusFilter === st;
+          if (!count && !on) return null;
+          const c = st === 'cek_posisi' ? { fill: '#e2d8f1', stroke: '#7c5db5', label: 'Cek posisi' } : CONDITIONS[st];
+          return (
+            <button
+              key={st}
+              type="button"
+              aria-pressed={on}
+              disabled={zoneFilter === 'FAC'}
+              onClick={() => setStatusFilter(on ? 'ALL' : st)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3 sm:min-h-[32px] disabled:opacity-45 ${on ? 'border-forest bg-forest-surface font-semibold text-forest' : 'border-line bg-surface text-ink hover:border-forest'}`}
+            >
+              {viewMode !== 'raw' && viewMode !== 'capacity' && <span className="h-3 w-3 shrink-0 rounded-sm border" style={{ backgroundColor: c.fill, borderColor: c.stroke, borderStyle: st === 'cek_posisi' ? 'dashed' : 'solid' }} />}
+              {c.label} <span className="tabular-nums text-ink-secondary">{count}</span>
+            </button>
+          );
+        })}
+        {statusFilter !== 'ALL' && <button type="button" onClick={() => setStatusFilter('ALL')} className="min-h-[40px] shrink-0 px-2 text-forest underline sm:min-h-[32px]">Tampilkan semua</button>}
       </div>
+      {(viewMode === 'raw' || viewMode === 'capacity') && <p className="text-xs text-ink-secondary">{viewMode === 'raw' ? 'Ketuk posisi meja atau fasilitas di denah.' : 'Angka adalah jumlah lubang menurut legenda resmi.'} Tanda tanya berarti posisi C3 sampai C8 perlu dicek di lapangan.</p>}
 
       {/* Main Layout: Map/List + Detail Drawer */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
@@ -772,7 +755,7 @@ export const FarmMapPage: React.FC = () => {
             </Card>
           ) : (
             <Card padding="none" className="overflow-x-auto">
-              <SharedTable name="Daftar meja" rows={filteredAreas} id={a=>a.id} label={a=>'Meja '+a.code} open={selectBed} openOnDouble editable={()=>false}>{tools=><table className="w-full text-sm">
+              <SharedTable name="Daftar meja" rows={filteredAreas} id={a=>a.id} label={a=>'Meja '+a.code} open={selectBed} openOnDouble editable={()=>false}>{tools=><>{tools.cards(a=>({title:a.code+' · Zona '+a.zone,amount:a.capacityHoles!==null?formatNumber(a.occupiedHoles)+' / '+formatNumber(a.capacityHoles):'Semai',detail:<>{waterText(a.id)}{conditions.get(a.id)?.reasons[0]&&<><br/>{conditions.get(a.id)!.reasons[0]}</>}</>,badges:a.verificationStatus!=='verified'?<Badge tone="warning">Cek posisi</Badge>:conditions.get(a.id)&&<ConditionBadge value={conditions.get(a.id)!}/>}))}<table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
                   <tr>{tools.head}
                     <th className="text-left px-4 py-3 font-medium">Kode / Nama</th>
@@ -828,13 +811,13 @@ export const FarmMapPage: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>}</SharedTable>
+              </table></>}</SharedTable>
             </Card>
           )}
         </div>
 
         {/* Interactive Detail & Action Panel */}
-        <Card className="xl:sticky xl:top-20">
+        <div ref={panel} className="scroll-mt-36 xl:sticky xl:top-20"><Card>
           {selectedFacility ? (
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-2">
@@ -1169,7 +1152,7 @@ export const FarmMapPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-input bg-canvas border border-line">
-                      <div className="text-xs text-ink-muted">Terisi / Utilisasi</div>
+                      <div className="text-xs text-ink-muted">Lubang terisi</div>
                       <div className="font-semibold tabular-nums">
                         {formatNumber(selectedArea.occupiedHoles)} (
                         {formatPercent(
@@ -1316,7 +1299,7 @@ export const FarmMapPage: React.FC = () => {
           ) : (
             <p className="text-sm text-ink-muted">Pilih meja atau fasilitas pada peta.</p>
           )}
-        </Card>
+        </Card></div>
       </div>
 
       {/* Collapsible Zone Capacity Recap & Reference Blueprint */}
@@ -1383,6 +1366,21 @@ export const FarmMapPage: React.FC = () => {
           </div>
         )}
       </Card>
+      {phone && peek && (selectedArea || selectedFacility) && createPortal(
+        <div role="status" className="fixed inset-x-2 bottom-24 z-40 rounded-card border border-line-strong bg-surface p-3 shadow-xl">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-semibold text-ink">{selectedArea ? selectedArea.name : selectedFacility!.name}</div>
+              <div className="text-xs text-ink-secondary">{selectedArea ? `${activeCycle ? activeCycle.varietyNameSnapshot + ' · ' : ''}${waterText(selectedArea.id)}` : selectedFacility!.topic}</div>
+              {selectedArea && conditions.get(selectedArea.id) && <div className="mt-1.5 text-xs text-ink"><ConditionBadge value={conditions.get(selectedArea.id)!} /> {conditions.get(selectedArea.id)!.reasons[0]}</div>}
+            </div>
+            <button type="button" aria-label="Tutup ringkasan" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-ink-secondary" onClick={() => setPeek(false)}><X className="w-4 h-4" /></button>
+          </div>
+          <div className="mt-2 flex gap-2">
+            {selectedArea && can('monitoring.record') && <Button size="sm" className="flex-1" onClick={() => navigate('/monitoring?action=new&area=' + selectedArea.id)}>Catat monitoring</Button>}
+            <Button size="sm" variant="outline" className="flex-1" onClick={toPanel}>Lihat lengkap</Button>
+          </div>
+        </div>, document.body)}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { ALL_DATES, inDateRange, type DateRange } from '@/domain/dateRange';
 import {InvoiceEditorDialog} from './InvoiceEditorDialog';
 import {FileDown,MessageCircle,Pencil,Send,Wallet} from 'lucide-react';
 import {printInvoice} from '@/services/reporting/printInvoice';
@@ -77,8 +78,12 @@ export const ReceivablesPage: React.FC = () => {
     window.open(link, '_blank', 'noopener,noreferrer');
   };
   type OpenRow = (typeof openInvoices)[number];
+  const [period, setPeriod] = useState<DateRange>(ALL_DATES);
+  const [lateOnly, setLateOnly] = useState(false);
+  const isLate = (x: OpenRow) => x.aging !== 'BELUM_JATUH_TEMPO';
+  const dated = openInvoices.filter((x) => inDateRange(x.due, period));
   const billTools = useRowTools<OpenRow>({
-    name: 'Tagihan', date:x=>x.due, future:true, rows: openInvoices, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
+    name: 'Tagihan', period: { value: period, onChange: setPeriod }, future: true, rows: lateOnly ? dated.filter(isLate) : dated, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
     actions: (x) => [
       ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
       { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
@@ -113,10 +118,8 @@ export const ReceivablesPage: React.FC = () => {
   if (!can('receivables.view')) return <AccessDenied moduleName="Piutang" />;
   if (!invoices || !customers || !accounts || !payments) return <LoadingState />;
 
-  const totalOutstanding = billTools.dated.reduce((s, x) => s + x.outstanding, 0);
-  const totalOverdue = billTools.dated
-    .filter((x) => x.aging !== 'BELUM_JATUH_TEMPO')
-    .reduce((s, x) => s + x.outstanding, 0);
+  const totalOutstanding = dated.reduce((s, x) => s + x.outstanding, 0);
+  const totalOverdue = dated.filter(isLate).reduce((s, x) => s + x.outstanding, 0);
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,9 +152,9 @@ export const ReceivablesPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <KpiCard label="Total Piutang Belum Tertagih" value={formatCurrency(totalOutstanding)} tone={totalOutstanding > 0 ? 'warning' : 'success'} />
-        <KpiCard label="Total Jatuh Tempo" value={formatCurrency(totalOverdue)} tone={totalOverdue > 0 ? 'danger' : 'success'} />
-        <KpiCard label="Jumlah Faktur Aktif" value={`${billTools.dated.length} faktur`} />
+        <KpiCard label="Belum dibayar" value={formatCurrency(totalOutstanding)} tone={totalOutstanding > 0 ? 'warning' : 'success'} />
+        <KpiCard label="Lewat jatuh tempo" value={formatCurrency(totalOverdue)} sublabel={dated.filter(isLate).length + ' faktur'} tone={totalOverdue > 0 ? 'danger' : 'success'} active={lateOnly} onClick={() => setLateOnly(!lateOnly)} />
+        <KpiCard label="Belum lunas" value={`${dated.length} faktur`} />
       </div>
 
       <Card padding="none" className="overflow-x-auto">
@@ -198,7 +201,7 @@ export const ReceivablesPage: React.FC = () => {
       </Card>
 
       <InvoiceTools/>
-      <Card padding="none" className="overflow-x-auto"><div className="p-4 font-semibold sticky left-0">Riwayat Pembayaran</div>{paymentTools.bar}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{paymentTools.head}{['Kode','Faktur','Tanggal','Nominal','Status'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}{paymentTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{paymentTools.view.map(p=><tr key={p.id} {...paymentTools.rowProps(p)}>{paymentTools.cell(p)}
+      <Card padding="none" className="overflow-x-auto"><div className="p-4 font-semibold sticky left-0">Riwayat Pembayaran</div>{paymentTools.bar}{paymentTools.cards(p=>{const i=invoices.find(x=>x.id===p.invoiceId);return {title:custById.get(i?.customerId??'')?.name??p.paymentCode,amount:formatCurrency(p.amountIdr),detail:(i?.invoiceNumber??'—')+' · '+formatDateShort(p.paymentDate),badges:p.reversedAt&&<Badge tone="warning">Dibatalkan</Badge>};})}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{paymentTools.head}{['Kode','Faktur','Tanggal','Nominal','Status'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}{paymentTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{paymentTools.view.map(p=><tr key={p.id} {...paymentTools.rowProps(p)}>{paymentTools.cell(p)}
       <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibatalkan':'Tercatat'}</Badge></td>{paymentTools.menuCell(p)}
       </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
       {billTools.overlay}{paymentTools.overlay}
