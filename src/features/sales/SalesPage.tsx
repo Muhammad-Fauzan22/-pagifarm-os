@@ -1,3 +1,4 @@
+import {InvoiceEditorDialog} from '@/features/receivables/InvoiceEditorDialog';
 import {serverReady} from '@/app/serverReady';
 import {calculateOutstandingReceivable} from '@/domain/calculations';
 import {activeReturns} from '@/domain/salesReturns';
@@ -17,7 +18,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRowTools } from '@/components/ui/useRowTools';
 import { MoreFields } from '@/components/ui/MoreFields';
 import { ReasonField } from '@/components/ui/ReasonField';
-import { FileDown,Files,MessageCircle,Plus,Repeat,Trash2,Truck,Undo2 } from 'lucide-react';
+import { FileDown,Files,MessageCircle,Pencil,Plus,Repeat,Trash2,Truck,Undo2 } from 'lucide-react';
 import { printInvoice } from '@/services/reporting/printInvoice';
 import { SendInvoiceDialog } from '@/features/receivables/SendInvoiceDialog';
 import { GroupInvoiceDialog } from './GroupInvoiceDialog';
@@ -65,6 +66,7 @@ export const SalesPage:React.FC=()=>{
  const newOrder=()=>{setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);};
  const [params,setParams]=useSearchParams();
  useEffect(()=>{if(params.get('action')!=='new')return;if(can('sales.manage')){setForm(newForm());setEditing(null);setReason('');setError('');setOpen(true);}const next=new URLSearchParams(params);next.delete('action');setParams(next,{replace:true});},[params,setParams,can]);
+ const [shaping,setShaping]=useState<{invoice:Invoice;customer?:Customer}|null>(null);
  const [sending,setSending]=useState<{invoice:Invoice;customer?:Customer}|null>(null);
  const mayShip=(o:SalesOrder)=>!o.inventoryDispatched&&o.recordingVersion===2&&o.orderStatus!=='DIBATALKAN'&&can('inventory.manage')&&can('sales.manage');
  // Isi awal: semua sisa barang terkirim hari ini, karena itu yang paling sering terjadi.
@@ -80,7 +82,7 @@ export const SalesPage:React.FC=()=>{
   await correctSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason:CELL_EDIT_REASON,data:{requestId:generateId(),customerId:o.customerId,orderDate:o.orderDate,deliveryDate:o.deliveryDate,items,discountIdr:o.discountIdr,deliveryFeeIdr:o.deliveryFeeIdr,notes:o.notes??'',...patch}},currentUser);
  };
  const tools=useRowTools<SalesOrder>({name:'Penjualan', date:o=>o.orderDate,create:manage?newOrder:undefined,
-  actions:o=>[...(mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)},{label:'Kirim invoice ke WhatsApp',icon:<MessageCircle size={16}/>,run:()=>{const invoice=invoiceOf(o);if(invoice)setSending({invoice,customer:customers?.find(c=>c.id===o.customerId)});else notify('Invoice pesanan ini belum tersedia.','error');}}]:[]),...deliveryChoices(o).map(c=>({label:c.label+' (PDF)',icon:<Truck size={16}/>,run:()=>void deliveryNote(o,c.entry)})),...(serverReady&&manage&&o.recordingVersion===2&&o.orderStatus!=='DIBATALKAN'?[...(o.dispatchEntries?.length||o.inventoryDispatched?[{label:'Catat retur',icon:<Undo2 size={16}/>,run:()=>setReturning(o)}]:[]),{label:'Jadikan langganan mingguan',icon:<Repeat size={16}/>,run:()=>void subscribe(o)}]:[])],
+  actions:o=>[...(mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)},{label:'Atur isi invoice, unduh Word',icon:<Pencil size={16}/>,run:()=>{const invoice=invoiceOf(o);if(invoice)setShaping({invoice,customer:customers?.find(c=>c.id===o.customerId)});else notify('Invoice pesanan ini belum tersedia.','error');}},{label:'Kirim invoice ke WhatsApp',icon:<MessageCircle size={16}/>,run:()=>{const invoice=invoiceOf(o);if(invoice)setSending({invoice,customer:customers?.find(c=>c.id===o.customerId)});else notify('Invoice pesanan ini belum tersedia.','error');}}]:[]),...deliveryChoices(o).map(c=>({label:c.label+' (PDF)',icon:<Truck size={16}/>,run:()=>void deliveryNote(o,c.entry)})),...(serverReady&&manage&&o.recordingVersion===2&&o.orderStatus!=='DIBATALKAN'?[...(o.dispatchEntries?.length||o.inventoryDispatched?[{label:'Catat retur',icon:<Undo2 size={16}/>,run:()=>setReturning(o)}]:[]),{label:'Jadikan langganan mingguan',icon:<Repeat size={16}/>,run:()=>void subscribe(o)}]:[])],
   bulk:list=>mayGroup&&list.length>1?[{label:'Gabungkan jadi satu invoice',icon:<Files size={16}/>,run:()=>setGrouping(list)}]:[],
   rows,id:o=>o.id,label:o=>o.orderCode,open:openOrder,locked:(o,c)=>c==='Total'&&fix(o)?'Total dihitung otomatis dari jumlah dan harga di kolom Produk.':!fix(o)&&['Tanggal','Pelanggan','Produk','Total','Rencana Kirim','Catatan'].includes(c)?'Pesanan ini sudah dikirim, dibayar, atau digabung ke satu invoice, jadi isinya dikunci.':undefined,editable:o=>manage&&canCorrectSaleDraft(o),
   remove:manage?{note:'Pesanan dan fakturnya dibatalkan lalu hilang dari daftar. Riwayat tetap tersimpan.',blocked:o=>canCorrectSaleDraft(o)?undefined:o.orderStatus==='DIBATALKAN'?'Sudah dibatalkan.':o.groupedInvoiceId?{text:'Pesanan ini masuk invoice gabungan. Pisahkan dulu invoicenya.',to:'/piutang',toLabel:'Buka Piutang'}:o.paymentStatus!=='BELUM_DIBAYAR'?{text:'Pesanan ini sudah dibayar. Batalkan dulu pembayarannya di Riwayat Pembayaran.',to:'/piutang',toLabel:'Buka Piutang'}:'Barangnya sudah dikirim dan stoknya sudah keluar, jadi pesanan ini tidak bisa dihapus.',run:(o,reason)=>cancelSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason},currentUser)}:undefined});
@@ -118,6 +120,7 @@ export const SalesPage:React.FC=()=>{
     <td className="px-4 py-3"><Badge tone={o.inventoryDispatched?'success':'warning'}>{o.inventoryDispatched?'Dikirim lengkap':o.dispatchEntries?.length?'Dikirim sebagian':'Belum masuk stok'}</Badge>{activeReturns(o).map(r=><div key={r.id} className="text-xs mt-1 text-status-danger">Retur {formatDateShort(r.returnDate)}: {formatQty(r.items.reduce((n,i)=>n+i.quantityGrams,0)/1000)} kg</div>)}{o.dispatchEntries?.map(e=><div key={e.id} className="text-xs mt-1">{formatDateShort(e.deliveryDate)}{e.items.map(i=><div key={i.lineIndex}>{o.items[i.lineIndex]?.productName??'Item'}: {i.quantityGrams} g</div>)}</div>)}{mayShip(o)&&<div className="mt-2"><Button variant="outline" onClick={()=>openShip(o)}>Catat Pengiriman</Button></div>}{o.recordingVersion!==2&&!o.inventoryDispatched&&<p className="text-xs text-ink-secondary">Data lama: verifikasi</p>}</td>
     <td className="px-4 py-3"><InlineEditableCell label={'Rencana kirim '+o.orderCode} kind="date" value={o.deliveryDate} editable={fix(o)} onSave={v=>saveCell(o,{deliveryDate:v})}>{formatDateShort(o.deliveryDate)}</InlineEditableCell></td><td className="px-4 py-3"><InlineEditableCell label={'Catatan '+o.orderCode} required={false} value={o.notes??''} editable={fix(o)} onSave={v=>saveCell(o,{notes:v})}/></td>
    {tools.menuCell(o)}</tr>)}{!rows.length&&<tr><td colSpan={12} className="p-5 text-sm text-ink-secondary">Belum ada pesanan.</td></tr>}</tbody></table></Card>{tools.overlay}</>}
+  {shaping&&<InvoiceEditorDialog {...shaping} onClose={()=>setShaping(null)}/>}
   {sending&&<SendInvoiceDialog {...sending} onClose={()=>setSending(null)}/>}
   {returning&&<ReturnDialog order={orders.find(o=>o.id===returning.id)??returning} outstandingIdr={(i=>i?calculateOutstandingReceivable(i):0)(invoiceOf(returning))} onClose={()=>setReturning(null)}/>}
   {grouping&&<GroupInvoiceDialog orders={grouping} invoices={invoices??[]} customers={customers} onClose={()=>setGrouping(null)}/>}

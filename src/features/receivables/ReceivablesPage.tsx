@@ -1,4 +1,5 @@
-import {FileDown,MessageCircle,Send,Wallet} from 'lucide-react';
+import {InvoiceEditorDialog} from './InvoiceEditorDialog';
+import {FileDown,MessageCircle,Pencil,Send,Wallet} from 'lucide-react';
 import {printInvoice} from '@/services/reporting/printInvoice';
 import {InvoiceTools} from './InvoiceTools';
 import {SendInvoiceDialog} from './SendInvoiceDialog';
@@ -54,6 +55,7 @@ export const ReceivablesPage: React.FC = () => {
 
   const manage = can('receivables.manage');
   const [sending, setSending] = useState<Invoice | null>(null);
+  const [shaping, setShaping] = useState<Invoice | null>(null);
   const openPay = (invoice: Invoice) => {
     setSelectedInv(invoice);
     setPayForm({ requestId: generateId(), paymentDate: today, amountIdr: '', method: 'TRANSFER_BANK', cashAccountId: '', notes: '' });
@@ -80,6 +82,7 @@ export const ReceivablesPage: React.FC = () => {
     actions: (x) => [
       ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
       { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
+      { label: 'Atur isi invoice, unduh Word', icon: <Pencil size={16} />, run: () => setShaping(x.invoice) },
       { label: 'Kirim invoice ke WhatsApp', icon: <Send size={16} />, run: () => setSending(x.invoice) },
       ...(manage ? [{ label: 'Ingatkan lewat WhatsApp', icon: <MessageCircle size={16} />, run: () => remind(x.invoice, x.outstanding, x.due) }] : []),
     ],
@@ -199,6 +202,7 @@ export const ReceivablesPage: React.FC = () => {
       <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibatalkan':'Tercatat'}</Badge></td>{paymentTools.menuCell(p)}
       </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
       {billTools.overlay}{paymentTools.overlay}
+      {shaping && <InvoiceEditorDialog invoice={shaping} customer={custById.get(shaping.customerId)} onClose={() => setShaping(null)} />}
       {sending && <SendInvoiceDialog invoice={sending} customer={custById.get(sending.customerId)} onClose={() => setSending(null)} />}
       <Modal open={Boolean(selectedInv)} onClose={() => {if(!busy)setSelectedInv(null);}} title={`Catat Pembayaran ${selectedInv?.invoiceNumber ?? ''}`}>
         {selectedInv && (

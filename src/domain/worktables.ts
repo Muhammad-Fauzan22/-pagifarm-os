@@ -18,11 +18,12 @@ export const WORKTABLES={
  hydro:{title:'Catatan margin produk hidroponik',read:'sales.view',write:'sales.manage',fields:[date('date','Tanggal'),text('productName','Nama produk'),text('sourceName','Sumber / pemasok'),money('costIdr','Modal (Rp)'),money('revenueIdr','Pendapatan (Rp)')],total:{label:'Margin catatan',value:v=>n(v,'revenueIdr')-n(v,'costIdr')}},
  requests:{title:'Permintaan belanja',read:'inventory.view',write:'inventory.view',fields:[date('date','Tanggal'),text('item','Barang'),num('qty','Jumlah',0.001,0.001),text('unit','Satuan'),text('reason','Untuk apa',true),text('status','Status'),text('by','Diminta oleh'),text('decision','Keputusan',true)]},
  subscriptions:{title:'Pesanan langganan',read:'sales.view',write:'sales.manage',fields:[text('orderId','Pesanan contoh'),num('weekday','Hari kirim',1),date('startDate','Mulai'),text('note','Catatan',true)]},
+ invoiceTemplates:{title:'Template invoice',read:'receivables.view',write:'receivables.manage',fields:[text('name','Nama template'),text('title','Judul'),text('notes','Catatan',true),text('signer','Penanda tangan'),num('hideBenefits','Sembunyikan fasilitas')]},
 } satisfies Record<string,Definition>;
 export type WorktableKey=keyof typeof WORKTABLES;
 export interface WorkRow {id:string;values:WorkValues;updatedAt:string;archivedAt?:string}
 export type Worktables=Partial<Record<WorktableKey,WorkRow[]>>;
-export const worktableKeySchema=z.enum(['fixed','payroll','rab','office','facilities','electricity','hydro','requests','subscriptions']);
+export const worktableKeySchema=z.enum(['fixed','payroll','rab','office','facilities','electricity','hydro','requests','subscriptions','invoiceTemplates']);
 const recordSchema=z.strictObject({group:worktableKeySchema,id:z.string().uuid(),expectedUpdatedAt:z.string().max(50).nullable(),values:z.record(z.string(),z.union([z.string(),z.number()])),archive:z.boolean()});
 export function worktableDefinition(key:WorktableKey):Definition{return WORKTABLES[key];}
 export function parseWorkrow(input:unknown){
