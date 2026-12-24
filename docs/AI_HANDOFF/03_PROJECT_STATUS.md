@@ -17,4 +17,4 @@ OS v2.2.5 Batch35 saat pemeriksaan Netlify 23 Des current-ready. Website tetap B
 - 23 Des, Claude: batch 1-4 setelah v2.2.6 di branch feature/invoice-builder, belum tayang. Batch 4 perlu deploy Edge lebih dulu. Rincian di HANDOFF.md.
 - 23 Des, Claude: 2.2.9 tayang; data produksi dikosongkan atas izin (akun dan denah tetap). Semua tabel seperti Excel tayang sebagai 2.2.10 atas izin Muhammad; belum diuji setelah login.
 - 25 Des, Claude: hasil riset UI/UX dikerjakan di cabang claude/project-thread-ftginq (frontend saja), belum tayang. Rincian di HANDOFF.md. Salinan data kebun di HP selesai di cabang yang sama, menunggu persetujuan tayang terpisah.
-- 25 Des, Claude: 2.2.19 tayang. Semua pelajaran riset UI/UX selesai di cabang claude/project-thread-ftginq (frontend saja), belum tayang. Rincian di HANDOFF.md.
+- 25 Des, Claude: 2.2.20 tayang, berisi semua pelajaran riset UI/UX (frontend saja). Rincian di HANDOFF.md.
