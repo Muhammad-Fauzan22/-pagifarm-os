@@ -17,6 +17,7 @@ afterEach(()=>{cleanup();vi.clearAllMocks();});
 const pick=(box:HTMLElement,n:number)=>fireEvent.change(within(box).getByLabelText(/Tambah foto/),{target:{files:Array.from({length:n},(_,i)=>new File(['x'],i+'.jpg',{type:'image/jpeg'}))}});
 const report=async(n:number)=>{
  render(<MemoryRouter><IncidentsPage/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:/Laporkan Temuan/}));const box=await screen.findByRole('dialog');
+ expect(within(box).getByLabelText('Area')).toHaveValue('');fireEvent.change(within(box).getByLabelText('Area'),{target:{value:(await db.areas.toArray())[0].id}});
  fireEvent.change(within(box).getByLabelText(/Judul Temuan/),{target:{value:'Daun menguning'}});fireEvent.change(within(box).getByLabelText(/^Deskripsi/),{target:{value:'Di ujung meja'}});pick(box,n);return box;};
 it('foto dari formulir terunggah ke temuan yang baru dibuat, paling banyak enam',async()=>{
  const box=await report(8);expect(within(box).getAllByRole('img')).toHaveLength(6);fireEvent.click(within(box).getByRole('button',{name:'Buang foto 1'}));expect(within(box).getAllByRole('img')).toHaveLength(5);

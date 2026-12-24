@@ -30,7 +30,7 @@ import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { monitoringRound } from '@/domain/monitoringRound';
 import { generateId } from '@/utils/id';
-import { formatDateShort, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
+import { formatDateShort, formatNumber, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore' | 'nutrientAddedMl' | 'phUpAddedMl' | 'phDownAddedMl' | 'phAfter' | 'ppmAfter'> => ({
@@ -187,7 +187,7 @@ export const MonitoringPage: React.FC = () => {
       {serverReady && <label className="flex min-h-[44px] items-center gap-2 text-sm text-ink"><input type="checkbox" checked={outsideOnly} onChange={e => { setOutsideOnly(e.target.checked); setPage(0); }} /> Hanya yang pH atau PPM-nya di luar batas aman</label>}
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards(l=>{const r=monitoringReadings(l),ph=r.phAfter??r.phBefore,ppm=r.ppmAfter??r.ppmBefore;return {title:(areas.find(a=>a.id===l.areaId)?.code??'—')+' · '+formatDateShort(l.inspectionDate),amount:l.inspectionTime??undefined,detail:<>pH {ph==null?'—':formatNumber(ph,1)} · PPM {ppm==null?'—':formatNumber(ppm)}{l.notes&&<><br/>{l.notes}</>}</>,badges:<><Badge tone="neutral">{monitoringStatusLabel(l.shift)}</Badge>{['TERSUMBAT','MATI'].includes(l.pumpCondition)&&<Badge tone="danger">Pompa {monitoringStatusLabel(l.pumpCondition).toLowerCase()}</Badge>}{['LAYU_RINGAN','STRES','SAKIT'].includes(l.plantCondition)&&<Badge tone="warning">{monitoringStatusLabel(l.plantCondition)}</Badge>}</>};})}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Tanggal & Jam</th>

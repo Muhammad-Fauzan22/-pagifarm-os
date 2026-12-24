@@ -300,7 +300,7 @@ export const DashboardPage: React.FC = () => {
         {visit('/peta-kebun') && <KpiCard
           label="Kapasitas Terverifikasi"
           value={capStats ? `${formatNumber(capStats.totalVerifiedCapacity)} lubang` : '—'}
-          sublabel={capStats ? `Utilisasi ${formatPercent(capStats.overallUtilizationPct)}` : NO_HISTORY}
+          sublabel={capStats ? `${formatPercent(capStats.overallUtilizationPct)} terisi` : NO_HISTORY}
           tone="info"
           onClick={visit('/peta-kebun')}
         />}

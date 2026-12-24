@@ -125,7 +125,7 @@ export const CropsPage: React.FC = () => {
       />
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards(c=>({title:c.varietyName,amount:c.targetWeightGrams!==null?c.targetWeightGrams+' g':undefined,detail:<>{c.category} · semai {c.nurseryDays??'—'} hari · panen {c.harvestDays??'—'} hari<br/>pH {c.phMin==null?'—':formatNumber(c.phMin,1)} sampai {c.phMax==null?'—':formatNumber(c.phMax,1)} · hidup {c.expectedSurvivalPct??'—'}%</>,badges:c.verificationStatus!=='verified'&&<Badge tone="warning">Belum Verifikasi</Badge>}))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Varietas</th>

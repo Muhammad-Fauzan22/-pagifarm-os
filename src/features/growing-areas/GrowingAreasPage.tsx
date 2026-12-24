@@ -29,9 +29,10 @@ export const GrowingAreasPage: React.FC = () => {
     notes: '',
   });
 
+  const [uncheckedOnly, setUncheckedOnly] = useState(false);
   const stats = calculateConfirmedCapacity(areas ?? []);
   const filtered = (areas ?? [])
-    .filter((a) => !a.isArchived)
+    .filter((a) => !a.isArchived && (!uncheckedOnly || a.verificationStatus !== 'verified'))
     .sort((a, b) => a.code.localeCompare(b.code));
 
   const openCreate = () => {
@@ -73,7 +74,7 @@ export const GrowingAreasPage: React.FC = () => {
   };
   const tools = useRowTools<GrowingArea>({actions: a => [{ label: 'Cetak label QR', icon: <QrCode size={16} />, run: () => void printLabels([a]) }], bulk: list => list.length > 1 ? [{ label: 'Cetak label QR', icon: <QrCode size={16} />, run: () => void printLabels(list) }] : [],name:'Meja tanam',create:manage?openCreate:undefined,duplicate:manage?a=>{openEdit(a);setEditing(null);setForm(f=>({...f,code:''}));}:undefined,
     rows: filtered, id: (a) => a.id, label: (a) => a.code, open: manage ? openEdit : undefined,
-    locked: (_, c) => ['Terisi','Utilisasi','Status'].includes(c) ? 'Kolom “' + c + '” mengikuti catatan tanam di meja ini.' : undefined,
+    locked: (_, c) => ['Terisi','Terisi (%)','Status'].includes(c) ? 'Kolom “' + c + '” mengikuti catatan tanam di meja ini.' : undefined,
     remove: manage ? {
       note: 'Meja hilang dari daftar dan pilihan input. Riwayat produksi tetap tersimpan.',
       blocked: (a) => a.occupiedHoles ? {text:'Masih ada '+a.occupiedHoles+' lubang yang terisi tanaman di meja ini. Hapus atau selesaikan catatan tanamnya dulu.',to:'/penanaman?cari='+encodeURIComponent(a.code),toLabel:'Buka Penanaman'} : undefined,
@@ -154,14 +155,14 @@ export const GrowingAreasPage: React.FC = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Area Terverifikasi" value={formatNumber(stats.verifiedAreasCount)} tone="success" />
-        <KpiCard label="Belum Terverifikasi" value={formatNumber(stats.unverifiedAreasCount)} tone="warning" />
-        <KpiCard label="Total Kapasitas Sah" value={`${formatNumber(stats.totalVerifiedCapacity)} lubang`} />
-        <KpiCard label="Utilisasi Keseluruhan" value={formatPercent(stats.overallUtilizationPct)} tone="info" />
+        <KpiCard label="Belum Terverifikasi" value={formatNumber(stats.unverifiedAreasCount)} tone="warning" active={uncheckedOnly} onClick={() => setUncheckedOnly(!uncheckedOnly)} />
+        <KpiCard label="Kapasitas terverifikasi" value={`${formatNumber(stats.totalVerifiedCapacity)} lubang`} />
+        <KpiCard label="Lubang terisi" value={formatPercent(stats.overallUtilizationPct)} tone="info" />
       </div>
 
       <Card padding="none">
         <div className="overflow-x-auto">
-          {tools.bar}<table className="w-full text-sm">
+          {tools.bar}{tools.cards(a=>({title:a.code+' · '+a.name,amount:a.capacityHoles!==null?formatPercent(calculateAreaUtilization(a.occupiedHoles,a.capacityHoles)):undefined,detail:`${formatNumber(a.occupiedHoles)} dari ${a.capacityHoles!==null?formatNumber(a.capacityHoles):'—'} lubang terisi · ${a.installationType}`,badges:<><Badge tone="neutral">{AREA_STATUS_LABELS[a.operationalStatus]}</Badge>{a.verificationStatus!=='verified'&&<Badge tone="warning">Belum Verifikasi</Badge>}</>}))}<table className="w-full text-sm">
             <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
               <tr>{tools.head}
                 <th className="text-left px-4 py-3 font-medium">Kode</th>
@@ -170,7 +171,7 @@ export const GrowingAreasPage: React.FC = () => {
                 <th className="text-left px-4 py-3 font-medium">Instalasi</th>
                 <th className="text-right px-4 py-3 font-medium">Kapasitas</th>
                 <th className="text-right px-4 py-3 font-medium">Terisi</th>
-                <th className="text-right px-4 py-3 font-medium">Utilisasi</th>
+                <th className="text-right px-4 py-3 font-medium">Terisi (%)</th>
                 <th className="text-left px-4 py-3 font-medium">Verifikasi</th>
                 <th className="text-left px-4 py-3 font-medium">Status</th>
                 {tools.menuHead}

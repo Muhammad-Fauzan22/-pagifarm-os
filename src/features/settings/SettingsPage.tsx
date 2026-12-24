@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from '@/domain/constants';
 import {askConfirm} from '@/components/ui/confirm';
 import { serverReady } from '@/app/serverReady';
 import {TrainingMaster} from '@/features/training/BookingPanel';
@@ -76,7 +77,7 @@ export const SettingsPage: React.FC = () => {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-ink truncate">{currentUser.fullName}</h2>
-                <Badge tone="forest">{currentUser.role}</Badge>
+                <Badge tone="forest">{ROLE_LABELS[currentUser.role]}</Badge>
               </div>
               <p className="text-xs text-ink-secondary truncate mt-0.5">
                 {currentUser.email || 'Email belum diatur'}
@@ -93,7 +94,7 @@ export const SettingsPage: React.FC = () => {
             <span className="inline-flex items-center gap-2 text-ink-secondary">
               <ShieldCheck className="w-4 h-4 text-forest" /> Hak Akses
             </span>
-            <span className="font-medium text-ink">{currentUser.role}</span>
+            <span className="font-medium text-ink">{ROLE_LABELS[currentUser.role]}</span>
           </div>
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface">
             <span className="inline-flex items-center gap-2 text-ink-secondary">
