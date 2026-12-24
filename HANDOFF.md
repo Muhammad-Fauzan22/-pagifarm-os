@@ -50,3 +50,11 @@ Siap, BELUM tayang: `release/2.2.8`, memperbaiki isian rupiah (30.000 tersimpan 
 Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhammad. Deploy Netlify 6b2bcdf409f468a2a6762025 dari commit 98e53e5; sebelumnya 6b29096458b96a81001111c9 (2.2.5). Edge API tetap v18, tanpa migrasi atau perubahan database.
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
+
+## Titik lanjut, 24 Des 2026 siang (dijeda atas permintaan Muhammad)
+- Tayang: 2.2.13. Belum terbit, ada di `feature/invoice-builder`: Laporan baru, batas aman pH/PPM, suhu/air/cuaca, tugas rutin dengan langkah, hak manajer, notifikasi HP.
+- Isian yang butuh `pagifarm-api` versi 19 tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Server itu menunggu login Supabase oleh Muhammad.
+- Notifikasi HP: rute penuh database, server, Google, Chrome terbukti di server uji. Di produksi, fungsi `pagifarm-push` SUDAH terpasang tetapi SQL `supabase/handoff/0021_phone_push.sql` BELUM: pemasangannya ditolak mode otomatis, perlu persetujuan Muhammad. Ganti `__URL__` dengan alamat proyek. Selama itu fungsi hanya menjawab "belum siap". Jadwal di server uji sudah dimatikan.
+- Belum dicek: tes lengkap, lint, dan `kenyamanan.mjs` setelah notifikasi ditambahkan; HP sungguhan; iPhone.
+- Berikutnya: pasang SQL 0021, tes lengkap, terbitkan 2.2.14 (jangan sebelum SQL terpasang, kartu notifikasi akan gagal). Lalu foto temuan, 2.6, 2.7, fase 4, 5.1, 3.7. Langkah 1.4 dan 1.5 tetap perlu izin.
+- Cek 25 Des: cadangan otomatis 02.00 WIB.

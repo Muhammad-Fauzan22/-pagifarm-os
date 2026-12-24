@@ -5,6 +5,7 @@ const HEADERS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:HEADERS}),SUBJECT='https://pagifarm-os.netlify.app';
 class Stop extends Error{constructor(message,status=400){super(message);this.status=status;}}
 const word=(v,max)=>{if(typeof v!=='string'||!v||v.length>max)throw new Stop('Permintaan tidak valid.');return v;};
+const failed=e=>{console.error('Push gagal',e?.name,e?.message);return 'fail';};
 async function handle(req){
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
  if(req.method!=='POST')return reply({error:'Metode tidak diizinkan.'},405);
@@ -18,7 +19,7 @@ async function handle(req){
   if(body?.action==='send'){
    const list=await rpc('pf_push_claim',{});if(!list.length)return reply({ok:true});
    const k=await keys(),gone=[];
-   for(let i=0;i<list.length;i+=20)await Promise.all(list.slice(i,i+20).map(async d=>{if(await push(d,d.message,k,SUBJECT).catch(()=>'fail')==='gone')gone.push(d.endpoint);}));
+   for(let i=0;i<list.length;i+=20)await Promise.all(list.slice(i,i+20).map(async d=>{if(await push(d,d.message,k,SUBJECT).catch(failed)==='gone')gone.push(d.endpoint);}));
    if(gone.length)await rpc('pf_push_remove',{p_user:null,p_endpoints:gone});
    return reply({ok:true});
   }
@@ -35,7 +36,7 @@ async function handle(req){
   }
   if(body.action==='test'){
    const d=await rpc('pf_push_mine',{p_user,p_endpoint:endpoint});if(!d)throw new Stop('Perangkat ini belum terdaftar. Matikan lalu aktifkan lagi.',404);
-   if(await push(d,{title:'Notifikasi PagiFarm aktif',body:'Pengingat tugas dan arahan akan muncul seperti ini.',link:'/notifikasi',tag:'contoh'},await keys(),SUBJECT).catch(()=>'fail')!=='ok')throw new Stop('Contoh belum terkirim. Matikan lalu aktifkan lagi.',502);
+   if(await push(d,{title:'Notifikasi PagiFarm aktif',body:'Pengingat tugas dan arahan akan muncul seperti ini.',link:'/notifikasi',tag:'contoh'},await keys(),SUBJECT).catch(failed)!=='ok')throw new Stop('Contoh belum terkirim. Matikan lalu aktifkan lagi.',502);
    return reply({result:true});
   }
   throw new Stop('Perintah tidak dikenal.');

@@ -24,5 +24,6 @@ export async function authorization(endpoint,keys,subject,now=Date.now()){
 export async function push(device,message,keys,subject,send=fetch){
  if(!pushHost(device.endpoint))return 'gone';
  const r=await send(device.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{Authorization:await authorization(device.endpoint,keys,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high'},body:await encrypt(JSON.stringify(message),device)});
- await r.body?.cancel();return r.ok?'ok':r.status===404||r.status===410?'gone':'fail';
+ await r.body?.cancel();if(r.ok)return 'ok';if(r.status===404||r.status===410)return 'gone';
+ console.error('Push ditolak',new URL(device.endpoint).hostname,r.status);return 'fail';
 }
