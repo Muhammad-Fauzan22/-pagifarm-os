@@ -59,7 +59,7 @@ try{
  await page.getByText('Koreksi pencatatan QA',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Batal',exact:true}).click();
  console.log('PASS desktop monitoring row correction, reload persistence and correction history');
- await page.goto(local+'/laporan');
+ await page.goto(local+'/laporan?tab=grafik');
  await page.getByText('Tren Kualitas Air (pH & PPM)',{exact:true}).waitFor();
  const card=page.getByRole('heading',{name:'Laporan Monitoring Kebun',exact:true}).locator('xpath=../../..');
  async function capture(button,ext){

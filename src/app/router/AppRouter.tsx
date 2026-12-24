@@ -29,7 +29,7 @@ const CustomersPage = lazy(() => import('@/features/customers/CustomersPage'));
 const ReceivablesPage = lazy(() => import('@/features/receivables/ReceivablesPage'));
 const TrainingPage = lazy(() => import('@/features/training/TrainingPage'));
 const FinancePage = lazy(() => import('@/features/finance/FinancePage'));
-const ReportingPage = lazy(() => import('@/features/reporting/ReportingPage'));
+const ReportsPage = lazy(() => import('@/features/reporting/ReportsPage'));
 const ImportPage = lazy(() => import('@/features/import/ImportPage'));
 const AuditPage = lazy(() => import('@/features/audit/AuditPage'));
 const UsersPage = lazy(() => import('@/features/user-management/UsersPage'));
@@ -113,7 +113,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/pemasukan" element={guard('/pemasukan', 'Pemasukan', <FinancePage key="income" view="income" />)} />
             <Route path="/pengeluaran" element={guard('/pengeluaran', 'Pengeluaran', <FinancePage key="expense" view="expense" />)} />
             <Route path="/analisis-keuangan" element={guard('/analisis-keuangan', 'Analisis Keuangan', <FinancePage key="analytics" view="analytics" />)} />
-            <Route path="/laporan" element={guard('/laporan', 'Laporan', <ReportingPage />)} />
+            <Route path="/laporan" element={guard('/laporan', 'Laporan', <ReportsPage />)} />
             <Route path="/impor" element={guard('/impor', 'Impor Data', <ImportPage />)} />
             <Route path="/riwayat-aktivitas" element={guard('/riwayat-aktivitas', 'Riwayat Aktivitas', <AuditPage />)} />
             <Route path="/pengguna" element={guard('/pengguna', 'Manajemen Pengguna', <UsersPage />)} />
