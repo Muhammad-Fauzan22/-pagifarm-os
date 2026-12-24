@@ -134,7 +134,7 @@
      "id": "pembuka",
      "type": "text",
      "title": "Belanja sayur",
-     "text": "Pilih, atur jumlahnya, lalu kirim pesanan lewat WhatsApp. Stok dan ongkos kirim dikonfirmasi oleh tim kami.",
+     "text": "Pilih, atur jumlahnya, lalu kirim pesanan lewat WhatsApp. Stok dan ongkos kirim dikonfirmasi oleh tim kami. Sayur dijual beserta akar dan rockwool-nya.",
      "image": "",
      "alt": ""
     },
@@ -497,7 +497,7 @@
      "id": "fokus",
      "type": "text",
      "title": "Mengapa pakcoy menjadi fokus kami",
-     "text": "Kami pernah menanam banyak jenis sekaligus. Semuanya tumbuh, tetapi pasokannya sulit dijaga.\n\nPakcoy kami pilih karena siklusnya cepat dan permintaannya stabil. Dengan fokus yang jelas, janji pasokan lebih mudah ditepati.",
+     "text": "Siklus pakcoy cepat dan permintaannya stabil, jadi pasokannya lebih mudah dijaga.\n\nJenis lain tetap kami tanam: bayam, kale, selada, serta basil dan mint.",
      "image": "/images/products/pakcoy.webp",
      "alt": "Pakcoy segar",
      "button": {
@@ -658,6 +658,10 @@
      {
       "heading": "Gunakan wadah tertutup",
       "body": "Masukkan sayur ke wadah bersih atau kantong berlubang bersama selembar tisu dapur untuk menyerap uap air."
+     },
+     {
+      "heading": "Kalau akarnya masih menempel",
+      "body": "Sayur PagiFarm dijual beserta akar dan rockwool-nya. Potong bagian itu saat sayur akan dimasak, lalu cuci daunnya. Rockwool adalah media tanam dan tidak untuk dimakan."
      }
     ],
     "alt": "Ilustrasi Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
@@ -850,29 +854,25 @@
   {
    "id": "mengapa-pakcoy",
    "data": {
-    "title": "Mengapa PagiFarm Memilih Pakcoy, Bukan Sepuluh Jenis Sayur",
+    "title": "Mengapa Pakcoy Menjadi Fokus PagiFarm",
     "category": "Di Balik PagiFarm",
-    "summary": "Keputusan menyederhanakan varietas bukan keterbatasan. Ini alasan di balik pilihan PagiFarm, dan apa yang bisa dipelajari pemula darinya.",
+    "summary": "Pakcoy menjadi andalan kebun kami, dan jenis lain tetap kami tanam. Ini alasannya, dan apa yang bisa dipelajari pemula.",
     "image": "/images/kebun/pakcoy.webp",
     "sections": [
      {
-      "heading": "Awalnya banyak jenis",
-      "body": "PagiFarm sempat menanam berbagai jenis sayuran daun sekaligus — kangkung, bayam, selada, caisim, pakcoy. Semua tumbuh, tapi tidak semua bisa dipasok secara konsisten. Ketika pembeli bertanya \"ada berapa kilo?\", jawabannya sering \"tergantung jenis\"."
+      "heading": "Mengapa pakcoy",
+      "body": "Siklus pakcoy relatif cepat dan permintaannya stabil. Karena itu pasokannya lebih mudah dijaga dibanding membagi perhatian sama rata ke semua jenis."
      },
      {
-      "heading": "Keputusan menyederhanakan",
-      "body": "Pakcoy dipilih sebagai fokus karena siklusnya relatif cepat, permintaannya stabil, dan satu jenis memungkinkan pasokan yang lebih konsisten. Ini bukan keputusan yang membuat katalog menjadi \"kurang lengkap\" — ini keputusan yang membuat komitmen bisa ditepati."
+      "heading": "Jenis lain tetap kami tanam",
+      "body": "Selain pakcoy, kami menanam bayam, kale, selada, serta basil dan mint. Semua jenis dan harganya ada di halaman Belanja. Stok hari itu dikonfirmasi saat Anda memesan."
      },
      {
       "heading": "Apa artinya untuk pemula",
-      "body": "Jika Anda baru mulai berkebun hidroponik, pertimbangkan menanam satu jenis dulu. Kuasai siklusnya — dari semai hingga panen — sebelum menambah jenis. Ini persis yang PagiFarm lakukan, dalam skala lebih besar."
-     },
-     {
-      "heading": "Apakah ini berarti jenis lain tidak penting?",
-      "body": "Tidak. Fokus pakcoy adalah pilihan produksi, bukan pembatasan pilihan. Jenis sayur lain yang sedang tersedia bisa dilihat di halaman Belanja."
+      "body": "Jika Anda baru mulai berkebun hidroponik, tanam satu jenis dulu. Kuasai siklusnya dari semai hingga panen, lalu tambah jenis lain satu per satu."
      }
     ],
-    "alt": "Ilustrasi Mengapa PagiFarm Memilih Pakcoy, Bukan Sepuluh Jenis Sayur",
+    "alt": "Ilustrasi Mengapa Pakcoy Menjadi Fokus PagiFarm",
     "sort_order": 90,
     "status": "ready"
    }
