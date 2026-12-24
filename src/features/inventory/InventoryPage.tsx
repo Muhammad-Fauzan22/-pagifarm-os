@@ -3,24 +3,31 @@ import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeftRight, Plus } from 'lucide-react';
+import { ArrowLeftRight, ClipboardCheck, PackageMinus, Plus } from 'lucide-react';
+import { StockUseDialog, type UseKind } from './StockUseDialog';
+import { StockCountDialog } from './StockCountDialog';
+import { StockHistory } from './StockHistory';
 import { useRowTools } from '@/components/ui/useRowTools';
 import { ReasonField } from '@/components/ui/ReasonField';
 import { generateId } from '@/utils/id';
 import type { InventoryItem } from '@/types/entities';
 import { db } from '@/repositories/local/db';
-import { removeManagedRowTx, recordInventoryMovementTx, createInventoryItem, updateInventoryMasterTx } from '@/repositories/local/store';
+import { removeManagedRowTx, createInventoryItem, updateInventoryMasterTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { INVENTORY_CATEGORY_LABELS } from '@/domain/constants';
-import { formatNumber, getJakartaToday } from '@/utils/format';
+import { formatNumber } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 export const InventoryPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
   const items = useLiveQuery(() => db.inventoryItems.toArray(), []);
-  const [tab, setTab] = useState<'STOCK' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
+  const movements = useLiveQuery(() => db.inventoryMovements.toArray(), []);
+  const monitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
+  const staff = useLiveQuery(() => db.staff.toArray(), []);
+  const [use, setUse] = useState<{ kind: UseKind; itemIds?: string[] } | null>(null);
+  const [counting, setCounting] = useState(false);
+  const [tab, setTab] = useState<'STOCK' | 'HISTORY' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
   const [search, setSearch] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
   const [newItem, setNewItem] = useState({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});
   const [edit,setEdit]=useState<{item:InventoryItem;sku:string;name:string;minimum:string;location:string;notes:string;stock:string;reason:string;requestId:string}|null>(null);
@@ -37,14 +44,6 @@ export const InventoryPage: React.FC = () => {
   const openEdit=(item:InventoryItem)=>{setError('');setEdit({item,sku:item.sku,name:item.name,minimum:String(item.minStock),location:item.storageLocation??'',notes:item.notes??'',stock:item.stockInitializationPending?'':String(item.currentStock),reason:'',requestId:generateId()});};
   const [savingItem, setSavingItem] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({
-    itemId: '',
-    movementDate: getJakartaToday(),
-    direction: 'OUT' as 'IN' | 'OUT',
-    quantity: '1',
-    notes: '',
-  });
-
   const manage = can('inventory.manage');
   const filtered = (items ?? []).filter((i) =>
     i.isActive && `${i.sku} ${i.name} ${i.category}`.toLowerCase().includes(search.toLowerCase())
@@ -52,6 +51,12 @@ export const InventoryPage: React.FC = () => {
   const tools = useRowTools<InventoryItem>({name:'Persediaan',
     rows: filtered, id: (i) => i.id, label: (i) => i.name,
     open: manage ? openEdit : undefined,
+    actions: manage ? (i) => i.stockInitializationPending ? [] : [
+      { label: 'Catat pemakaian', icon: <PackageMinus size={16} />, run: () => setUse({ kind: 'USE', itemIds: [i.id] }) },
+      { label: 'Catat rusak atau hilang', icon: <PackageMinus size={16} />, run: () => setUse({ kind: 'LOSS', itemIds: [i.id] }) },
+      { label: 'Catat barang masuk', icon: <ArrowLeftRight size={16} />, run: () => setUse({ kind: 'IN', itemIds: [i.id] }) },
+    ] : undefined,
+    bulk: manage ? (list) => [{ label: 'Catat pemakaian', icon: <PackageMinus size={16} />, run: () => setUse({ kind: 'USE', itemIds: list.filter((i) => !i.stockInitializationPending).map((i) => i.id) }) }] : undefined,
     locked: (_, c) => ['Kekurangan','Status'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari saldo dan stok minimum.' : c === 'Kategori' ? 'Kategori ditetapkan saat barang dibuat. Bila salah, buat barang baru dengan kategori yang benar.' : undefined,
     remove: manage ? {
       note: 'Barang hilang dari daftar aktif. Mutasi stok dan riwayat audit tetap tersimpan.',
@@ -63,28 +68,6 @@ export const InventoryPage: React.FC = () => {
   const pendingCount = items.filter(i=>i.isActive&&i.stockInitializationPending).length;
   const lowStockCount = items.filter((i) => i.isActive && !i.stockInitializationPending && i.currentStock <= i.minStock).length;
 
-  const handleMove = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    try {
-      await recordInventoryMovementTx(
-        {
-          itemId: form.itemId,
-          movementDate: form.movementDate,
-          direction: form.direction,
-          type: form.direction === 'IN' ? 'STOCK_ADJUSTMENT' : 'OPERATIONAL_USE',
-          quantity: Number(form.quantity),
-          notes: form.notes,
-        },
-        currentUser
-      );
-      notify('Pergerakan stok berhasil dicatat.');
-      setModalOpen(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mencatat pergerakan stok.');
-    }
-  };
-
   return (
     <div className="space-y-5">
       <PageHeader
@@ -93,9 +76,8 @@ export const InventoryPage: React.FC = () => {
         actions={
           can('inventory.manage') && (<div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setItemOpen(true)}><Plus className="w-4 h-4" /> Barang</Button>
-            <Button onClick={() => { setForm({ itemId: items[0]?.id ?? '', movementDate: getJakartaToday(), direction: 'OUT', quantity: '1', notes: '' }); setError(''); setModalOpen(true); }}>
-              <ArrowLeftRight className="w-4 h-4" /> Catat Mutasi Stok
-            </Button></div>
+            <Button variant="outline" onClick={() => setCounting(true)}><ClipboardCheck className="w-4 h-4" /> Hitung Stok</Button>
+            <Button onClick={() => setUse({ kind: 'USE' })}><PackageMinus className="w-4 h-4" /> Catat Pemakaian</Button></div>
           )
         }
       />
@@ -103,6 +85,7 @@ export const InventoryPage: React.FC = () => {
       <div className="flex flex-wrap gap-1.5">
         {([
           { k: 'STOCK', l: 'Persediaan (AB Mix / Benih)' },
+          { k: 'HISTORY', l: 'Riwayat Stok' },
           { k: 'OFFICE', l: 'Aset Kantor' },
           { k: 'FARM', l: 'Sarana Kebun' },
           { k: 'ELECTRIC', l: 'Listrik (kWh)' },
@@ -120,6 +103,7 @@ export const InventoryPage: React.FC = () => {
         ))}
       </div>
 
+      {tab === 'HISTORY' && <StockHistory items={items} movements={movements ?? []} staff={staff ?? []} create={manage ? () => setUse({ kind: 'USE' }) : undefined} />}
       {tab === 'OFFICE' && <WorktablePanel key="office" group="office"/>}
       {tab === 'FARM' && <WorktablePanel key="facilities" group="facilities"/>}
       {tab === 'ELECTRIC' && <WorktablePanel key="electricity" group="electricity"/>}
@@ -132,7 +116,7 @@ export const InventoryPage: React.FC = () => {
         <KpiCard label="Belum dihitung fisik" value={formatNumber(pendingCount)} tone={pendingCount>0?"warning":"success"} />
       </div>
 
-      {pendingCount>0&&<Card className="text-sm text-ink-secondary"><strong>Saldo awal belum diverifikasi.</strong> Master barang telah dipulihkan, bukan jumlah stok lama. Klik Edit atau Koreksi stok untuk mencatat hasil hitung fisik (termasuk 0 bila benar-benar kosong).</Card>}
+      {pendingCount>0&&<Card className="text-sm text-ink-secondary"><strong>Saldo awal belum diverifikasi.</strong> Master barang telah dipulihkan, bukan jumlah stok lama. Tekan Hitung Stok untuk mencatat jumlah yang ada di gudang (tulis 0 bila benar-benar kosong).</Card>}
       <Card padding="none">
         <div className="p-4 border-b border-line">
           <div className="max-w-xs">
@@ -212,35 +196,8 @@ export const InventoryPage: React.FC = () => {
           <Button type="submit" disabled={savingItem}>Simpan Barang</Button>
         </form>
       </Modal>
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Catat Mutasi Stok">
-        <form onSubmit={handleMove} className="space-y-4">
-          {error && <ErrorBanner message={error} />}
-          <Select
-            label="Pilih Item"
-            value={form.itemId}
-            onChange={(e) => setForm({ ...form, itemId: e.target.value })}
-            options={items.map((i) => ({ value: i.id, label: i.stockInitializationPending?`${i.name} (saldo belum dihitung)`:`${i.name} (saldo ${i.currentStock} ${i.unit})` }))}
-          />
-          <div className="grid grid-cols-3 gap-3">
-            <Input label="Tanggal" type="date" value={form.movementDate} onChange={(e) => setForm({ ...form, movementDate: e.target.value })} required />
-            <Select
-              label="Arah"
-              value={form.direction}
-              onChange={(e) => setForm({ ...form, direction: e.target.value as 'IN' | 'OUT' })}
-              options={[
-                { value: 'OUT', label: 'Keluar (Pakai)' },
-                { value: 'IN', label: 'Masuk (Tambah)' },
-              ]}
-            />
-            <Input label="Jumlah" type="number" step="0.1" min="0.1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} required />
-          </div>
-          <Input label="Catatan" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit">Simpan Mutasi</Button>
-          </div>
-        </form>
-      </Modal>
+      {use && <StockUseDialog items={items} movements={movements ?? []} monitoring={monitoring ?? []} start={use} onClose={() => setUse(null)} />}
+      {counting && <StockCountDialog items={items} onClose={() => setCounting(false)} />}
     </div>
   );
 };
