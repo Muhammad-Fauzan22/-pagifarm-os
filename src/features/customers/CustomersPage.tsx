@@ -100,7 +100,7 @@ export const CustomersPage: React.FC = () => {
 
       {archived > 0 && <label className="inline-flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Tampilkan {archived} pelanggan yang diarsipkan</label>}
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards(c=>({title:c.name,detail:[c.contactPerson,c.phone,c.address].filter(Boolean).join(' · ')||'Kontak belum diisi',badges:<><Badge tone="neutral">{CUSTOMER_CATEGORY_LABELS[c.category]}</Badge>{!c.isActive&&<Badge tone="warning">Arsip</Badge>}</>}))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>

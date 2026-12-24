@@ -17,9 +17,20 @@ async function loadLogo(): Promise<string | undefined> {
   } catch { return undefined; } // Invoice tetap bisa dicetak tanpa logo.
 }
 
-export async function printInvoice(input: InvoiceDocumentInput): Promise<void> {
+async function makeInvoice(input: InvoiceDocumentInput) {
   const profile = (await db.settings.toCollection().first())?.invoiceProfile ?? INVOICE_PAYMENT;
   const model = buildInvoiceDocument({ paymentLines: invoicePaymentLines(profile), signer: profile.signer, contactPhone: profile.contactPhone, ...input });
   const doc = await renderInvoicePdf(model, await loadLogo());
-  doc.save(`${model.kind === 'DP' || model.kind === 'PELUNASAN' ? model.kind + '-' : ''}${model.number}.pdf`);
+  return { doc, name: `${model.kind === 'DP' || model.kind === 'PELUNASAN' ? model.kind + '-' : ''}${model.number}.pdf` };
+}
+
+export async function printInvoice(input: InvoiceDocumentInput): Promise<void> {
+  const { doc, name } = await makeInvoice(input);
+  doc.save(name);
+}
+
+/** Berkas PDF untuk dibagikan, misalnya ke WhatsApp. */
+export async function createInvoicePdf(input: InvoiceDocumentInput): Promise<File> {
+  const { doc, name } = await makeInvoice(input);
+  return new File([doc.output('blob')], name, { type: 'application/pdf' });
 }

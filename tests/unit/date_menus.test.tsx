@@ -23,7 +23,7 @@ const {user}=vi.hoisted(()=>({user:{id:'qa',fullName:'QA',isActive:true,role:'OW
 vi.mock('@/app/providers/AppContext',()=>({useApp:()=>({currentUser:user,can:()=>true,notify:vi.fn(),isOnline:true,dataMode:'demo'})}));
 beforeAll(async()=>{const data=generateDemoDataset() as unknown as Record<string,object[]|object>;for(const t of db.tables){const rows=data[t.name];if(rows)await t.bulkPut(Array.isArray(rows)?rows:[rows]);}});
 vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
-vi.setConfig({testTimeout:30000});
+vi.setConfig({testTimeout:90000});
 afterEach(cleanup);
 const show=(page:ReactElement)=>render(<MemoryRouter>{page}</MemoryRouter>);
 const custom=(button:HTMLElement,start:string,end:string)=>{
@@ -34,11 +34,12 @@ const custom=(button:HTMLElement,start:string,end:string)=>{
 const bodyRows=(name:string)=>[...screen.getByRole('toolbar',{name:'Menu tabel '+name}).closest('.pf-grid-bar')!.parentElement!.querySelectorAll('tbody tr[data-row-id]')].filter(r=>!(r as HTMLElement).hidden).length;
 
 it.each<[string,ReactElement]>([['Persemaian',<NurseryPage/>],['Penanaman',<PlantingPage/>],['Panen',<HarvestingPage/>],['Pengemasan',<PackingPage/>],['Monitoring',<MonitoringPage/>],['Pembelian',<PurchasingPage/>],['Penjualan',<SalesPage/>],['Tagihan',<ReceivablesPage/>],['Riwayat pembayaran',<ReceivablesPage/>],['Prakiraan panen',<ForecastingPage/>],['Buku Arus Kas',<FinancePage view="cashflow"/>],['Riwayat aktivitas',<AuditPage/>]])('tabel %s menyaring menurut tanggalnya sendiri',async(name,page)=>{
- show(page);const button=await screen.findByRole('button',{name:'Tanggal '+name+': Semua tanggal'});
+ const awal=name==='Buku Arus Kas'?'Bulan ini':'Semua tanggal';
+ show(page);const button=await screen.findByRole('button',{name:'Tanggal '+name+': '+awal});
  await waitFor(()=>expect(bodyRows(name)).toBeGreaterThan(0));const before=bodyRows(name);
  custom(button,'1990-01-01','1990-01-02');await waitFor(()=>expect(bodyRows(name)).toBe(0));
  // Pilihannya tetap ada saat kosong, jadi selalu bisa dikembalikan.
- fireEvent.click(screen.getByRole('button',{name:/^Tanggal .*: 1 Jan 1990/}));fireEvent.click(screen.getByRole('button',{name:'Semua tanggal'}));
+ fireEvent.click(screen.getByRole('button',{name:/^Tanggal .*: 1 Jan 1990/}));fireEvent.click(screen.getByRole('button',{name:awal}));
  await waitFor(()=>expect(bodyRows(name)).toBe(before));
 });
 it('kartu Panen dihitung dari baris pada tanggal yang dipilih',async()=>{

@@ -60,7 +60,7 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-5 max-w-3xl">
       <PageHeader
         title="Pengaturan Sistem"
-        subtitle="Profil akun, konfigurasi mode data, opsi dropdown, dan informasi aplikasi."
+        subtitle="Profil akun, cadangan data, dan isi pilihan di formulir."
       />
 
       {/* Profil Akun Card (Mobile-friendly, inspired by clean Planner Settings) */}

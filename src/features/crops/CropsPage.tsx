@@ -79,7 +79,7 @@ export const CropsPage: React.FC = () => {
     if (isCloud) { try { await cloudCommand('saveCrop', [editing?.id ?? null, {...payload,expectedUpdatedAt:editing?.updatedAt}]); notify('Komoditas tersimpan.'); setModalOpen(false); } catch (e) { notify((e as Error).message, 'error'); } return; }
     if (editing) {
       await db.crops.update(editing.id, payload);
-      notify(`Parameter ${payload.varietyName} diperbarui. Siklus tanam lama tetap memakai snapshot historisnya.`);
+      notify(`Parameter ${payload.varietyName} diperbarui. Tanaman yang sudah berjalan tidak ikut berubah.`);
     } else {
       await db.crops.add({
         id: generateId(),
@@ -107,7 +107,7 @@ export const CropsPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Master Komoditas & Varietas"
-        subtitle="Parameter referensi untuk estimasi panen. Perubahan tidak mengubah snapshot historis siklus yang sudah berjalan."
+        subtitle="Umur panen, bobot, dan jarak tanam tiap sayuran untuk menghitung perkiraan panen. Tanaman yang sudah berjalan tidak ikut berubah."
         actions={
           can('crops.manage') && (
             <Button onClick={() => { setEditing(null); setModalOpen(true); }}>

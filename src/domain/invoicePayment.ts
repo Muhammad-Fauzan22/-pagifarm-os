@@ -1,3 +1,6 @@
+import { calculateOutstandingReceivable } from '@/domain/calculations';
+import { formatCurrency, formatDateShort } from '@/utils/format';
+import type { Customer, Invoice } from '@/types/entities';
 import { z } from 'zod';
 
 /** Identitas pembayaran di semua invoice. Bisa diganti Pemilik lewat Pengaturan. */
@@ -31,3 +34,9 @@ export function whatsAppLink(phone: string | undefined, text: string): string | 
   const digits = (phone ?? '').replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628');
   return /^\d{10,15}$/.test(digits) ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : null;
 }
+
+/** Pesan pengantar saat invoice dikirim ke pelanggan. */
+export const invoiceMessage=(invoice:Invoice,customer?:Customer)=>{const left=calculateOutstandingReceivable(invoice);return [
+ `Halo ${customer?.contactPerson||customer?.name||''}, kami dari Pagi Farm.`,
+ `Berikut invoice ${invoice.invoiceNumber} senilai ${formatCurrency(invoice.originalAmountIdr)}.`,
+ left>0?`Sisa tagihan ${formatCurrency(left)}, jatuh tempo ${formatDateShort(invoice.dueDate)}.`:'Invoice ini sudah lunas.','Terima kasih.'].join('\n');};

@@ -133,7 +133,7 @@ export const IncidentsPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Temuan & Masalah Operasional"
-        subtitle="Pelacakan insiden kebun, penanggung jawab, tindakan korektif, dan riwayat perubahan status permanen."
+        subtitle="Masalah di kebun, siapa yang menangani, dan sampai mana penanganannya."
         actions={
           <Button
             onClick={() => {

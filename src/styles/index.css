@@ -97,6 +97,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-modal-body { overscroll-behavior: contain; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 @media (max-width: 639px) {
   .pf-modal-body form .grid { grid-template-columns: minmax(0, 1fr); }
+  .pf-modal-body form .grid.pf-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-modal-body form .grid > * { min-width: 0; grid-column: auto; }
   .pf-modal-body form > .flex.justify-end { flex-wrap: wrap; }
   .pf-modal-body form > .flex.justify-end > button { flex: 1 1 130px; }
@@ -125,7 +126,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
  @media(max-width:639px){
  .pf-page-heading {gap:.35rem}
  .pf-page-heading h1 {font-size:1.1rem}
- .pf-page-heading>div:first-child>p {max-height:3rem;overflow:auto;font-size:.8rem}
+ .pf-page-heading>div:first-child>p {font-size:.8rem}
  .pf-page-heading>div:nth-child(2){flex-wrap:nowrap;overflow-x:auto;max-width:100%}
  .pf-page-heading>div:nth-child(2)>* {flex:none}
  .pf-strip button {padding-inline:.8rem;font-size:.875rem}
@@ -171,3 +172,4 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-app main .pf-grid-bar{z-index:6;background:var(--pf-surface)}
 .pf-app main .pf-grid-bar~table>thead{top:var(--pf-grid-bar,0px)}
 @media(max-width:639px){:where(.pf-app main button:not(table *):not([role="switch"])){min-height:40px}}
+.pf-app main .pf-cards~table{display:none}

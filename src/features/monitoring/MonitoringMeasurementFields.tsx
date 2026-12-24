@@ -13,17 +13,17 @@ export function MonitoringMeasurementFields({ value, onChange, disabled = false 
     <p className="text-xs text-ink-secondary">Kosongkan jika tidak diukur. Isi 0 hanya jika benar-benar nol. Gunakan koma atau titik untuk desimal.</p>
     <div className="rounded-input bg-canvas p-3 space-y-2 border border-line">
       <p className="text-xs font-medium text-ink">Sebelum penyesuaian</p>
-      <div className="grid grid-cols-2 gap-2">{field('phBefore')}{field('ppmBefore')}</div>
+      <div className="grid pf-pair grid-cols-2 gap-2">{field('phBefore')}{field('ppmBefore')}</div>
     </div>
     <div className="rounded-input bg-canvas p-3 space-y-2 border border-line">
       <p className="text-xs font-medium text-ink">Penambahan aktual</p>
       {field('nutrientAddedMl')}
       <p className="text-xs text-ink-secondary">Penambahan pH Up / Down (opsional)</p>
-      <div className="grid grid-cols-2 gap-2">{field('phUpAddedMl')}{field('phDownAddedMl')}</div>
+      <div className="grid pf-pair grid-cols-2 gap-2">{field('phUpAddedMl')}{field('phDownAddedMl')}</div>
     </div>
     <div className="rounded-input bg-canvas p-3 space-y-2 border border-line">
       <p className="text-xs font-medium text-ink">Sesudah penyesuaian</p>
-      <div className="grid grid-cols-2 gap-2">{field('phAfter')}{field('ppmAfter')}</div>
+      <div className="grid pf-pair grid-cols-2 gap-2">{field('phAfter')}{field('ppmAfter')}</div>
     </div>
   </fieldset>;
 }

@@ -89,7 +89,7 @@ export const InventoryPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Persediaan & Gudang"
-        subtitle="Buku besar stok masuk/keluar dengan pencegahan saldo negatif dan peringatan stok minimum."
+        subtitle="Barang masuk, barang keluar, dan stok yang hampir habis."
         actions={
           can('inventory.manage') && (<div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setItemOpen(true)}><Plus className="w-4 h-4" /> Barang</Button>

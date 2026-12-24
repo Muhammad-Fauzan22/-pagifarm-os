@@ -143,6 +143,15 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+const PHONE_ORDER = ['/peta-kebun', '/tugas', '/arus-kas', '/penjualan', '/piutang', '/pelanggan', '/temuan'];
+const PHONE_LABELS: Record<string, string> = { '/peta-kebun': 'Kebun', '/tugas': 'Tugas', '/temuan': 'Temuan' };
+const PhoneLink = ({ item: { to, label, icon: Icon } }: { item: NavItem }) => (
+  <NavLink to={to} className={({ isActive }) => clsx('flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5', isActive ? 'text-forest' : 'text-ink-muted')}>
+    <Icon className="w-5 h-5" />
+    <span>{PHONE_LABELS[to] ?? label}</span>
+  </NavLink>
+);
+
 export const AppLayout: React.FC = () => {
   const uploading=useMediaUpload();
   const sync=React.useSyncExternalStore(subscribeSync,readSync);
@@ -201,10 +210,14 @@ export const AppLayout: React.FC = () => {
     items: g.items.filter((i) => !i.permission || can(i.permission)),
   })).filter((g) => g.items.length > 0);
 
+  // Dua menu bawah di HP mengikuti pekerjaan tiap peran, bukan selalu Kebun dan Tugas.
+  const mine = visibleGroups.flatMap((g) => g.items);
+  const phoneLinks = PHONE_ORDER.map((to) => mine.find((i) => i.to === to)).filter((i): i is NavItem => Boolean(i)).slice(0, 2);
   const quickActions = [
     { label: 'Catat Monitoring', to: '/monitoring?action=new', permission: 'monitoring.record' as Permission },
     { label: 'Tambah Penanaman', to: '/penanaman?action=new', permission: 'planting.manage' as Permission },
     { label: 'Catat Panen', to: '/realisasi-panen?action=new', permission: 'harvest.record' as Permission },
+    { label: 'Buat Pesanan', to: '/penjualan?action=new', permission: 'sales.manage' as Permission },
     { label: 'Laporkan Temuan', to: '/temuan?action=new', permission: 'incidents.view' as Permission },
     { label: 'Catat Pengeluaran', to: '/pengeluaran?action=new', permission: 'finance.manage' as Permission },
   ].filter((a) => can(a.permission));
@@ -411,7 +424,7 @@ export const AppLayout: React.FC = () => {
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line grid grid-cols-5 px-1 pt-1 pb-safe no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line grid grid-flow-col auto-cols-fr px-1 pt-1 pb-safe no-print"
         aria-label="Navigasi bawah"
       >
         <NavLink
@@ -427,19 +440,8 @@ export const AppLayout: React.FC = () => {
           <LayoutDashboard className="w-5 h-5" />
           <span>Beranda</span>
         </NavLink>
-        <NavLink
-          to="/peta-kebun"
-          className={({ isActive }) =>
-            clsx(
-              'flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5',
-              isActive ? 'text-forest' : 'text-ink-muted'
-            )
-          }
-        >
-          <Map className="w-5 h-5" />
-          <span>Kebun</span>
-        </NavLink>
-        <button
+        {phoneLinks[0] && <PhoneLink item={phoneLinks[0]} />}
+        {quickActions.length > 0 &&         <button
           type="button"
           onClick={() => setQuickAddOpen(true)}
           className="flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium text-forest gap-0.5"
@@ -448,19 +450,8 @@ export const AppLayout: React.FC = () => {
             <Plus className="w-5 h-5" />
           </span>
           <span>Tambah</span>
-        </button>
-        <NavLink
-          to="/tugas"
-          className={({ isActive }) =>
-            clsx(
-              'flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5',
-              isActive ? 'text-forest' : 'text-ink-muted'
-            )
-          }
-        >
-          <CheckSquare className="w-5 h-5" />
-          <span>Tugas</span>
-        </NavLink>
+        </button>}
+        {phoneLinks[1] && <PhoneLink item={phoneLinks[1]} />}
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}

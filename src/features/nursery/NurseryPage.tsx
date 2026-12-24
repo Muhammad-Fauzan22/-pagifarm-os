@@ -102,7 +102,7 @@ export const NurseryPage: React.FC = () => {
         <Textarea label="Catatan (opsional)" maxLength={500} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} disabled={busy}/>
         {target&&<Select label="Penanggung Jawab" required value={pic} options={(staff??[]).filter(x=>x.isActive).map(x=>({value:x.id,label:x.fullName}))} onChange={e=>setPic(e.target.value)}/>}
         {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
-        {!nurseryAreas.length&&<ErrorBanner message="Meja semai valid belum tersedia. Cek master area sebelum mencatat."/>}
+        {!nurseryAreas.length&&<ErrorBanner message="Meja semai valid belum tersedia. Tambahkan dulu di menu Data Kebun."/>}
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy||!nurseryAreas.length}>{busy?'Menyimpan…':'Simpan Semai'}</Button></div>
       </form>
     </Modal>

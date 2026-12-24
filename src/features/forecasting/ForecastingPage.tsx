@@ -68,7 +68,7 @@ export const ForecastingPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Estimasi Panen (Deterministik)"
-        subtitle="Proyeksi panen berbasis rumus murni: Populasi × Daya Hidup × Target Bobot × (1 − Susut). Tanpa AI."
+        subtitle="Dihitung dari jumlah tanaman × persentase hidup × bobot target, lalu dikurangi susut."
         actions={
           <div className="w-48">
             <Select

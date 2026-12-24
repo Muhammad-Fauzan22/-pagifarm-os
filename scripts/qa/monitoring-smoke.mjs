@@ -25,14 +25,14 @@ try{
  await page.getByText('Akun pemilik "qa-local" berhasil dibuat.',{exact:true}).waitFor({timeout:20000});
  await page.goto(local+'/monitoring');
  await page.getByRole('button',{name:'Catat Monitoring',exact:true}).click();
- await page.getByLabel('Area Tanam',{exact:true}).selectOption('area-b2');
+ await page.getByLabel('Meja',{exact:true}).selectOption('area-b2');
  await page.locator('#measurement-phBefore').fill('6,2');
  await page.locator('#measurement-ppmBefore').fill('780');
  await page.locator('#measurement-nutrientAddedMl').fill('12');
  await page.locator('#measurement-phUpAddedMl').fill('0');
  await page.locator('#measurement-phAfter').fill('6.4');
  await page.locator('#measurement-ppmAfter').fill('920');
- const save=page.getByRole('button',{name:'Simpan Monitoring',exact:true});
+ const save=page.getByRole('button',{name:'Simpan',exact:true});
  await save.scrollIntoViewIfNeeded();
  await save.click();
  await page.getByText('Catatan monitoring berhasil disimpan.',{exact:true}).waitFor({timeout:10000});
@@ -78,7 +78,7 @@ try{
  await page.getByRole('button',{name:'Catat Monitoring',exact:true}).click();
  await page.locator('#measurement-phBefore').fill('6.25');
  await page.locator('#measurement-phAfter').fill('6.5');
- await page.getByRole('button',{name:'Simpan Monitoring',exact:true}).click();
+ await page.getByRole('button',{name:'Simpan',exact:true}).click();
  await page.getByText('Monitoring B3 (PAGI) berhasil disimpan.',{exact:true}).waitFor();
  await page.getByText('6.25 → 6.5',{exact:true}).waitFor();
  console.log('PASS map quick monitoring save and summary');

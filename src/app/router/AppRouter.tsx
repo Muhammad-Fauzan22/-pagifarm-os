@@ -10,6 +10,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { SetupOwnerPage } from '@/features/auth/SetupOwnerPage';
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
+const AreaDetailPage = lazy(() => import('@/features/area-detail/AreaDetailPage'));
 const FarmMapPage = lazy(() => import('@/features/farm-map/FarmMapPage'));
 const GrowingAreasPage = lazy(() => import('@/features/growing-areas/GrowingAreasPage'));
 const CropsPage = lazy(() => import('@/features/crops/CropsPage'));
@@ -90,6 +91,7 @@ export const AppRouter: React.FC = () => {
           <Route element={<AppLayout />}>
             <Route path="/" element={guard('/', 'Dashboard', <DashboardPage />)} />
             <Route path="/peta-kebun" element={guard('/peta-kebun', 'Peta Kebun', <FarmMapPage />)} />
+            <Route path="/meja/:id" element={<AreaDetailPage />} />
             <Route path="/area-tanam" element={guard('/area-tanam', 'Data Kebun', <GrowingAreasPage />)} />
             <Route path="/komoditas" element={guard('/komoditas', 'Master Komoditas', <CropsPage />)} />
             <Route path="/persemaian" element={guard('/persemaian', 'Persemaian', <NurseryPage />)} />

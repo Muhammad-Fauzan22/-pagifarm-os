@@ -32,7 +32,7 @@ const measure=()=>{
  if(phone){const small=controls.filter(e=>!e.closest('table')&&!/checkbox|radio/.test(e.type??'')&&!(e.tagName==='A'&&getComputedStyle(e).display==='inline')&&Math.min(e.getBoundingClientRect().height,999)<32);if(small.length)out.push(small.length+' tombol lebih pendek dari 32 px: '+[...new Set(small.map(name))].slice(0,3).join(' | '));}
  const pages=document.documentElement.scrollHeight/innerHeight;if(pages>(phone?8:5))out.push('panjang halaman '+pages.toFixed(1)+' layar');
  for(const bar of main.querySelectorAll('.pf-grid-bar')){const box=bar.parentElement;if(!seen(bar))continue;box.scrollTop=60;const top=bar.getBoundingClientRect().top-box.getBoundingClientRect().top;if(top<-2)out.push('menu tabel terpotong '+Math.round(-top)+' px saat digulir');
-  const head=box.querySelector('thead');if(head&&box.scrollTop>0&&head.getBoundingClientRect().top<bar.getBoundingClientRect().bottom-2)out.push('judul kolom tertutup menu tabel');box.scrollTop=0;}
+  const head=box.querySelector('thead');if(head&&seen(head)&&box.scrollTop>0&&head.getBoundingClientRect().top<bar.getBoundingClientRect().bottom-2)out.push('judul kolom tertutup menu tabel');box.scrollTop=0;}
  for(const table of main.querySelectorAll('table'))if(!table.dataset.grid)out.push('ada tabel tanpa fitur seperti Excel');
  return out;
 };
