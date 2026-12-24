@@ -1,8 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import awal from '@/features/website/isi/awal.json';
-import {cmsSchemas,emptySettings,sectionLabels,type PageContent,type SectionType} from '@/domain/websiteCms';
+import {cmsSchemas,emptySettings,sectionLabels,type CatalogProduct,type PageContent,type SectionType} from '@/domain/websiteCms';
 import {describeChanges,sitePayload,withDefaults,type Groups} from '@/domain/websiteDraft';
-import {newSection,platformOf,whatsappUrl,withPrice} from '@/features/website/isian';
+import {newSection,platformOf,whatsappUrl,withPhoto,withPrice} from '@/features/website/isian';
 import {slugOf} from '@/features/website/context';
 const base=awal as unknown as Parameters<typeof withDefaults>[1];
 const empty={site_settings:[],site_strings:[],page_sections:[],content_posts:[],content_placements:[],catalog_products:[],catalog_programs:[],pages:[],articles:[]} as unknown as Groups;
@@ -28,6 +28,13 @@ describe('isi website',()=>{
  it('harga yang diketik langsung berlaku dan harga kosong berarti tanya dulu',()=>{
   expect(withPrice(product,15000)).toMatchObject({price_idr:15000,price_confirmed:true,until_changed:true});expect(withPrice(product,null)).toMatchObject({price_idr:null,price_confirmed:false,until_changed:false});
   for(const p of [15000,0,null])expect(cmsSchemas.catalog_products.safeParse(withPrice(product,p)).error?.issues??[]).toEqual([]);
+ });
+ it('foto asli menghapus tulisan gambar ilustrasi, ilustrasi lain tidak',()=>{
+  const d={...(product as CatalogProduct),image:'/images/catalog/pakcoy.png',image_alt:'Ilustrasi produk Pakcoy',description:'Harga per kemasan. Gambar ilustrasi; konfirmasi ketersediaan sebelum memesan.'};
+  expect(withPhoto(d,'https://contoh.id/a.webp',d.image_alt)).toMatchObject({image:'https://contoh.id/a.webp',image_alt:'Pakcoy',description:'Harga per kemasan. Konfirmasi ketersediaan sebelum memesan.'});
+  expect(withPhoto({...d,description:'Praktik langsung. Gambar ilustrasi. Jadwal menyusul.'},'/images/kebun/panen.webp','Panen')).toMatchObject({image_alt:'Panen',description:'Praktik langsung. Jadwal menyusul.'});
+  expect(withPhoto(d,'/images/catalog/kale-nero.webp','Kale')).toMatchObject({description:d.description});
+  expect(withPhoto(d,d.image,'Baru')).toMatchObject({image_alt:'Baru',description:d.description});
  });
  it('merapikan nomor, tautan, dan alamat',()=>{
   for(const n of ['0813 9944 9433','+62 813-9944-9433','81399449433'])expect(whatsappUrl(n)).toBe('https://wa.me/6281399449433');expect(whatsappUrl('')).toBe('');

@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {Plus} from 'lucide-react';
+import {ImagePlus,Plus} from 'lucide-react';
 import {Badge,Button,Card,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
 import {InlineEditableCell} from '@/components/ui/InlineEditableCell';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {cmsSchemas,type CatalogProduct,type CatalogProgram} from '@/domain/websiteCms';
 import {todayWib} from '@/domain/websiteDraft';
-import {withPrice} from './isian';
-import {PhotoField} from './Photo';
+import {withPhoto,withPrice} from './isian';
+import {PhotoField,PhotoPicker} from './Photo';
 import {messageOf,photoSrc,slugOf,useSite} from './context';
 type Kind='catalog_products'|'catalog_programs';
 type Item=CatalogProduct|CatalogProgram;
@@ -27,7 +27,7 @@ const check=(kind:Kind,data:Item)=>{const r=cmsSchemas[kind].safeParse(data);if(
 
 export function CatalogTab({kind}:{kind:Kind}){
  const {groups,save,previews,latest}=useSite(),product=kind==='catalog_products',word=product?'produk':'program';
- const [archived,setArchived]=useState(false),[form,setForm]=useState<{id:string|null;data:Item}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [archived,setArchived]=useState(false),[form,setForm]=useState<{id:string|null;data:Item}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[photoFor,setPhotoFor]=useState<Row|null>(null);
  const all=(groups[kind] as unknown as Row[]).slice().sort((a,b)=>(a.data.sort_order??0)-(b.data.sort_order??0)||a.data.name.localeCompare(b.data.name,'id'));
  const rows=all.filter(r=>archived||r.data.status!=='archived'),hidden=all.length-all.filter(r=>r.data.status!=='archived').length;
  const store=async(id:string,data:Item)=>{check(kind,data);await save([{group:kind,id,data}]);};
@@ -46,14 +46,15 @@ export function CatalogTab({kind}:{kind:Kind}){
   if(!form||busy)return;setBusy(true);setError('');
   try{const data={...form.data,rights_confirmed:!!form.data.image,...('benefits' in form.data?{benefits:form.data.benefits.map(b=>b.trim()).filter(Boolean)}:{})} as Item;await store(form.id??slugOf(data.name,all.map(r=>r.id)),data);setForm(null);}catch(e){setError(messageOf(e));}finally{setBusy(false);}
  };
+ const photoButton=(r:Row)=>{const d=r.data;return <button type="button" title="Ganti foto" aria-label={'Ganti foto '+d.name} onClick={()=>setPhotoFor(r)} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-input border border-line bg-canvas hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">{d.image?<img src={photoSrc(d.image,previews)} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover"/>:<ImagePlus className="h-5 w-5 text-ink-secondary"/>}</button>;};
  const td='px-3 py-2',th='px-3 py-3 text-left font-medium';
  return <div className="space-y-4">
-  <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-ink-secondary">Klik dua kali pada sel untuk mengubah isinya. Klik kanan pada baris untuk pilihan lain.</p><Button onClick={()=>open(null,{...blank[kind],sort_order:all.length+1})}><Plus className="h-4 w-4"/> Tambah {word}</Button></div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-ink-secondary"><span className="sm:hidden">Tekan {word} untuk mengubah isinya.</span><span className="hidden sm:inline">Tekan foto untuk menggantinya. Klik dua kali pada sel untuk mengubah isinya. Klik kanan pada baris untuk pilihan lain.</span></p><Button onClick={()=>open(null,{...blank[kind],sort_order:all.length+1})}><Plus className="h-4 w-4"/> Tambah {word}</Button></div>
   {hidden>0&&<label className="inline-flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={archived} onChange={e=>setArchived(e.target.checked)}/>Tampilkan {hidden} {word} di arsip</label>}
-  <Card padding="none" className="overflow-x-auto">{tools.bar}<table className="w-full text-sm"><thead className="border-b border-line bg-canvas text-xs text-ink-secondary"><tr>{tools.head}<th className={th}>Foto</th><th className={th}>Nama</th><th className={th}>Harga</th>{product?<><th className={th}>Kemasan</th><th className={th}>Berat (gram)</th><th className={th}>Ketersediaan</th></>:<><th className={th}>Satuan harga</th><th className={th}>Durasi</th><th className={th}>Peserta paling sedikit</th><th className={th}>Peserta paling banyak</th><th className={th}>Jadwal terbuka</th></>}<th className={th}>Di website</th><th className={th}>Kategori</th><th className={th}>Urutan</th>{tools.menuHead}</tr></thead>
+  <Card padding="none" className="overflow-x-auto">{tools.bar}{tools.cards(r=>{const d=r.data;return {title:d.name,amount:rupiah(d.price_confirmed?d.price_idr:null),detail:'unit_label' in d?d.unit_label:d.duration,badges:<Badge tone={d.status==='ready'?'success':'neutral'}>{STATUS.find(s=>s.value===d.status)!.label}</Badge>,action:<div className="flex items-center gap-2">{photoButton(r)}<Button size="sm" variant="outline" onClick={()=>setPhotoFor(r)}>Ganti foto</Button></div>};})}<table className="w-full text-sm"><thead className="border-b border-line bg-canvas text-xs text-ink-secondary"><tr>{tools.head}<th className={th}>Foto</th><th className={th}>Nama</th><th className={th}>Harga</th>{product?<><th className={th}>Kemasan</th><th className={th}>Berat (gram)</th><th className={th}>Ketersediaan</th></>:<><th className={th}>Satuan harga</th><th className={th}>Durasi</th><th className={th}>Peserta paling sedikit</th><th className={th}>Peserta paling banyak</th><th className={th}>Jadwal terbuka</th></>}<th className={th}>Di website</th><th className={th}>Kategori</th><th className={th}>Urutan</th>{tools.menuHead}</tr></thead>
    <tbody className="divide-y divide-line">{!rows.length&&<tr><td colSpan={13} className="p-5 text-center text-ink-secondary">Belum ada {word}. Tekan Tambah {word}.</td></tr>}
    {tools.view.map(r=>{const d=r.data;return <tr key={r.id} {...tools.rowProps(r)}>{tools.cell(r)}
-    <td className={td}>{d.image?<img src={photoSrc(d.image,previews)} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-11 w-11 rounded-input bg-canvas object-cover"/>:'—'}</td>
+    <td className={td}>{photoButton(r)}</td>
     <td className={td+' min-w-[11rem] font-medium'}><InlineEditableCell label={'Nama '+d.name} value={d.name} editable onSave={cell(r,key('name'))}/></td>
     <td className={td+' tabular-nums'}><InlineEditableCell label={'Harga '+d.name} value={d.price_idr??''} kind="number" min={0} step={1} required={false} editable onSave={cell(r,(x,v)=>withPrice(x,numberOf(v)))}>{rupiah(d.price_confirmed?d.price_idr:null)}{d.price_valid_until&&d.price_valid_until<todayWib()&&<span className="block text-xs text-status-warning">Masa berlaku habis</span>}</InlineEditableCell></td>
     {'unit_label' in d?<><td className={td}><InlineEditableCell label={'Kemasan '+d.name} value={d.unit_label} editable onSave={cell(r,key('unit_label'))}/></td>
@@ -66,10 +67,11 @@ export function CatalogTab({kind}:{kind:Kind}){
     <td className={td}><InlineEditableCell label={'Kategori '+d.name} value={d.category} options={options(kind)} editable onSave={cell(r,key('category'))}>{options(kind).find(o=>o.value===d.category)?.label}</InlineEditableCell></td>
     <td className={td+' tabular-nums'}><InlineEditableCell label={'Urutan '+d.name} value={d.sort_order??0} kind="number" min={0} max={9999} step={1} editable onSave={cell(r,(x,v)=>({...x,sort_order:numberOf(v)??0}))}/></td>{tools.menuCell(r)}</tr>;})}</tbody></table></Card>
   {tools.overlay}
+  <PhotoPicker open={!!photoFor} title={photoFor?'Foto '+photoFor.data.name:undefined} onClose={()=>setPhotoFor(null)} onPick={async(url,label)=>{if(!photoFor)return;const d=now(photoFor);await store(photoFor.id,{...withPhoto(d,url,label||(d.image_alt??'')),rights_confirmed:true});setPhotoFor(null);}}/>
   <Modal open={!!form} onClose={()=>{if(!busy)setForm(null);}} title={(form?.id?'Edit ':'Tambah ')+word} maxWidth="xl">{form&&f&&<form className="space-y-4" onSubmit={e=>{e.preventDefault();void submit();}}>
    <Input label={'Nama '+word} required maxLength={160} placeholder="" value={f.name} onChange={e=>put({name:e.target.value})}/>
    <Textarea label="Deskripsi" required maxLength={2000} rows={4} placeholder="" value={f.description} onChange={e=>put({description:e.target.value})}/>
-   <PhotoField value={f.image} alt={f.image_alt??''} onChange={(image,image_alt)=>put({image,image_alt})}/>
+   <PhotoField value={f.image} alt={f.image_alt??''} onChange={(image,image_alt)=>setForm(old=>old&&{...old,data:withPhoto(old.data,image,image_alt)})}/>
    <div className="grid gap-4 sm:grid-cols-2"><Input label="Harga (Rp)" type="number" min={0} step={1} placeholder="Kosongkan bila harganya ditanyakan dulu" value={f.price_idr??''} onChange={e=>setForm({...form,data:withPrice(f,numberOf(e.target.value))})}/>
     <Select label="Di website" value={f.status} options={STATUS} onChange={e=>put({status:e.target.value as Item['status']})}/>
     <Select label="Kategori" value={f.category} options={options(kind)} onChange={e=>put({category:e.target.value} as Partial<CatalogProduct>)}/>

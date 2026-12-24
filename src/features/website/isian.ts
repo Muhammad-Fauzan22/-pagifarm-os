@@ -36,6 +36,13 @@ export function problemOf(page:PageContent):{section?:string;message:string}|nul
 }
 /** Harga yang diketik langsung berlaku. Tanpa tanggal, harga berlaku sampai diubah lagi. */
 export function withPrice(d:CatalogItem,price:number|null):CatalogItem{return {...d,price_idr:price,price_confirmed:price!==null,until_changed:price!==null&&!d.price_valid_until,price_valid_until:price===null?null:d.price_valid_until,reference_price_idr:price!==null&&d.reference_price_idr!==null&&d.reference_price_idr<price?null:d.reference_price_idr};}
+const isIllustration=(src:string)=>src.startsWith('/images/')&&!src.startsWith('/images/kebun/');
+/** Foto asli menggantikan ilustrasi: keterangan "Gambar ilustrasi" di deskripsi dan keterangan foto ikut dibersihkan. */
+export function withPhoto(d:CatalogItem,image:string,alt:string):CatalogItem{
+ if(image===d.image||!image||isIllustration(image))return {...d,image,image_alt:alt};
+ const description=d.description.replace(/Gambar ilustrasi;\s*(\S)/gi,(_,c:string)=>c.toUpperCase()).replace(/\s*Gambar ilustrasi\./gi,'').trim()||d.description;
+ return {...d,image,image_alt:/^ilustrasi/i.test(alt)||!alt?d.name.slice(0,140):alt,description};
+}
 export const phoneOf=(url:string)=>/^https:\/\/(?:wa\.me|api\.whatsapp\.com\/send\?phone=)\/?(\d{9,15})/.exec(url)?.[1]??'';
 /** Menerima 0813…, +62 813…, atau tautan wa.me. */
 export function whatsappUrl(text:string):string{const n=text.replace(/\D/g,'').replace(/^0/,'62').replace(/^8/,'628');return n?'https://wa.me/'+n:'';}

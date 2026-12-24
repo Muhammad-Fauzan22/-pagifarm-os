@@ -18,13 +18,16 @@ export function UploadPhoto({onDone,label='Unggah foto'}:{onDone:(url:string)=>v
   <p className="text-xs text-ink-secondary">Pakai foto milik PagiFarm atau yang sudah diizinkan. Ukurannya diperkecil otomatis.</p>
   {error&&<ErrorBanner message={error}/>}</div>;
 }
-export function PhotoPicker({open,onClose,onPick}:{open:boolean;onClose:()=>void;onPick:(url:string,label:string)=>void}){
- const {previews}=useSite(),photos=usePhotos(),[find,setFind]=useState('');
+export function PhotoPicker({open,title='Pilih foto',onClose,onPick}:{open:boolean;title?:string;onClose:()=>void;onPick:(url:string,label:string)=>void|Promise<void>}){
+ const {previews}=useSite(),photos=usePhotos(),[find,setFind]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const pick=async(url:string,label:string)=>{if(busy)return;setBusy(true);setError('');try{await onPick(url,label);}catch(e){setError(messageOf(e));}finally{setBusy(false);}};
+ const close=()=>{if(!busy){setError('');onClose();}};
  const rows=photos.filter(p=>(p.label+' '+p.used.join(' ')).toLowerCase().includes(find.trim().toLowerCase()));
- return <Modal open={open} onClose={onClose} title="Pilih foto" maxWidth="xl"><div className="space-y-4">
-  <UploadPhoto label="Unggah foto baru" onDone={url=>onPick(url,'')}/>
+ return <Modal open={open} onClose={close} title={title} maxWidth="xl"><div className="space-y-4">
+  <UploadPhoto label="Unggah foto baru" onDone={url=>void pick(url,'')}/>
+  {busy&&<p role="status" className="text-sm text-ink-secondary">Menyimpan…</p>}{error&&<ErrorBanner message={error}/>}
   <Input aria-label="Cari foto" placeholder="Cari foto, misalnya selada" value={find} onChange={e=>setFind(e.target.value)}/>
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{rows.map(p=><button key={p.url} type="button" onClick={()=>onPick(p.url,p.uploaded?'':p.label)} className="rounded-card border border-line p-2 text-left hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest">
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{rows.map(p=><button key={p.url} type="button" disabled={busy} onClick={()=>void pick(p.url,p.uploaded?'':p.label)} className="rounded-card border border-line p-2 text-left hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest">
    <img src={photoSrc(p.url,previews)} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-input bg-canvas object-cover"/><span className="mt-1.5 block truncate text-xs text-ink">{p.label}</span></button>)}</div>
  </div></Modal>;
 }
