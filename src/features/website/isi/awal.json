@@ -317,6 +317,20 @@
        "a": "Bisa dibicarakan. Sampaikan jenis sayur, jumlah, dan jadwal yang Anda butuhkan supaya kami dapat memastikan kesanggupannya."
       }
      ]
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Siap mulai berjualan?",
+     "text": "Kirim pesan. Kami jelaskan harga reseller dan cara memesannya.",
+     "primary": {
+      "label": "Daftar reseller",
+      "path": "https://wa.me/6281399449433?text=Halo%20PagiFarm%2C%20saya%20mau%20daftar%20jadi%20reseller."
+     },
+     "secondary": {
+      "label": "Tanya pasokan",
+      "path": "https://wa.me/6281399449433?text=Halo%20PagiFarm%2C%20saya%20ingin%20bertanya%20tentang%20pasokan%20sayur%20rutin."
+     }
     }
    ]
   },
@@ -764,7 +778,7 @@
   {
    "id": "kalibrasi-tds-ph",
    "data": {
-    "title": "Cara Kalibrasi TDS dan pH Meter — Panduan Praktis",
+    "title": "Cara Kalibrasi TDS dan pH Meter",
     "category": "Alat Ukur",
     "summary": "Alat ukur yang tidak dikalibrasi memberi angka palsu. Panduan langkah demi langkah untuk TDS dan pH meter, plus kapan harus mengulang.",
     "image": "/images/farm/kit-studio.webp",
@@ -794,7 +808,7 @@
       "body": "Elektroda bisa aus. Alat ukur bukan barang sekali beli untuk selamanya. Jika kalibrasi sudah dilakukan benar tapi pembacaan tetap melompat jauh, pertimbangkan penggantian probe atau alat."
      }
     ],
-    "alt": "Ilustrasi Cara Kalibrasi TDS dan pH Meter — Panduan Praktis",
+    "alt": "Ilustrasi Cara Kalibrasi TDS dan pH Meter",
     "sort_order": 70,
     "status": "ready"
    }
@@ -802,7 +816,7 @@
   {
    "id": "dari-semai-ke-panen",
    "data": {
-    "title": "Dari Semai ke Panen dalam 30 Hari — Timeline Pakcoy",
+    "title": "Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
     "category": "Panduan Praktis",
     "summary": "Empat tahap yang dilalui pakcoy dari benih hingga siap panen, dengan catatan apa yang harus diperhatikan di tiap tahap.",
     "image": "/images/kebun/semai.webp",
@@ -828,7 +842,7 @@
       "body": "30 hari adalah estimasi pada kondisi cuaca normal. Cuaca panas bisa mempercepat, hujan terus-menerus bisa memperlambat. Angka ini adalah panduan, bukan janji. Catat tanggal semai Anda sendiri — dari situ pola akan muncul."
      }
     ],
-    "alt": "Ilustrasi Dari Semai ke Panen dalam 30 Hari — Timeline Pakcoy",
+    "alt": "Ilustrasi Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
     "sort_order": 80,
     "status": "ready"
    }
@@ -836,7 +850,7 @@
   {
    "id": "mengapa-pakcoy",
    "data": {
-    "title": "Mengapa PagiFarm Memilih Pakcoy — dan Bukan Sepuluh Jenis Sayur",
+    "title": "Mengapa PagiFarm Memilih Pakcoy, Bukan Sepuluh Jenis Sayur",
     "category": "Di Balik PagiFarm",
     "summary": "Keputusan menyederhanakan varietas bukan keterbatasan. Ini alasan di balik pilihan PagiFarm, dan apa yang bisa dipelajari pemula darinya.",
     "image": "/images/kebun/pakcoy.webp",
@@ -858,7 +872,7 @@
       "body": "Tidak. Fokus pakcoy adalah pilihan produksi, bukan pembatasan pilihan. Jenis sayur lain yang sedang tersedia bisa dilihat di halaman Belanja."
      }
     ],
-    "alt": "Ilustrasi Mengapa PagiFarm Memilih Pakcoy — dan Bukan Sepuluh Jenis Sayur",
+    "alt": "Ilustrasi Mengapa PagiFarm Memilih Pakcoy, Bukan Sepuluh Jenis Sayur",
     "sort_order": 90,
     "status": "ready"
    }
@@ -968,7 +982,7 @@
   {
    "id": "memulai-kebun-skala-rumah",
    "data": {
-    "title": "Memulai Kebun Hidroponik Skala Rumah — Panduan Jujur",
+    "title": "Memulai Kebun Hidroponik Skala Rumah",
     "category": "Pemula",
     "summary": "Apa yang benar-benar dibutuhkan untuk mulai, berapa biayanya secara garis besar, dan jebakan yang sering membuat orang berhenti di tengah jalan.",
     "image": "/images/farm/kit-studio.webp",
@@ -994,7 +1008,7 @@
       "body": "Panen pertama sering tidak sesuai harapan. Itu normal. Yang penting adalah mencatat apa yang terjadi dan mencoba lagi dengan satu variabel diubah. Siklus kedua hampir selalu lebih baik dari siklus pertama — jika ada catatan."
      }
     ],
-    "alt": "Ilustrasi Memulai Kebun Hidroponik Skala Rumah — Panduan Jujur",
+    "alt": "Ilustrasi Memulai Kebun Hidroponik Skala Rumah",
     "sort_order": 130,
     "status": "ready"
    }
