@@ -1,5 +1,6 @@
 import { serverReady } from '@/app/serverReady';
 import { REPEAT_LABELS, stepsFromText, type RepeatEvery } from '@/domain/taskRepeat';
+import {MoreFields} from '@/components/ui/MoreFields';
 import {RowMenu} from '@/components/ui/RowMenu';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -207,16 +208,18 @@ export const TasksPage: React.FC = () => {
                 { value: 'TINGGI', label: 'Tinggi' },
               ]}
             />
-            <Input label="Pengingat khusus (WIB, opsional)" type="datetime-local" value={form.reminder} onChange={e=>setForm({...form,reminder:e.target.value})}/>
           </div>
-          {serverReady&&<><Select label="Ulangi" value={form.repeat} onChange={e=>setForm({...form,repeat:e.target.value as RepeatEvery|''})} options={[{value:'',label:'Tidak diulang'},...Object.entries(REPEAT_LABELS).map(([value,label])=>({value,label}))]} hint={form.repeat?'Jadwal berikutnya dibuat otomatis setelah tugas ini ditandai selesai.':undefined}/>
-          <Textarea label="Langkah kerja (satu baris satu langkah)" rows={3} placeholder={'Matikan pompa\nBersihkan saringan\nNyalakan lagi pompa'} value={form.steps} onChange={e=>setForm({...form,steps:e.target.value})}/></>}
           <Select
             label="Ditugaskan Kepada"
             value={form.assignedToId}
             onChange={(e) => setForm({ ...form, assignedToId: e.target.value })}
             options={staff.filter(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides)).map((s) => ({ value: s.id, label: s.fullName }))}
           />
+          <MoreFields key={editing?.id??String(modalOpen)} summary={[form.repeat?REPEAT_LABELS[form.repeat]:'Tidak diulang',form.steps.trim()?form.steps.trim().split('\n').length+' langkah kerja':'pengingat dan langkah kerja'].join(', ')}>
+            <Input label="Pengingat khusus (WIB, opsional)" type="datetime-local" value={form.reminder} onChange={e=>setForm({...form,reminder:e.target.value})}/>
+          {serverReady&&<><Select label="Ulangi" value={form.repeat} onChange={e=>setForm({...form,repeat:e.target.value as RepeatEvery|''})} options={[{value:'',label:'Tidak diulang'},...Object.entries(REPEAT_LABELS).map(([value,label])=>({value,label}))]} hint={form.repeat?'Jadwal berikutnya dibuat otomatis setelah tugas ini ditandai selesai.':undefined}/>
+          <Textarea label="Langkah kerja (satu baris satu langkah)" rows={3} placeholder={'Matikan pompa\nBersihkan saringan\nNyalakan lagi pompa'} value={form.steps} onChange={e=>setForm({...form,steps:e.target.value})}/></>}
+          </MoreFields>
           <p className="text-xs text-ink-muted">Pegawai menerima pemberitahuan penugasan setelah sinkronisasi. Pengingat khusus mengganti pengingat default Owner.</p>
           </fieldset>
           {editing&&editable&&<Textarea label="Alasan koreksi" value={reason} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={500} disabled={busy} required/>}

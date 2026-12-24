@@ -95,7 +95,7 @@ export const NurseryPage: React.FC = () => {
       <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={target?'Edit '+target.batchCode:'Catat Batch Persemaian'}>
       <form onSubmit={save} className="space-y-4">
         {error&&<ErrorBanner message={error}/>}
-        <Input label="Tanggal Semai" type="date" max={getJakartaToday()} value={form.sowingDate} onChange={e=>setForm({...form,sowingDate:e.target.value})} required disabled={busy}/>
+        <div><Input label="Tanggal Semai" type="date" max={getJakartaToday()} value={form.sowingDate} onChange={e=>setForm({...form,sowingDate:e.target.value})} required disabled={busy}/>{!form.sowingDate&&<button type="button" disabled={busy} className="mt-1 min-h-[32px] text-sm text-forest underline" onClick={()=>setForm({...form,sowingDate:getJakartaToday()})}>Isi hari ini</button>}</div>
         <Select label="Komoditas" value={form.cropVarietyId} onChange={e=>setForm({...form,cropVarietyId:e.target.value})} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]} required disabled={busy}/>
         <Select label="Meja Semai" value={form.nurseryAreaId} onChange={e=>setForm({...form,nurseryAreaId:e.target.value})} options={[{value:'',label:'Pilih meja semai'},...nurseryAreas.map(a=>({value:a.id,label:a.code+' — '+a.name}))]} required disabled={busy}/>
         <Input label="Jumlah Baki" type="number" min="1" max="100000" step="1" value={form.trayCount} onChange={e=>setForm({...form,trayCount:e.target.value})} required disabled={busy} placeholder="Jumlah aktual"/>

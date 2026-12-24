@@ -54,7 +54,7 @@ export const IncidentsPage: React.FC = () => {
     if (searchParams.get('action') === 'new' && areas && staff) {
       setForm((p) => ({
         ...p,
-        areaId: searchParams.get('area') ?? areas[0]?.id ?? '',
+        areaId: searchParams.get('area') ?? '',
         responsibleId: currentUser.id,
       }));
       setModalOpen(true);
@@ -169,7 +169,7 @@ export const IncidentsPage: React.FC = () => {
           <Button
             onClick={() => {
               setForm({
-                areaId: areas[0]?.id ?? '',
+                areaId: '',
                 category: 'KUALITAS_AIR_DAN_NUTRISI',
                 title: '',
                 description: '',
@@ -243,12 +243,14 @@ export const IncidentsPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => { if (!busy) setModalOpen(false); }} title="Laporkan Temuan Baru">
         <form onSubmit={handleCreate} className="space-y-4">
           {error && <ErrorBanner message={error} />}
+          <Input label="Judul Temuan" placeholder="Contoh: pompa tandon C1 tersumbat" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           <div className="grid grid-cols-2 gap-3">
             <Select
               label="Area"
               value={form.areaId}
               onChange={(e) => setForm({ ...form, areaId: e.target.value })}
-              options={areas.filter((a) => !a.isArchived).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+              required
+              options={[{ value: '', label: 'Pilih meja' }, ...areas.filter((a) => !a.isArchived).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))]}
             />
             <Select
               label="Kategori"
@@ -260,9 +262,8 @@ export const IncidentsPage: React.FC = () => {
               }))}
             />
           </div>
-          <Input label="Judul Temuan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           <Textarea label="Deskripsi" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
-          <div className="grid grid-cols-3 gap-3">
+          <div>
             <Select
               label="Tingkat Risiko"
               value={form.riskLevel}
@@ -273,10 +274,10 @@ export const IncidentsPage: React.FC = () => {
                 { value: 'TINGGI', label: 'Tinggi' },
               ]}
             />
-            <div className="col-span-2">
-              <Input label="Jumlah tanaman terdampak (opsional)" type="number" min={0} step={1} value={form.affectedPlants} onChange={(e) => setForm({ ...form, affectedPlants: e.target.value })} placeholder="Belum diketahui" />
-            </div>
           </div>
+          {photosAvailable && <PhotoPicker files={photos} onChange={setPhotos} disabled={busy} />}
+          <MoreFields key={String(modalOpen)} summary={`Penanggung jawab ${staffById.get(form.responsibleId)?.fullName ?? 'belum dipilih'}, tenggat, dan jumlah tanaman`}>
+              <Input label="Jumlah tanaman terdampak (opsional)" type="number" min={0} step={1} value={form.affectedPlants} onChange={(e) => setForm({ ...form, affectedPlants: e.target.value })} placeholder="Belum diketahui" />
           <Select
             label="Penanggung Jawab"
             value={form.responsibleId}
@@ -284,7 +285,7 @@ export const IncidentsPage: React.FC = () => {
             options={staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))}
           />
           <Input label="Batas tindak lanjut (opsional)" type="date" value={form.deadlineDate} onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })} />
-          {photosAvailable && <PhotoPicker files={photos} onChange={setPhotos} disabled={busy} />}
+          </MoreFields>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
             <Button type="submit" disabled={busy}>{busy ? 'Mengirim…' : 'Kirim Laporan'}</Button>

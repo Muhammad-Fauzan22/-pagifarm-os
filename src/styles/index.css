@@ -177,3 +177,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 /* Layar laptop kecil: rapatkan sel supaya kolom status di kanan terbaca tanpa menggeser. */
 @media(min-width:640px) and (max-width:1535px){.pf-app main table[data-grid] :is(th,td):not(.pf-select-cell):not(.pf-row-actions){padding-inline:.6rem}}
+
+/* Formulir panjang di HP: tombol simpan selalu terlihat di bawah. */
+@media(max-width:639px){.pf-modal-body form>.flex.justify-end:last-child{position:sticky;bottom:0;z-index:5;margin-inline:-1rem;padding:.6rem 1rem;background:var(--pf-surface);border-top:1px solid var(--pf-line)}}

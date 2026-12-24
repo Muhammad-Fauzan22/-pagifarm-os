@@ -1,3 +1,4 @@
+import { MoreFields } from '@/components/ui/MoreFields';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import {forecastRemaining} from '@/domain/trainingProduce';
@@ -262,14 +263,12 @@ export const PlantingPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select
               label="Komoditas / Varietas"
-              hint="Jenis sayuran yang ditanam."
               value={form.cropVarietyId}
               onChange={(e) => setForm({ ...form, cropVarietyId: e.target.value,nurseryBatchId:"",sowingDate:"" })}
               options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]} required disabled={busy||!!form.nurseryBatchId}
             />
             <Select
               label="Area Tanam"
-              hint="Pilih meja produksi sesuai kode denah."
               value={form.areaId}
               onChange={(e) => setForm({ ...form, areaId: e.target.value })}
               options={[{value:'',label:'Pilih meja produksi'},...areas
@@ -282,14 +281,6 @@ export const PlantingPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Tanggal Semai (opsional)"
-              hint="Kosong jika tidak diketahui; batch semai akan mengisi tanggal."
-              type="date"
-              value={form.sowingDate}
-              onChange={(e) => setForm({ ...form, sowingDate: e.target.value })}
-              max={getJakartaToday()} disabled={busy||!!form.nurseryBatchId}
-            />
-            <Input
               label="Lubang Tanam Terisi"
               hint="Jumlah lubang yang dipakai (bukan berat)."
               placeholder="Contoh: 800"
@@ -301,12 +292,20 @@ export const PlantingPage: React.FC = () => {
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input label="Tanggal Pindah Tanam Aktual" type="date" max={getJakartaToday()} required disabled={busy} value={form.transplantDate} onChange={e=>setForm({...form,transplantDate:e.target.value})}/>
+            <div><Input label="Tanggal Pindah Tanam" type="date" max={getJakartaToday()} required disabled={busy} value={form.transplantDate} onChange={e=>setForm({...form,transplantDate:e.target.value})}/>{!form.transplantDate&&<button type="button" disabled={busy} className="mt-1 min-h-[32px] text-sm text-forest underline" onClick={()=>setForm({...form,transplantDate:getJakartaToday()})}>Isi hari ini</button>}</div>
             <Input label={form.nurseryBatchId?'Jumlah Bibit Dipindah':'Jumlah Tanaman Aktual (opsional)'} type="number" min="1" step="1" disabled={busy} required={!!form.nurseryBatchId} value={form.transplantedPlants} onChange={e=>setForm({...form,transplantedPlants:e.target.value})} hint={form.nurseryBatchId?'Wajib diisi sesuai jumlah yang dipindah kali ini.':'Kosongkan jika belum dihitung.'}/>
           </div>
+          <MoreFields key={form.requestId} summary={`Penanggung jawab ${staff.find(x=>x.id===form.responsibleId)?.fullName??'belum dipilih'}${form.sowingDate?', semai '+formatDateShort(form.sowingDate):''}`}>
+            <Input
+              label="Tanggal Semai (opsional)"
+              hint="Kosong jika tidak diketahui; batch semai akan mengisi tanggal."
+              type="date"
+              value={form.sowingDate}
+              onChange={(e) => setForm({ ...form, sowingDate: e.target.value })}
+              max={getJakartaToday()} disabled={busy||!!form.nurseryBatchId}
+            />
           <Select
             label="Penanggung Jawab"
-            hint="Pegawai yang memantau siklus ini."
             value={form.responsibleId}
             onChange={(e) => setForm({ ...form, responsibleId: e.target.value })}
             options={staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))}
@@ -317,6 +316,7 @@ export const PlantingPage: React.FC = () => {
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />
+          </MoreFields>
           {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={() => setModalOpen(false)}>Batal</Button>

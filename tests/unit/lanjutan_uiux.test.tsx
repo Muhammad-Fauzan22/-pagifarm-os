@@ -54,3 +54,11 @@ it('warna di denah bisa ditekan untuk menyaring meja',async()=>{
  show(<FarmMapPage/>);const group=await screen.findByRole('group',{name:'Saring keadaan meja'}),chip=within(group).getAllByRole('button')[0],n=Number(/(\d+)$/.exec(chip.textContent!)![1]),open=()=>[...document.querySelectorAll('button[data-map-id][aria-label^="Area "]:not(:disabled)')].length;
  fireEvent.click(chip);await waitFor(()=>expect(open()).toBe(n));fireEvent.click(within(group).getByRole('button',{name:'Tampilkan semua'}));await waitFor(()=>expect(open()).toBeGreaterThan(n));
 });
+it('laporan temuan tidak menebak mejanya sendiri',async()=>{
+ const before=await db.incidents.count();show(<IncidentsPage/>);fireEvent.click(await screen.findByRole('button',{name:/Laporkan Temuan/}));const box=await screen.findByRole('dialog');
+ fireEvent.change(within(box).getByLabelText('Judul Temuan'),{target:{value:'Daun menguning'}});fireEvent.change(within(box).getByLabelText('Deskripsi'),{target:{value:'Di ujung meja'}});fireEvent.submit(box.querySelector('form')!);
+ expect(await within(box).findByText('Area wajib dipilih')).toBeTruthy();expect(await db.incidents.count()).toBe(before);
+});
+it('tanggal semai tetap kosong sampai diisi, dan bisa diisi sekali tekan',async()=>{
+ show(<NurseryPage/>);fireEvent.click(await screen.findByRole('button',{name:'Tambah Semai'}));const date=screen.getByLabelText('Tanggal Semai');expect(date).toHaveValue('');fireEvent.click(screen.getByRole('button',{name:'Isi hari ini'}));expect(date).not.toHaveValue('');
+});
