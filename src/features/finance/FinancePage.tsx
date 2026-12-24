@@ -1,3 +1,4 @@
+import { RecurringBills } from '@/features/finance/RecurringBills';
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import { useRowTools } from '@/components/ui/useRowTools';
@@ -158,8 +159,8 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
         ))}
       </div>
 
-      {subTab === 'FIXED' && <WorktablePanel key="fixed" group="fixed"/>}
-      {subTab === 'PAYROLL' && <WorktablePanel key="payroll" group="payroll"/>}
+      {subTab === 'FIXED' && <><RecurringBills key="b1" kind="fixed" cash={transactions} accounts={accounts}/><WorktablePanel key="fixed" group="fixed"/></>}
+      {subTab === 'PAYROLL' && <><RecurringBills key="b2" kind="payroll" cash={transactions} accounts={accounts}/><WorktablePanel key="payroll" group="payroll"/></>}
 
       {subTab === 'ACCOUNTS' && <FinancialAccountsPanel/>}
 

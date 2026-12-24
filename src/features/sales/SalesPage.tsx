@@ -1,3 +1,4 @@
+import {packKey,packStock} from '@/domain/packStock';
 import {buildDeliveryNote,deliveryChoices} from '@/domain/deliveryNote';
 import {printDeliveryNote} from '@/services/reporting/deliveryNotePdf';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -38,6 +39,7 @@ export const SalesPage:React.FC=()=>{
  const customers=useLiveQuery(()=>db.customers.toArray(),[]);
  const crops=useLiveQuery(()=>db.crops.toArray(),[]);
  const invoices=useLiveQuery(()=>db.invoices.toArray(),[]);
+ const batches=useLiveQuery(()=>db.packingBatches.toArray(),[]);
  const [grouping,setGrouping]=useState<SalesOrder[]|null>(null);
  const stock=useLiveQuery(()=>db.inventoryItems.toArray(),[]);
  const [tab,setTab]=useState<'VEG'|'HYDRO'>('VEG'),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -77,6 +79,8 @@ export const SalesPage:React.FC=()=>{
 
  const stockOptions=[{value:'',label:'Pilih item hasil panen'},...eligible.map(i=>({value:i.id,label:i.name+' ('+i.unit+'), stok '+i.currentStock}))];
  let total:number|null=null;try{total=totalMoney(form.items.map(l=>saleSubtotal(lineInput(l))),Number(form.discountIdr),Number(form.deliveryFeeIdr));}catch{/* incomplete draft */}
+ const packs=can('packing.manage')||can('reports.view')?packStock(batches??[],orders,editing?.id):null;
+ const packHint=(l:ReturnType<typeof newLine>)=>{const x=packs?.get(packKey(l.cropVarietyId,Number(l.packWeight)));if(!x)return undefined;const wanted=Number(l.quantity)||0;return 'Siap jual '+x.ready+' pack'+(x.reserved?', '+x.reserved+' sudah dipesan':'')+(wanted>x.free?'. Perlu dikemas '+(wanted-Math.max(0,x.free))+' pack lagi.':'.');};
  const editLine=(key:string,update:Partial<ReturnType<typeof newLine>>)=>setForm(f=>({...f,items:f.items.map(l=>l.key===key?{...l,...update}:l)}));
  const save=async(e:React.FormEvent)=>{
   e.preventDefault();if(busy)return;setBusy(true);setError('');
@@ -115,7 +119,7 @@ export const SalesPage:React.FC=()=>{
       <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={e=>{if(l.cropVarietyId&&(l.price||l.quantity)&&!window.confirm('Ganti komoditas dan gunakan tarif yang sesuai?'))return;editLine(l.key,applyTariff({...l,cropVarietyId:e.target.value,inventoryItemId:''},customerById.get(form.customerId)));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
       <div className="grid pf-pair grid-cols-2 gap-3">
        <Select label="Satuan jual" disabled={busy} value={l.mode} onChange={e=>editLine(l.key,{mode:e.target.value,quantity:'',packWeight:'',price:''})} options={[{value:'kg',label:'Per kg'},{value:'pack',label:'Per pack'}]}/>
-       <Input label={l.mode==='pack'?'Jumlah pack':'Berat (kg)'} type="number" required disabled={busy} step={l.mode==='pack'?'1':'0.001'} min={l.mode==='pack'?'1':'0.001'} value={l.quantity} onChange={e=>editLine(l.key,{quantity:e.target.value})}/>
+       <Input label={l.mode==='pack'?'Jumlah pack':'Berat (kg)'} hint={l.mode==='pack'?packHint(l):undefined} type="number" required disabled={busy} step={l.mode==='pack'?'1':'0.001'} min={l.mode==='pack'?'1':'0.001'} value={l.quantity} onChange={e=>editLine(l.key,{quantity:e.target.value})}/>
        {l.mode==='pack'&&<Input label="Berat per pack (gram)" hint="Isi gram per kemasan, bukan kilogram." type="number" required disabled={busy} min="1" step="1" value={l.packWeight} onChange={e=>editLine(l.key,{packWeight:e.target.value})}/>}
        <Input label={l.mode==='pack'?'Harga per pack (Rp)':'Harga per kg (Rp)'} type="number" required disabled={busy} min="1" step="1" value={l.price} onChange={e=>editLine(l.key,{price:e.target.value})} hint="Terisi otomatis dari tarif pelanggan, dan boleh diubah."/>
       </div>

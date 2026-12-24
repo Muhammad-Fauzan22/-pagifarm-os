@@ -1,3 +1,4 @@
+import { packStock, type PackStock } from '@/domain/packStock';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { editOperationalRowTx } from '@/repositories/local/store';
@@ -21,6 +22,8 @@ export const PackingPage: React.FC = () => {
   const batches = useLiveQuery(() => db.packingBatches.toArray(), []);
   const harvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const crops = useLiveQuery(() => db.crops.toArray(), []);
+
+  const orders = useLiveQuery(() => db.salesOrders.toArray(), []);
 
   const [editing,setEditing]=useState<OperationalRow|null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -64,6 +67,10 @@ export const PackingPage: React.FC = () => {
       run: (row, reason) => removeOperationalRowTx({ kind: 'packing', id: row.id, expectedUpdatedAt: row.updatedAt ?? row.createdAt, reason }, currentUser),
     },
   });
+
+  const stock = [...packStock(batches ?? [], orders ?? []).values()].filter((x) => x.ready > 0 || x.reserved > 0);
+  const cropName = (id: string) => crops?.find((c) => c.id === id)?.varietyName ?? '—';
+  const stockTools = useRowTools<PackStock>({ name: 'Stok siap jual', rows: stock, id: (x) => x.key, label: (x) => cropName(x.cropVarietyId) + ' ' + x.packSizeGrams + ' g', locked: () => 'Angka ini dihitung otomatis dari hasil kemas dan pengiriman.' });
 
   if (!batches || !harvests || !crops) return <LoadingState />;
 
@@ -155,6 +162,14 @@ export const PackingPage: React.FC = () => {
           </tbody>
         </table>
       </Card>
+
+      {can('sales.view') && stock.length > 0 && <Card padding="none" className="overflow-x-auto">
+        <div className="p-4 pb-0"><h2 className="font-semibold">Stok siap jual</h2><p className="text-sm text-ink-secondary">Hasil kemas dikurangi yang sudah dikirim.</p></div>
+        {stockTools.bar}{stockTools.cards((x) => ({ title: cropName(x.cropVarietyId) + ' ' + x.packSizeGrams + ' g', amount: x.ready + ' pack', detail: <>{x.reserved} dipesan · {x.free < 0 ? 'kurang ' + -x.free : x.free + ' bebas'}</> }))}<table className="w-full text-sm">
+          <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{stockTools.head}<th className="text-left px-4 py-3 font-medium">Komoditas</th><th className="text-right px-4 py-3 font-medium">Ukuran (g)</th><th className="text-right px-4 py-3 font-medium">Siap jual</th><th className="text-right px-4 py-3 font-medium">Sudah dipesan</th><th className="text-right px-4 py-3 font-medium">Masih bebas</th>{stockTools.menuHead}</tr></thead>
+          <tbody className="divide-y divide-line">{stockTools.view.map((x) => <tr key={x.key} {...stockTools.rowProps(x)}>{stockTools.cell(x)}<td className="px-4 py-2.5 font-medium">{cropName(x.cropVarietyId)}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(x.packSizeGrams)}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(x.ready)}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(x.reserved)}</td><td className={'px-4 py-2.5 text-right tabular-nums font-semibold ' + (x.free < 0 ? 'text-status-danger' : '')}>{formatNumber(x.free)}</td>{stockTools.menuCell(x)}</tr>)}</tbody>
+        </table>{stockTools.overlay}
+      </Card>}
 
       {tools.overlay}
       {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}

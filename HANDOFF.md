@@ -57,6 +57,6 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Isian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
 - Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
-- Foto temuan (3.6) ada di `feature/invoice-builder`, belum terbit; SQL 0022 sudah di server uji, lihat baris status produksi di bawah.
+- Foto temuan (3.6) ada di `feature/invoice-builder`, belum terbit; SQL 0022 ada di server uji tetapi BELUM di produksi. Bagian foto tersembunyi sampai dibangun dengan VITE_INCIDENT_PHOTOS=1; pasang SQL-nya lebih dulu.
 - Berikutnya: 2.6, 2.7, fase 4, 5.1, 3.7. Langkah 1.4 dan 1.5 perlu izin untuk data asli.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.

@@ -3,7 +3,8 @@ import {trackCriticalWork} from '@/features/updates/criticalWork';
 import {shrinkPhoto} from '@/features/website/api';
 export const MAX_PHOTOS=6;
 /** Foto tersimpan di server, jadi hanya ada di aplikasi yang terhubung. */
-export const photosAvailable=isCloud;
+// Tempat fotonya harus sudah dipasang di database (SQL 0022) sebelum bagian ini ditampilkan.
+export const photosAvailable=isCloud&&import.meta.env.VITE_INCIDENT_PHOTOS==='1';
 export type IncidentPhoto={path:string;url:string};
 const bucket=()=>cloudClient().storage.from('pf-incident-photos');
 const EXT:Record<string,string>={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'};
