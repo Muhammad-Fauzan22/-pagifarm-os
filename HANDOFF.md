@@ -51,6 +51,15 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
+## Lanjutan UI/UX di semua menu (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- Dasar: 2.2.23 (38357a2) ditambah 3ca9293 (isi awal Website Manager, wajib ikut). Tidak ada perubahan server, SQL, atau bundel Edge.
+- HP: semua tabel utama punya kartu (`tools.cards`), jadi tidak perlu digeser. "Lihat, Tampilkan sebagai tabel" tetap ada. Tabel baru sebaiknya juga memakai `tools.cards`.
+- `RowMenu` (titik tiga) menggantikan tombol Edit dan Hapus di Tugas dan Temuan; `ManagedRemoveButton` dihapus karena tidak dipakai lagi.
+- Temuan: ganti status cukup pilih status dan tulis tindakannya. Data lain di "Ubah data temuan". Saat selesai, tindakan korektif yang kosong diisi dari tulisan itu. Laporan baru tidak lagi memilih meja A1 otomatis.
+- Peta Kebun: keterangan warna menjadi saringan beserta jumlahnya. Di HP, mengetuk meja memunculkan ringkasan di bawah layar.
+- `KpiCard` punya `active` untuk kartu yang menyaring daftar: Estimasi Panen, Piutang, Persediaan, Data Area.
+- Formulir: isian jarang masuk "Isian tambahan" dan tombol simpan menempel di bawah pada HP. Tanggal semai dan pindah tanam tetap harus diisi sendiri, dengan tombol "Isi hari ini".
+
 ## Salinan data kebun di HP (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
 - Muhammad memilih "Data kebun saja" (25 Des): hanya meja, tanaman, dan monitoring 30 hari yang disimpan di HP. Data pelanggan dan keuangan tidak ikut.
 - `src/repositories/cloud/fieldCopy.ts`: daftar tabel dan kolom yang boleh ditulis (`COLUMNS`). Kolom baru tidak ikut kecuali ditambahkan di sana. Disimpan di IndexedDB `PagiFarmOS_SalinanKebun`; data lengkap tetap hanya di memori.
