@@ -81,3 +81,13 @@
 | Browser mode server dengan server tiruan: buka dari awal tanpa internet dengan sesi kedaluwarsa, halaman meja, catat monitoring, terkirim saat internet kembali, server tak terjangkau, ditolak server | LULUS |
 | Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS |
 | Produksi, server asli, HP fisik (Android dan iPhone) | BELUM DIUJI |
+
+## 25 Desember 2026 | Lanjutan UI/UX di semua menu (cabang claude/project-thread-ftginq)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo dan build mode server (`VITE_SERVER_READY=21`) | LULUS |
+| Unit/regresi | LULUS, 450 tes, 16 di antaranya baru |
+| Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS |
+| Tangkapan layar 24 menu dan 12 formulir di ukuran HP (demo) | Dilihat, tidak ada yang terpotong |
+| Browser mode server dengan server tiruan: masuk, tanpa internet, kirim catatan tertunda, ditolak server | LULUS |
+| Produksi, server asli, HP fisik | BELUM DIUJI |
