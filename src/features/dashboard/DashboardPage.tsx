@@ -27,6 +27,7 @@ import {
   TrendingUp,
   ArrowRight,
 } from 'lucide-react';
+import { cropsWithLimits } from '@/repositories/cropLimits';
 import { db } from '@/repositories/local/db';
 import { useApp } from '@/app/providers/AppContext';
 import {
@@ -78,7 +79,7 @@ export const DashboardPage: React.FC = () => {
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
-  const crops = useLiveQuery(() => db.crops.toArray(), []);
+  const crops = useLiveQuery(() => cropsWithLimits(), []);
   const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(3).toArray(), []);
 
   if (!areas || !cycles || !harvests || !monitoring || !incidents || !tasks || !inventory || !invoices || !payments || !accounts || !transactions || !staff) {
@@ -147,7 +148,7 @@ export const DashboardPage: React.FC = () => {
       const key = daily ? h.harvestDate : h.harvestDate.slice(0, 7);
       const row = trendMap.get(key) ?? { saleable: 0, reject: 0 };
       row.saleable += h.saleableWeightGrams;
-      row.reject += h.rejectedWeightGrams + h.lossWeightGrams;
+      row.reject += h.rejectedWeightGrams;
       trendMap.set(key, row);
     }
     const trendData = [...trendMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, row]) => ({
@@ -160,7 +161,7 @@ export const DashboardPage: React.FC = () => {
     const qualityPie = [
       { name: 'Layak Jual', value: Number(((periodGross - periodRejected - periodLoss) / 1000).toFixed(1)) },
       { name: 'Tidak layak', value: Number((periodRejected / 1000).toFixed(1)) },
-      { name: 'Susut', value: Number((periodLoss / 1000).toFixed(1)) },
+      { name: 'Rompesan dan susut', value: Number((periodLoss / 1000).toFixed(1)) },
     ].filter((x) => x.value > 0);
     return { estVsActualData, trendData, qualityPie };
   };
@@ -377,7 +378,7 @@ export const DashboardPage: React.FC = () => {
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line type="monotone" dataKey="layakKg" name="Layak Jual (kg)" stroke="#164B35" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="rejectKg" name="Tidak Layak & Susut (kg)" stroke="#C43D3D" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="rejectKg" name="Tidak Layak (kg)" stroke="#C43D3D" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -397,7 +398,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </>); }}</Dated></Card>}
 
-        {can('harvest.view') && <Card><Dated to="/realisasi-panen" title="Komposisi Kualitas Panen" desc="Bagian layak jual, reject, dan susut">{range => { const { qualityPie } = harvestCharts(range); return (<>
+        {can('harvest.view') && <Card><Dated to="/realisasi-panen" title="Komposisi Kualitas Panen" desc="Bagian layak jual, tidak layak, serta rompesan dan susut">{range => { const { qualityPie } = harvestCharts(range); return (<>
           {qualityPie.length === 0 ? (
             <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted">
               Belum ada panen tercatat pada periode ini.

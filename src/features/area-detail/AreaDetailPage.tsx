@@ -1,6 +1,7 @@
 import {useLiveQuery} from 'dexie-react-hooks';
 import {useNavigate,useParams} from 'react-router-dom';
 import {Activity,AlertTriangle,Scissors} from 'lucide-react';
+import { cropsWithLimits } from '@/repositories/cropLimits';
 import {db} from '@/repositories/local/db';
 import {useApp} from '@/app/providers/AppContext';
 import {Badge,Button,Card,LoadingState,PageHeader} from '@/components/ui';
@@ -16,7 +17,7 @@ import {agoText,diffCalendarDays,getJakartaToday,formatDateShort,formatNumber} f
 /** Halaman yang terbuka saat kode QR di meja dipindai. */
 export function AreaDetailPage(){
  const {id=''}=useParams(),{can}=useApp(),navigate=useNavigate();
- const data=useLiveQuery(async()=>{const [crops,area,cycles,logs,incidents,harvests]=await Promise.all([db.crops.toArray(),db.areas.get(id),db.plantingCycles.toArray(),db.monitoringLogs.toArray(),db.incidents.toArray(),db.harvestRecords.toArray()]),today=getJakartaToday(),here=logs.filter(l=>l.areaId===id),reading=serverReady?lastReading(here,id,today):null;
+ const data=useLiveQuery(async()=>{const [crops,area,cycles,logs,incidents,harvests]=await Promise.all([cropsWithLimits(),db.areas.get(id),db.plantingCycles.toArray(),db.monitoringLogs.toArray(),db.incidents.toArray(),db.harvestRecords.toArray()]),today=getJakartaToday(),here=logs.filter(l=>l.areaId===id),reading=serverReady?lastReading(here,id,today):null;
   return {condition:area?areaConditions({areas:[area],cycles,logs:here,incidents,crops:serverReady?crops:undefined},today).get(area.id):undefined,harvests,here,limits:sharedLimits(cropsOnArea(id,cycles,crops)),reading:reading&&diffCalendarDays(reading.log.inspectionDate,today)<=FRESH_DAYS?reading:null,area,cycles:cycles.filter(c=>c.areaId===id&&!c.isArchived&&!['SELESAI','GAGAL'].includes(c.status)),problems:incidents.filter(i=>i.areaId===id&&i.status!=='SELESAI'),
    logs:logs.filter(l=>l.areaId===id).sort((a,b)=>(b.inspectionDate+b.inspectionTime).localeCompare(a.inspectionDate+a.inspectionTime)).slice(0,3)};},[id]);
  if(!data)return <LoadingState/>;
