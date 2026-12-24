@@ -1,6 +1,6 @@
 import {usePhone} from './usePhone';
 import {useCallback,useEffect,useMemo,useRef,useState,type HTMLAttributes,type ReactNode} from 'react';
-import {ArrowDownAZ,ArrowDownToLine,ArrowUpAZ,ClipboardPaste,Copy,CopyPlus,Download,Eraser,Eye,EyeOff,Filter,History,MoreHorizontal,Pencil,Plus,Redo2,Replace,Scissors,Search,Sigma,Trash2,Undo2,X} from 'lucide-react';
+import {ArrowDownAZ,ArrowDownToLine,ArrowUpAZ,ClipboardPaste,Copy,CopyPlus,Download,Eraser,Eye,EyeOff,Filter,History,MoreHorizontal,Pencil,Plus,Redo2,Replace,Scissors,Search,Sigma,SlidersHorizontal,Trash2,Undo2,X} from 'lucide-react';
 import {createPortal} from 'react-dom';
 import {useApp} from '@/app/providers/AppContext';
 import {columnStats,normalizeCell,parsePlainNumber,parseTsv,toTsv} from '@/domain/gridData';
@@ -50,6 +50,8 @@ export type RowToolsConfig<T>={
 type Dialog={kind:'filter'|'stats';column:GridColumn}|{kind:'replace'}|{kind:'history';id:string;label:string}|{kind:'changes';title:string;note?:string;changes:CellChange[]};
 const CONTROL='button,a,input,select,textarea,summary,details,[role="button"]';
 const PASTE_LIMIT=300;
+/** Jumlah kartu sekali tampil di HP, supaya halaman tidak menjadi sangat panjang. */
+const CARD_PAGE=15;
 const icon=(I:typeof Copy)=><I size={16}/>;
 const shownValue=(h:CellHandle,value:string)=>h.options?.find(o=>o.value===value)?.label??value;
 
@@ -68,6 +70,8 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
  const [ownPeriod,setOwnPeriod]=useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
  const dated=date&&!period&&!isAllDates(ownPeriod),rows=dated?allRows.filter(r=>inDateRange(dayOf(date(r)),ownPeriod)):allRows;
  const grid=useGridView(name,rows,stableId),phone=usePhone(),[asTable,setAsTable]=useState(false);
+ const [limit,setLimit]=useState(CARD_PAGE),[withCards,setWithCards]=useState(false);
+ useEffect(()=>{if(hasCards.current&&!withCards)setWithCards(true);}); // eslint-disable-line react-hooks/exhaustive-deps -- kartu baru diketahui setelah halaman selesai memuat
  const {table,columns}=grid,shown=grid.visible;
  const selected=shown.filter(r=>picked.has(id(r)));
  const closeMenu=useCallback(()=>setMenu(null),[]);
@@ -307,13 +311,17 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
  ];
  const chip=(key:string,text:string,action:string,run:()=>void)=><button key={key} type="button" aria-label={action} title={action} onClick={run} className="inline-flex max-w-[16rem] items-center gap-1 rounded-full border border-line px-2.5 min-h-[32px] text-xs"><span className="truncate">{text}</span><X size={13} className="shrink-0"/></button>;
  const hiddenCount=columns.length-visibleColumns.length;
+ // Di HP cukup satu tombol; pencarian mendapat tempat paling lebar.
+ const compactBar=phone&&withCards&&!asTable;
+ const openBars=(at:DOMRect)=>setMenu({x:at.right-288,y:at.bottom+4,title:'Menu tabel',groups:[bars.map(([text,groups])=>({text,run:()=>setMenu({x:at.right-288,y:at.bottom+4,title:text,groups:groups()})}))]});
  const bar=<div ref={grid.barRef} className="pf-grid-bar sticky left-0 top-0 max-w-full border-b border-line px-2 py-1 text-sm no-print">
   <style>{grid.css}</style>
   <div role="toolbar" aria-label={'Menu tabel '+name} className="flex items-center gap-x-1 overflow-x-auto">
-  {bars.map(([text,groups])=><button key={text} type="button" aria-haspopup="menu" className="shrink-0 rounded-input px-2.5 min-h-[44px] sm:min-h-[32px] hover:bg-forest-surface" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({x:r.left,y:r.bottom+2,title:text,groups:groups()});}}>{text}</button>)}
+  {!compactBar&&bars.map(([text,groups])=><button key={text} type="button" aria-haspopup="menu" className="shrink-0 rounded-input px-2.5 min-h-[44px] sm:min-h-[32px] hover:bg-forest-surface" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({x:r.left,y:r.bottom+2,title:text,groups:groups()});}}>{text}</button>)}
   <span className="ml-auto"/>
+  {compactBar&&<button type="button" aria-haspopup="menu" aria-label={'Menu tabel '+name+': edit, urutkan, unduh'} className="order-last inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-input border border-line text-ink-secondary" onClick={e=>openBars(e.currentTarget.getBoundingClientRect())}><SlidersHorizontal size={18}/></button>}
   {(date||period)&&<span className="order-first shrink-0 sm:order-none"><DateMenu name={name} value={period?.value??ownPeriod} onChange={period?.onChange??setOwnPeriod} future={future}/></span>}
-  {!paged&&<label className="inline-flex shrink-0 items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px]"><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder="Cari di tabel" className="w-32 min-w-0 bg-transparent text-sm outline-none" value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
+  {!paged&&<label className={'inline-flex items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px] '+(compactBar?'min-w-0 flex-1':'shrink-0')}><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder={compactBar?'Cari':'Cari di tabel'} className={(compactBar?'w-full':'w-32')+' min-w-0 bg-transparent text-sm outline-none'} value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
   </div>
   {(grid.active||hiddenCount>0||dated)&&<div className="flex w-full flex-wrap items-center gap-1.5 py-1">
    {(grid.active||dated)&&<span role="status" className="text-xs text-ink-secondary">{shown.length} dari {allRows.length} baris</span>}
@@ -352,8 +360,9 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
  /** Di HP, baris tampil sebagai kartu supaya nama, total, dan status terbaca tanpa menggeser. Dipasang tepat setelah bar. */
  const cards=(render:(row:T)=>{title:ReactNode;detail?:ReactNode;amount?:ReactNode;badges?:ReactNode;action?:ReactNode})=>{
   hasCards.current=true;if(!phone||asTable)return null;
-  return <ul aria-label={'Kartu '+name} className="pf-cards sticky left-0 divide-y divide-line">{shown.map(row=>{const c=render(row),text=<><span className="flex items-start justify-between gap-2"><span className="font-semibold text-ink [overflow-wrap:anywhere]">{c.title}</span>{c.amount&&<span className="shrink-0 font-semibold tabular-nums text-ink">{c.amount}</span>}</span>{c.detail&&<span className="mt-0.5 block text-xs text-ink-secondary [overflow-wrap:anywhere]">{c.detail}</span>}{c.badges&&<span className="mt-1.5 flex flex-wrap gap-1.5">{c.badges}</span>}</>;
-   return <li key={id(row)} className={'flex items-start gap-1 px-1 py-2 '+(picked.has(id(row))?'bg-forest-surface':'')}>{checkbox(row)}<div className="min-w-0 flex-1 py-1">{open?<button type="button" className="block w-full text-left" aria-label={'Buka '+label(row)} onClick={()=>open(row)}>{text}</button>:text}{c.action&&<div className="mt-2">{c.action}</div>}</div>{menuButton(row)}</li>;})}
+  return <ul aria-label={'Kartu '+name} className="pf-cards sticky left-0 divide-y divide-line">{shown.slice(0,limit).map(row=>{const c=render(row),text=<><span className="flex items-start justify-between gap-2"><span className="font-semibold text-ink [overflow-wrap:anywhere]">{c.title}</span>{c.amount&&<span className="shrink-0 font-semibold tabular-nums text-ink">{c.amount}</span>}</span>{c.detail&&<span className="mt-0.5 block text-xs text-ink-secondary [overflow-wrap:anywhere]">{c.detail}</span>}</>;
+   return <li key={id(row)} className={'flex items-start gap-1 px-1 py-2 '+(picked.has(id(row))?'bg-forest-surface':'')}>{checkbox(row)}<div className="min-w-0 flex-1 py-1">{open?<button type="button" className="block w-full text-left" aria-label={'Buka '+label(row)} onClick={()=>open(row)}>{text}</button>:text}{(c.badges||c.action)&&<div className={'mt-1.5 flex flex-wrap items-center gap-1.5 '+(c.detail&&c.action?'-mr-10':'')}>{c.badges}{c.action&&<div className="ml-auto">{c.action}</div>}</div>}</div>{menuButton(row)}</li>;})}
+   {shown.length>limit&&<li><button type="button" className="min-h-[48px] w-full text-sm font-medium text-forest" onClick={()=>setLimit(limit+CARD_PAGE*2)}>Tampilkan lebih banyak ({shown.length-limit} lagi)</button></li>}
    {!shown.length&&<li className="p-4 text-sm text-ink-secondary">{allRows.length?'Tidak ada yang cocok dengan pilihan tanggal, pencarian, atau filter.':'Belum ada data.'}</li>}</ul>;
  };
  return {cards,head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,dated:rows,query:grid.query,selected};

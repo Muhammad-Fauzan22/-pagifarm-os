@@ -68,7 +68,7 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
       <button
         type="button"
         onClick={() => { setOpen(true); setEditing(false); }}
-        className={`inline-flex items-center gap-1.5 rounded-input border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-canvas hover:text-ink min-h-[36px] ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-input border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-canvas hover:text-ink min-h-[36px] ${className}`}
         aria-label={`Buka panduan ${guide.title}`}
         title={guide.title}
       >
@@ -107,28 +107,28 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
                   type="text"
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
-                  className="w-full rounded-input border border-border bg-canvas px-3 py-2 text-sm text-ink"
+                  className="w-full rounded-input border border-line bg-canvas px-3 py-2 text-sm text-ink"
                   placeholder="Judul panduan"
                 />
                 <textarea
                   rows={2}
                   value={draftSummary}
                   onChange={(e) => setDraftSummary(e.target.value)}
-                  className="w-full rounded-input border border-border bg-canvas px-3 py-2 text-sm text-ink"
+                  className="w-full rounded-input border border-line bg-canvas px-3 py-2 text-sm text-ink"
                   placeholder="Ringkasan singkat..."
                 />
                 <textarea
                   rows={4}
                   value={draftTips}
                   onChange={(e) => setDraftTips(e.target.value)}
-                  className="w-full rounded-input border border-border bg-canvas px-3 py-2 text-sm text-ink"
+                  className="w-full rounded-input border border-line bg-canvas px-3 py-2 text-sm text-ink"
                   placeholder="Satu poin panduan per baris..."
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setEditing(false)}
-                    className="min-h-[38px] rounded-input border border-border px-3 text-xs font-medium text-ink-secondary"
+                    className="min-h-[38px] rounded-input border border-line px-3 text-xs font-medium text-ink-secondary"
                   >
                     Batal
                   </button>
@@ -154,7 +154,7 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
                     <button
                       type="button"
                       onClick={startEdit}
-                      className="inline-flex items-center gap-1.5 min-h-[38px] rounded-input border border-border px-3 text-xs font-medium text-ink-secondary hover:bg-canvas"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] rounded-input border border-line px-3 text-xs font-medium text-ink-secondary hover:bg-canvas"
                     >
                       <Pencil className="w-3.5 h-3.5" /> Edit Panduan
                     </button>

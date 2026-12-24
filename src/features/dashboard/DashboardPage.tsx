@@ -1,3 +1,4 @@
+import {usePhone} from '@/components/ui/usePhone';
 import { serverReady } from '@/app/serverReady';
 import { auditText } from '@/domain/auditText';
 import {forecastRemaining} from '@/domain/trainingProduce';
@@ -56,12 +57,15 @@ import { inDateRange, withRange, type DateRange } from '@/domain/dateRange';
 import { capacityOn, holesByZone, openIncidentsIn, openTasksIn, plantsOn, positionDate, receivableOn } from '@/domain/positionAt';
 import { Dated } from '@/components/ui/DateMenu';
 
-const CHART_COLORS = ['#164B35', '#3D9B65', '#68B48A', '#B7791F', '#2865AC', '#C43D3D'];
+const CHART_COLORS = ['var(--pf-chart-main)', '#3D9B65', '#68B48A', 'var(--pf-chart-warn)', '#2865AC', 'var(--pf-chart-bad)'];
 
 const NO_HISTORY = 'Riwayat meja tidak tersimpan untuk tanggal ini';
 
 export const DashboardPage: React.FC = () => {
   // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
+  const phone = usePhone();
+  const [showMore, setShowMore] = useState(false);
+  const more = !phone || showMore;
   const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
   const visit = useVisit();
   const { can, currentUser } = useApp();
@@ -253,11 +257,11 @@ export const DashboardPage: React.FC = () => {
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={expenseChartData} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                    <XAxis type="number" tick={{ fontSize: 11, fill: '#53675C' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} width={95} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--pf-chart-grid)" />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} width={95} />
                     <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                    <Bar dataKey="value" name="Pengeluaran" fill="#164B35" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="value" name="Pengeluaran" fill="var(--pf-chart-main)" radius={[0, 4, 4, 0]}>
                       {expenseChartData.map((_, i) => (
                         <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
@@ -287,8 +291,10 @@ export const DashboardPage: React.FC = () => {
 
       <DashboardCalendarWidget />
 
+      {phone && <Button variant="outline" className="w-full" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>{showMore ? 'Sembunyikan ringkasan' : 'Lihat ringkasan kebun dan aktivitas'}</Button>}
+
       {/* Section A — Primary KPIs */}
-      <Dated title="Ringkasan kebun" desc="Kapasitas dan tanaman aktif adalah posisi pada tanggal akhir.">{range => { const { at, estHarvestMonthKg, actualHarvestMonthKg, capStats, plants, incidents: openIncidents, tasks: openTasks } = summaryFor(range); return (
+      {more && <Dated title="Ringkasan kebun" desc="Kapasitas dan tanaman aktif adalah posisi pada tanggal akhir.">{range => { const { at, estHarvestMonthKg, actualHarvestMonthKg, capStats, plants, incidents: openIncidents, tasks: openTasks } = summaryFor(range); return (
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Indikator utama">
         {visit('/area-tanam') && <KpiCard
           label="Total Area Tanam"
@@ -348,21 +354,21 @@ export const DashboardPage: React.FC = () => {
           onClick={visit(withRange('/tugas', range))}
         />}
       </section>
-      ); }}</Dated>
+      ); }}</Dated>}
 
       {/* Section B — Production Charts */}
-      {charts > 0 && <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {more && charts > 0 && <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {can('forecast.view') && <Card><Dated to="/estimasi-panen" title="Estimasi vs Realisasi Panen (kg)" desc="Perbandingan per komoditas pada periode terpilih">{range => { const { estVsActualData } = harvestCharts(range); return (<>
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={estVsActualData} margin={{ top: 8, right: 8, left: -12, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} angle={-18} textAnchor="end" interval={0} />
-                <YAxis tick={{ fontSize: 11, fill: '#53675C' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--pf-chart-grid)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} angle={-18} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="estimasiKg" name="Target Neto Awal (kg)" fill="#A8D5B5" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="realisasiKg" name="Realisasi Layak (kg)" fill="#164B35" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="realisasiKg" name="Realisasi Layak (kg)" fill="var(--pf-chart-main)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -372,13 +378,13 @@ export const DashboardPage: React.FC = () => {
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#53675C' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#53675C' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--pf-chart-grid)" />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Line type="monotone" dataKey="layakKg" name="Layak Jual (kg)" stroke="#164B35" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="rejectKg" name="Tidak Layak (kg)" stroke="#C43D3D" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="layakKg" name="Layak Jual (kg)" stroke="var(--pf-chart-main)" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="rejectKg" name="Tidak Layak (kg)" stroke="var(--pf-chart-bad)" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -388,9 +394,9 @@ export const DashboardPage: React.FC = () => {
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={zoneData} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#53675C' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--pf-chart-grid)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} />
                 <Tooltip />
                 <Bar dataKey="value" name="Lubang Terisi" fill="#3D9B65" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -418,7 +424,7 @@ export const DashboardPage: React.FC = () => {
                     paddingAngle={2}
                   >
                     {qualityPie.map((_, i) => (
-                      <Cell key={i} fill={['#164B35', '#C43D3D', '#B7791F'][i]} />
+                      <Cell key={i} fill={['var(--pf-chart-main)', 'var(--pf-chart-bad)', 'var(--pf-chart-warn)'][i]} />
                     ))}
                   </Pie>
                   <Tooltip formatter={(v: number) => `${formatNumber(v, 1)} kg`} />
@@ -430,10 +436,10 @@ export const DashboardPage: React.FC = () => {
         </>); }}</Dated></Card>}
       </section>}
 
-      {charts > 1 && <DashboardAnalytics harvests={harvests} monitoring={monitoring} incidents={incidents} transactions={transactions}/>}
-      <Button variant="outline" aria-expanded={charts > 1} onClick={() => setCharts(charts > 1 ? 0 : charts + 1)}>
+      {more && charts > 1 && <DashboardAnalytics harvests={harvests} monitoring={monitoring} incidents={incidents} transactions={transactions}/>}
+      {more && <Button variant="outline" aria-expanded={charts > 1} onClick={() => setCharts(charts > 1 ? 0 : charts + 1)}>
         {charts === 0 ? 'Tampilkan grafik' : charts === 1 ? 'Tampilkan grafik lainnya' : 'Sembunyikan grafik'}
-      </Button>
+      </Button>}
 
       {/* Section C — Harvest agenda */}
       {can('forecast.view') && (
@@ -503,10 +509,10 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Section F — Financial Summary (RBAC gated) */}
-      {!moneyFirst && finance}
+      {more && !moneyFirst && finance}
 
       {/* Section E — Recent Activity */}
-      <Card>
+      {more && <Card>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-semibold text-ink">Aktivitas Terbaru</h2>
           {can('audit.view') && (
@@ -536,7 +542,7 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
     </div>
   );
 };

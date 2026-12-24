@@ -1,3 +1,4 @@
+import {Tabs} from '@/components/ui/Tabs';
 import { RecurringBills } from '@/features/finance/RecurringBills';
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
@@ -21,7 +22,7 @@ import type { CashTransaction, TransactionType } from '@/types/entities';
 import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 const PAGE = 300;
-const COLORS = ['#164B35', '#3D9B65', '#2865AC', '#B7791F', '#C43D3D', '#687970'];
+const COLORS = ['var(--pf-chart-main)', '#3D9B65', '#2865AC', 'var(--pf-chart-warn)', 'var(--pf-chart-bad)', '#687970'];
 
 const titles = {
   cashflow: 'Buku Arus Kas',
@@ -139,25 +140,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
         }
       />
 
-      <div className="flex flex-wrap gap-1.5">
-        {([
-          { k: 'LEDGER', l: 'Transaksi Kas' },
-          { k: 'FIXED', l: 'Biaya Tetap Bulanan' },
-          { k: 'PAYROLL', l: 'Gaji Mingguan' },
-          { k: 'ACCOUNTS', l: 'Akun Kas' },
-        ] as const).map((t) => (
-          <button
-            key={t.k}
-            type="button"
-            onClick={() => setSubTab(t.k)}
-            className={`rounded-input px-3 py-1.5 text-xs font-medium border ${
-              subTab === t.k ? 'bg-forest text-on-brand border-forest' : 'bg-surface text-ink-secondary border-border hover:bg-canvas'
-            }`}
-          >
-            {t.l}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Bagian arus kas" value={subTab} onChange={setSubTab} options={[{ k: 'LEDGER', l: 'Transaksi' }, { k: 'FIXED', l: 'Biaya tetap' }, { k: 'PAYROLL', l: 'Gaji mingguan' }, { k: 'ACCOUNTS', l: 'Akun kas' }]} />
 
       {subTab === 'FIXED' && <><RecurringBills key="b1" kind="fixed" cash={transactions} accounts={accounts}/><WorktablePanel key="fixed" group="fixed"/></>}
       {subTab === 'PAYROLL' && <><RecurringBills key="b2" kind="payroll" cash={transactions} accounts={accounts}/><WorktablePanel key="payroll" group="payroll"/></>}
@@ -185,9 +168,9 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={expChart} margin={{ top: 8, right: 16, left: 10, bottom: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} angle={-18} textAnchor="end" interval={0} />
-                <YAxis tick={{ fontSize: 11, fill: '#53675C' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--pf-chart-grid)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} angle={-18} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--pf-chart-text)' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
                 <Bar dataKey="value" name="Pengeluaran" radius={[4, 4, 0, 0]}>
                   {expChart.map((_, i) => (

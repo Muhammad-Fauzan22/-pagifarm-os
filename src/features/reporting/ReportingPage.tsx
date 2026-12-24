@@ -529,7 +529,7 @@ export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) =>
 
       {/* Export Cards */}
       <div className="flex flex-wrap items-center gap-3"><h2 className="text-base font-semibold text-ink">Unduh laporan</h2><DateMenu name="laporan yang diunduh" value={range} onChange={setRange}/></div>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
         <div className="text-xs text-ink-secondary">
           Paket arsip periode aktif <strong>{rangeLabel}</strong> ({canFinance ? "5 file CSV termasuk Arus Kas" : "4 file CSV operasional"}).
         </div>

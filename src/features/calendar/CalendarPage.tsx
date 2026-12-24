@@ -192,7 +192,7 @@ export const CalendarPage: React.FC = () => {
                 className={`rounded-input px-2.5 py-1 text-xs font-medium border ${
                   filterCat === cat
                     ? 'bg-forest text-on-brand border-forest'
-                    : 'bg-surface text-ink-secondary border-border hover:bg-canvas'
+                    : 'bg-surface text-ink-secondary border-line hover:bg-canvas'
                 }`}
               >
                 {cat === 'ALL' ? 'Semua' : CATEGORY_LABEL[cat]}
@@ -225,7 +225,7 @@ export const CalendarPage: React.FC = () => {
                   cell.dateStr
                     ? isToday
                       ? 'border-forest bg-forest/5 hover:bg-forest/10'
-                      : 'border-border bg-surface hover:bg-canvas'
+                      : 'border-line bg-surface hover:bg-canvas'
                     : 'border-transparent bg-transparent cursor-default'
                 }`}
               >
@@ -263,7 +263,7 @@ export const CalendarPage: React.FC = () => {
             Belum ada agenda. Klik tanggal di kalender atau tekan <strong>Tambah Agenda</strong>.
           </p>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-line">
             {allItems.map((ev) => (
               <div key={ev.id} className="flex items-start justify-between gap-3 py-2.5">
                 <div className="min-w-0">

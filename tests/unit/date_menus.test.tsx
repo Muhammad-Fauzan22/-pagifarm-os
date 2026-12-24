@@ -35,7 +35,7 @@ const bodyRows=(name:string)=>[...screen.getByRole('toolbar',{name:'Menu tabel '
 
 it.each<[string,ReactElement]>([['Persemaian',<NurseryPage/>],['Penanaman',<PlantingPage/>],['Panen',<HarvestingPage/>],['Pengemasan',<PackingPage/>],['Monitoring',<MonitoringPage/>],['Pembelian',<PurchasingPage/>],['Penjualan',<SalesPage/>],['Tagihan',<ReceivablesPage/>],['Riwayat pembayaran',<ReceivablesPage/>],['Prakiraan panen',<ForecastingPage/>],['Buku Arus Kas',<FinancePage view="cashflow"/>],['Riwayat aktivitas',<AuditPage/>]])('tabel %s menyaring menurut tanggalnya sendiri',async(name,page)=>{
  const awal=name==='Buku Arus Kas'?'Bulan ini':'Semua tanggal';
- show(page);const button=await screen.findByRole('button',{name:'Tanggal '+name+': '+awal});
+ show(page);if(name==='Riwayat pembayaran')fireEvent.click(await screen.findByRole('button',{name:'Riwayat pembayaran'}));const button=await screen.findByRole('button',{name:'Tanggal '+name+': '+awal});
  await waitFor(()=>expect(bodyRows(name)).toBeGreaterThan(0));const before=bodyRows(name);
  custom(button,'1990-01-01','1990-01-02');await waitFor(()=>expect(bodyRows(name)).toBe(0));
  // Pilihannya tetap ada saat kosong, jadi selalu bisa dikembalikan.

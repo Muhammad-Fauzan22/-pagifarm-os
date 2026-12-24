@@ -1,3 +1,4 @@
+import {Tabs} from '@/components/ui/Tabs';
 import { expiryReady, serverReady } from '@/app/serverReady';
 import { RequestsPanel } from '@/features/purchasing/RequestsPanel';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
@@ -87,27 +88,14 @@ export const InventoryPage: React.FC = () => {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5">
-        {([
-          { k: 'STOCK', l: 'Persediaan (AB Mix / Benih)' },
-          { k: 'HISTORY', l: 'Riwayat Stok' },
-          ...(serverReady ? [{ k: 'REQUESTS', l: 'Permintaan Belanja' }] as const : []),
-          { k: 'OFFICE', l: 'Aset Kantor' },
-          { k: 'FARM', l: 'Sarana Kebun' },
-          { k: 'ELECTRIC', l: 'Listrik (kWh)' },
-        ] as const).map((t) => (
-          <button
-            key={t.k}
-            type="button"
-            onClick={() => setTab(t.k)}
-            className={`rounded-input px-3 py-1.5 text-xs font-medium border ${
-              tab === t.k ? 'bg-forest text-on-brand border-forest' : 'bg-surface text-ink-secondary border-border hover:bg-canvas'
-            }`}
-          >
-            {t.l}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Bagian persediaan" value={tab} onChange={setTab} options={[
+        { k: 'STOCK', l: 'Stok barang' },
+        { k: 'HISTORY', l: 'Riwayat stok' },
+        ...(serverReady ? [{ k: 'REQUESTS', l: 'Permintaan belanja' }] as const : []),
+        { k: 'OFFICE', l: 'Aset kantor' },
+        { k: 'FARM', l: 'Sarana kebun' },
+        { k: 'ELECTRIC', l: 'Listrik' },
+      ]} />
 
       {tab === 'HISTORY' && <StockHistory items={items} movements={movements ?? []} staff={staff ?? []} create={manage ? () => setUse({ kind: 'USE' }) : undefined} />}
       {tab === 'REQUESTS' && <RequestsPanel />}

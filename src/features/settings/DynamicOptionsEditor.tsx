@@ -69,7 +69,7 @@ export const DynamicOptionsEditor: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="w-5 h-5 text-forest" />
-          <h2 className="text-base font-semibold text-ink">Opsi Dinamis Owner</h2>
+          <h2 className="text-base font-semibold text-ink">Isi pilihan di formulir</h2>
         </div>
         <Button variant="outline" onClick={handleReset}>
           <RotateCcw className="w-4 h-4" /> Bawaan
@@ -89,7 +89,7 @@ export const DynamicOptionsEditor: React.FC = () => {
             className={`rounded-input px-3 py-1.5 text-xs font-medium border transition-colors ${
               activeGroup === grp.key
                 ? 'bg-forest text-on-brand border-forest'
-                : 'bg-surface text-ink-secondary border-border hover:bg-canvas'
+                : 'bg-surface text-ink-secondary border-line hover:bg-canvas'
             }`}
           >
             {grp.title}
@@ -103,14 +103,14 @@ export const DynamicOptionsEditor: React.FC = () => {
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="Tambah pilihan baru..."
-          className="flex-1 min-w-[180px] rounded-input border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-forest/30"
+          className="flex-1 min-w-[180px] rounded-input border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-forest/30"
         />
         <Button type="submit" variant="primary">
           <Plus className="w-4 h-4" /> Tambah
         </Button>
       </form>
 
-      <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
+      <div className="divide-y divide-line rounded-xl border border-line overflow-hidden">
         {items.map((item) => (
           <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5 bg-surface">
             <div className="flex items-center gap-2 min-w-0">
@@ -123,7 +123,7 @@ export const DynamicOptionsEditor: React.FC = () => {
               type="button"
               disabled={item.isSystem}
               onClick={() => handleToggle(item.id)}
-              className="rounded-input border border-border px-2.5 py-1 text-xs font-medium text-ink-secondary hover:bg-canvas disabled:opacity-40"
+              className="rounded-input border border-line px-2.5 py-1 text-xs font-medium text-ink-secondary hover:bg-canvas disabled:opacity-40"
             >
               {item.active ? 'Nonaktifkan' : 'Aktifkan'}
             </button>

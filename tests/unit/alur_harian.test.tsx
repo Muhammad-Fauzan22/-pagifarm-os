@@ -54,7 +54,7 @@ it('hapus banyak pesanan sekaligus dan pesanan yang sudah dikirim dilewati',asyn
 it('di HP pesanan tampil sebagai kartu, dan bisa dikembalikan ke tabel',async()=>{
  vi.stubGlobal('matchMedia',(q:string)=>({matches:q.includes('639px'),addEventListener(){},removeEventListener(){}}));
  show(<SalesPage/>);const list=await screen.findByRole('list',{name:'Kartu Penjualan'}),o=(await db.salesOrders.toArray()).find(x=>x.orderStatus!=='DIBATALKAN')!;expect(list.textContent).toContain(o.orderCode);
- fireEvent.click(screen.getAllByRole('button',{name:'Lihat'})[0]);fireEvent.click(await screen.findByRole('menuitemcheckbox',{name:/Tampilkan sebagai tabel/}));await waitFor(()=>expect(screen.queryByRole('list',{name:'Kartu Penjualan'})).toBeNull());
+ fireEvent.click(await screen.findByRole('button',{name:/^Menu tabel Penjualan/}));fireEvent.click(await screen.findByRole('menuitem',{name:'Lihat'}));fireEvent.click(await screen.findByRole('menuitemcheckbox',{name:/Tampilkan sebagai tabel/}));await waitFor(()=>expect(screen.queryByRole('list',{name:'Kartu Penjualan'})).toBeNull());
 });
 it('invoice menjadi berkas PDF untuk dibagikan',async()=>{
  const invoice=(await db.invoices.toArray()).find(i=>!i.trainingEventId)!,file=await createInvoicePdf({invoice,customer:await db.customers.get(invoice.customerId),orders:await db.salesOrders.toArray()});
