@@ -21,5 +21,9 @@ describe('rekap monitoring',()=>{
   const rows=monitoringRecap([log('a','2026-12-01','07:00',{phAfter:6}),log('a','2026-12-09','07:00',{phBefore:7,phAfter:7}),log('a','2026-12-10','',{phBefore:6})],[],[],'meja');
   expect(rows[0].phSwingPerDay).toBeNull();expect(recapHint(rows[0])).toBe('Belum cukup data');
  });
+ it('suhu air dirata-rata, air dijumlahkan, dan yang tidak dicatat tetap kosong',()=>{
+  const rows=monitoringRecap([log('a','2026-12-01','07:00',{phAfter:6,waterTempC:26,waterAddedL:10,weather:'HUJAN'}),log('a','2026-12-02','07:00',{phAfter:6,waterTempC:29}),log('b','2026-12-02','07:00',{phAfter:6})],[],[],'meja');
+  expect(rows.find(r=>r.areaId==='a')).toMatchObject({waterTempC:27.5,waterAddedL:10,rainNotes:1});expect(rows.find(r=>r.areaId==='b')).toMatchObject({waterTempC:null,waterAddedL:null});
+ });
  it('menghormati periode',()=>expect(monitoringRecap(logs,[],[],'meja',{start:'2026-12-02',end:'2026-12-02'})[0].records).toBe(1));
 });
