@@ -51,10 +51,12 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
-## Titik lanjut, 24 Des 2026 siang (dijeda atas permintaan Muhammad)
-- Tayang: 2.2.13. Belum terbit, ada di `feature/invoice-builder`: Laporan baru, batas aman pH/PPM, suhu/air/cuaca, tugas rutin dengan langkah, hak manajer, notifikasi HP.
-- Isian yang butuh `pagifarm-api` versi 19 tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Server itu menunggu login Supabase oleh Muhammad.
-- Notifikasi HP: rute penuh database, server, Google, Chrome terbukti di server uji. Di produksi, fungsi `pagifarm-push` SUDAH terpasang tetapi SQL `supabase/handoff/0021_phone_push.sql` BELUM: pemasangannya ditolak mode otomatis, perlu persetujuan Muhammad. Ganti `__URL__` dengan alamat proyek. Selama itu fungsi hanya menjawab "belum siap". Jadwal di server uji sudah dimatikan.
-- Belum dicek: tes lengkap, lint, dan `kenyamanan.mjs` setelah notifikasi ditambahkan; HP sungguhan; iPhone.
-- Berikutnya: pasang SQL 0021, tes lengkap, terbitkan 2.2.14 (jangan sebelum SQL terpasang, kartu notifikasi akan gagal). Lalu foto temuan, 2.6, 2.7, fase 4, 5.1, 3.7. Langkah 1.4 dan 1.5 tetap perlu izin.
+## Titik lanjut, 24 Des 2026 sore
+- Tayang: 2.2.14 (cabang `release/2.2.14`, 7b5b83f; deploy Netlify 6b2cdf369d4096fa067b3442). Rollback: 2.2.13 deploy 6b2c9bf93ac061a9d8d7917f.
+- Notifikasi HP lengkap di produksi: SQL 0021, fungsi `pagifarm-push`, jadwal tiap menit. Belum dicoba di iPhone dan HP Android sungguhan.
+- Isian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
+- Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
+- Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
+- Foto temuan (3.6) ada di `feature/invoice-builder`, belum terbit; SQL 0022 ada di server uji tetapi BELUM di produksi. Bagian foto tersembunyi sampai dibangun dengan VITE_INCIDENT_PHOTOS=1; pasang SQL-nya lebih dulu.
+- Berikutnya: 2.6, 2.7, fase 4, 5.1, 3.7. Langkah 1.4 dan 1.5 perlu izin untuk data asli.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.
