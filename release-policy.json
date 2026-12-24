@@ -1,10 +1,8 @@
 {
-  "version": "2.2.16",
+  "version": "2.2.17",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Atur isi invoice sebelum diunduh: judul, nama barang, keterangan, catatan, dan penanda tangan. Angkanya tetap mengikuti transaksi.",
-    "Invoice bisa diunduh sebagai Word, selain PDF.",
-    "Invoice gabungan bisa menyatukan barang yang sama dari beberapa pesanan dalam satu baris.",
-    "Laporan Untung punya Modal per komoditas: rincian bahan, tenaga, dan biaya bersama sampai modal per kg."
+    "Temuan bisa dilengkapi foto dari HP, paling banyak enam per temuan. Ukurannya dikecilkan sebelum dikirim.",
+    "Foto hanya bisa dilihat akun yang boleh membuka Temuan."
   ]
 }
