@@ -1,8 +1,10 @@
+import { serverReady } from '@/app/serverReady';
 import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
 import { UpdateSettings } from '@/features/updates/UpdateShell';
 import { BackupSettings } from './BackupSettings';
+import { InvoiceProfileSettings } from './InvoiceProfileSettings';
 import { HarvestGradeSettings } from "./HarvestGradeSettings";
 import React, { useState } from 'react';
 import { RefreshCw, Trash2, Database, LogOut, ShieldCheck, Info } from 'lucide-react';
@@ -138,6 +140,7 @@ export const SettingsPage: React.FC = () => {
       </Card>
 
       <BackupSettings />
+      {serverReady && <InvoiceProfileSettings />}
       <UpdateSettings />
       <DynamicOptionsEditor />
       <HarvestGradeSettings />

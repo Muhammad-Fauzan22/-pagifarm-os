@@ -1,3 +1,5 @@
+import { serverReady } from '@/app/serverReady';
+import { cropLimitsSchema } from '@/domain/validation';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
@@ -8,8 +10,15 @@ import { removeManagedRowTx } from '@/repositories/local/store';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
 import { useApp } from '@/app/providers/AppContext';
 import { generateId } from '@/utils/id';
+import { formatNumber } from '@/utils/format';
 import type { CropVariety, VerificationStatus } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+
+const LIMITS=[['phMin','pH terendah',14,.1],['phMax','pH tertinggi',14,.1],['ppmMin','PPM terendah',10000,1],['ppmMax','PPM tertinggi',10000,1]] as const;
+type LimitKey=typeof LIMITS[number][0];
+const noLimits={phMin:'',phMax:'',ppmMin:'',ppmMax:''};
+const limitsOf=(c:CropVariety)=>({phMin:c.phMin??null,phMax:c.phMax??null,ppmMin:c.ppmMin??null,ppmMax:c.ppmMax??null});
+const checkLimits=(v:Record<LimitKey,number|null>)=>{const r=cropLimitsSchema.safeParse(v);if(!r.success)throw new Error(r.error.issues[0].message);return v;};
 
 export const CropsPage: React.FC = () => {
   const { can, notify, currentUser } = useApp();
@@ -26,6 +35,7 @@ export const CropsPage: React.FC = () => {
     expectedSurvivalPct: '',
     expectedLossPct: '',
     verificationStatus: 'unverified' as VerificationStatus,
+    ...noLimits,
   });
 
   const openEdit = (c: CropVariety) => {
@@ -40,6 +50,7 @@ export const CropsPage: React.FC = () => {
       expectedSurvivalPct: String(c.expectedSurvivalPct ?? ''),
       expectedLossPct: String(c.expectedLossPct ?? ''),
       verificationStatus: c.verificationStatus,
+      phMin: String(c.phMin ?? ''), phMax: String(c.phMax ?? ''), ppmMin: String(c.ppmMin ?? ''), ppmMax: String(c.ppmMax ?? ''),
     });
     setModalOpen(true);
   };
@@ -56,14 +67,17 @@ export const CropsPage: React.FC = () => {
   if (!crops) return <LoadingState />;
 
   const saveCell=async(c:CropVariety,key:string,raw:string)=>{
-    const numeric=['nurseryDays','harvestDays','targetWeightGrams','expectedSurvivalPct','expectedLossPct'].includes(key);
+    const limit=LIMITS.some(l=>l[0]===key),numeric=limit||['nurseryDays','harvestDays','targetWeightGrams','expectedSurvivalPct','expectedLossPct'].includes(key);
     const value=numeric?(raw.trim()?Number(raw):null):raw.trim();
-    const data={cropName:c.cropName,varietyName:c.varietyName,category:c.category,nurseryDays:c.nurseryDays,harvestDays:c.harvestDays,targetWeightGrams:c.targetWeightGrams,expectedSurvivalPct:c.expectedSurvivalPct,expectedLossPct:c.expectedLossPct,verificationStatus:c.verificationStatus,expectedUpdatedAt:c.updatedAt,[key]:value};
+    const limits=limit?checkLimits({...limitsOf(c),[key]:value} as Record<LimitKey,number|null>):undefined;
+    const data={...(limits?{limits}:{}),cropName:c.cropName,varietyName:c.varietyName,category:c.category,nurseryDays:c.nurseryDays,harvestDays:c.harvestDays,targetWeightGrams:c.targetWeightGrams,expectedSurvivalPct:c.expectedSurvivalPct,expectedLossPct:c.expectedLossPct,verificationStatus:c.verificationStatus,expectedUpdatedAt:c.updatedAt,...(limit?{}:{[key]:value})};
     if(isCloud)await cloudCommand('saveCrop',[c.id,data]);else{const old=await db.crops.get(c.id);if(old?.updatedAt!==c.updatedAt)throw Error('Data telah berubah. Muat ulang.');await db.crops.update(c.id,{[key]:value,updatedAt:new Date().toISOString()});}notify('Sel komoditas disimpan.');
   };
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nowIso = new Date().toISOString();
+    const nowIso = new Date().toISOString(), num = (s: string) => s.trim() ? Number(s) : null;
+    let limits = limitsOf({} as CropVariety);
+    if (serverReady) try { limits = checkLimits({ phMin: num(form.phMin), phMax: num(form.phMax), ppmMin: num(form.ppmMin), ppmMax: num(form.ppmMax) }); } catch (e) { notify((e as Error).message, 'error'); return; }
     const payload = {
       cropName: form.cropName.trim(),
       varietyName: form.varietyName.trim(),
@@ -76,9 +90,9 @@ export const CropsPage: React.FC = () => {
       verificationStatus: form.verificationStatus,
       updatedAt: nowIso,
     };
-    if (isCloud) { try { await cloudCommand('saveCrop', [editing?.id ?? null, {...payload,expectedUpdatedAt:editing?.updatedAt}]); notify('Komoditas tersimpan.'); setModalOpen(false); } catch (e) { notify((e as Error).message, 'error'); } return; }
+    if (isCloud) { try { await cloudCommand('saveCrop', [editing?.id ?? null, {...payload,...(serverReady?{limits}:{}),expectedUpdatedAt:editing?.updatedAt}]); notify('Komoditas tersimpan.'); setModalOpen(false); } catch (e) { notify((e as Error).message, 'error'); } return; }
     if (editing) {
-      await db.crops.update(editing.id, payload);
+      await db.crops.update(editing.id, { ...payload, ...limits });
       notify(`Parameter ${payload.varietyName} diperbarui. Tanaman yang sudah berjalan tidak ikut berubah.`);
     } else {
       await db.crops.add({
@@ -86,14 +100,11 @@ export const CropsPage: React.FC = () => {
         ...payload,
         harvestAgeBasis: 'transplant',
         plantsPerHole: 1,
-        phMin: 5.8,
-        phMax: 6.4,
-        ecMin: 1.4,
-        ecMax: 2.0,
-        ppmMin: 800,
-        ppmMax: 1150,
-        waterTempMin: 22,
-        waterTempMax: 28,
+        ...limits,
+        ecMin: null,
+        ecMax: null,
+        waterTempMin: null,
+        waterTempMax: null,
         harvestMethod: 'single',
         isActive: true,
         createdAt: nowIso,
@@ -128,6 +139,7 @@ export const CropsPage: React.FC = () => {
               <th className="text-right px-4 py-3 font-medium">Target Bobot</th>
               <th className="text-right px-4 py-3 font-medium">Daya Hidup</th>
               <th className="text-right px-4 py-3 font-medium">Susut</th>
+              {serverReady && LIMITS.map(([k, l]) => <th key={k} className="text-right px-4 py-3 font-medium">{l}</th>)}
               <th className="text-left px-4 py-3 font-medium">Status Parameter</th>
               {tools.menuHead}
             </tr>
@@ -151,6 +163,7 @@ export const CropsPage: React.FC = () => {
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   <InlineEditableCell label={"Susut "+c.varietyName} value={c.expectedLossPct??""} editable={can("crops.manage")} kind="number" min={0} max={100} step={0.01} required={false} onSave={v=>saveCell(c,"expectedLossPct",v)}>{c.expectedLossPct !== null ? `${c.expectedLossPct}%` : '—'}</InlineEditableCell>
                 </td>
+                {serverReady && LIMITS.map(([k, l, max, step]) => <td key={k} className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={l + ' ' + c.varietyName} value={c[k] ?? ''} editable={manage} kind="number" min={0} max={max} step={step} required={false} onSave={v => saveCell(c, k, v)}>{c[k] == null ? '—' : formatNumber(c[k], k.startsWith('ph') ? 1 : 0)}</InlineEditableCell></td>)}
                 <td className="px-4 py-2.5">
                   <InlineEditableCell label={"Status parameter "+c.varietyName} options={[{value:'verified',label:'Terverifikasi'},{value:'unverified',label:'Belum Verifikasi'}]} value={c.verificationStatus==="verified"?"verified":"unverified"} editable={can("crops.manage")} onSave={v=>saveCell(c,"verificationStatus",v)}><Badge tone={c.verificationStatus === 'verified' ? 'success' : 'warning'}>
                     {c.verificationStatus === 'verified' ? 'Terverifikasi' : 'Belum Verifikasi'}
@@ -188,6 +201,7 @@ export const CropsPage: React.FC = () => {
               ]}
             />
           </div>
+          {serverReady && <fieldset className="space-y-2"><legend className="text-sm font-medium text-ink">Batas aman air</legend><p className="text-xs text-ink-secondary">Meja yang keluar dari batas ini muncul di Dashboard. Kosongkan bila belum yakin.</p><div className="grid pf-pair grid-cols-2 sm:grid-cols-4 gap-3">{LIMITS.map(([k, l, max, step]) => <Input key={k} label={l} type="number" min={0} max={max} step={step} value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} />)}</div></fieldset>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
             <Button type="submit">Simpan</Button>

@@ -117,5 +117,20 @@ try{
  assert.equal(snap2.data.inventoryItems.filter(i=>i.sku?.startsWith('NEW')).length,2);
  await req('importBatch',[{kind:'cash',rows:[['2026-01-01','PEMASUKAN','QA','QA test','100','QA','TUNAI']]}],'qa-manager',version,403);
  console.log('PASS imports atomic and duplicate rejection, manager stock, owner reload, manager cash forbidden, unauthenticated 401');
+ {
+  const find=async(name,test)=>(await req('snapshot',[],'qa-owner',null)).data[name].filter(test);
+  await req('createTaskTx',[{title:'Rutin QA',assignedToId:'qa-op',startDate:today,dueDate:today,dueTime:'17:00',priority:'SEDANG',repeat:{every:'HARIAN',day:1},steps:[{text:'Satu',done:false}]}]);
+  const [task]=await find('tasks',t=>t.title==='Rutin QA');
+  await req('taskStep',[task.id,0,true],'qa-op');await req('taskStep',[task.id,5,true],'qa-op',version,400);
+  await req('taskStatus',[task.id,'SELESAI'],'qa-op');await req('taskStatus',[task.id,'BELUM_DIKERJAKAN'],'qa-op');await req('taskStatus',[task.id,'SELESAI'],'qa-op');
+  assert.equal((await find('tasks',t=>t.title==='Rutin QA')).length,2);
+  await req('createTaskTx',[{title:'Buruk',assignedToId:'qa-op',startDate:today,dueDate:today,priority:'SEDANG',repeat:{every:'TAHUNAN',day:1}}],'qa-owner',version,400);
+  const crop={cropName:'QA',varietyName:'QA batas',category:'QA',verificationStatus:'unverified'};
+  await req('saveCrop',[null,{...crop,limits:{phMin:5.5,phMax:6.5,ppmMin:null,ppmMax:900}}]);
+  let [v]=await find('crops',c=>c.varietyName==='QA batas');assert.equal(v.phMax,6.5);
+  await req('saveCrop',[v.id,{...crop,category:'QA 2'}]);[v]=await find('crops',c=>c.varietyName==='QA batas');assert.equal(v.phMax,6.5);assert.equal(v.category,'QA 2');
+  await req('saveCrop',[v.id,{...crop,limits:{phMin:8,phMax:6}}],'qa-owner',version,400);await req('saveCrop',[v.id,{...crop,limits:{phMax:null}}],'qa-op',version,403);
+  console.log('PASS recurring tasks create one next schedule, steps are checked, crop water limits kept when absent and validated');
+ }
  if(process.env.PF_IMPORT_BROWSER)await (await import("./import-browser.mjs")).exercise(handler);
 }finally{await fs.rm(dir,{recursive:true,force:true});}

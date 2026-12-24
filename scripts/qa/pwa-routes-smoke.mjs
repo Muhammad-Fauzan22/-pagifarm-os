@@ -68,7 +68,7 @@ try {
     }
     console.log('PASS route render sweep',width,routes.length,'routes');
   }
-  await page.goto(local+'/laporan');
+  await page.goto(local+'/laporan?tab=grafik');
   const cash=page.getByRole('heading',{name:'Laporan Arus Kas',exact:true}).locator('xpath=../../..');
   await cash.getByRole('button',{name:'Excel (.xlsx)',exact:true}).click();
   await page.waitForFunction(()=>window.__qaExports.some(e=>e.type.includes('spreadsheetml')));

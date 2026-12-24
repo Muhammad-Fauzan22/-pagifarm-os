@@ -1,10 +1,11 @@
+import { serverReady } from '@/app/serverReady';
+import { REPEAT_LABELS, stepsFromText, type RepeatEvery } from '@/domain/taskRepeat';
 import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, CheckCircle2 } from 'lucide-react';
 import { db } from '@/repositories/local/db';
-import { isCloud, cloudCommand } from '@/repositories/cloud/client';
-import { createTaskTx, editTaskRowTx } from '@/repositories/local/store';
+import { createTaskTx, editTaskRowTx, setTaskStatusTx, setTaskStepTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/domain/constants';
 import { isTaskOverdue, jakartaDateTime, reminderTime } from '@/domain/coordination';
@@ -35,9 +36,11 @@ export const TasksPage: React.FC = () => {
     dueTime: '17:00',
     reminder: '',
     priority: 'SEDANG' as TaskPriority,
+    repeat: '' as RepeatEvery | '',
+    steps: '',
   });
 
-  const openTask=(t:FarmTask)=>{setEditing(t);setReason('');setError('');setForm({title:t.title,description:t.description??'',assignedToId:t.assignedToId,dueDate:t.dueDate,dueTime:t.dueTime??'',reminder:t.reminderAt?new Date(Date.parse(t.reminderAt)+7*3600000).toISOString().slice(0,16):'',priority:t.priority});setModalOpen(true);};
+  const openTask=(t:FarmTask)=>{setEditing(t);setReason('');setError('');setForm({title:t.title,description:t.description??'',assignedToId:t.assignedToId,dueDate:t.dueDate,dueTime:t.dueTime??'',reminder:t.reminderAt?new Date(Date.parse(t.reminderAt)+7*3600000).toISOString().slice(0,16):'',priority:t.priority,repeat:t.repeat?.every??'',steps:(t.steps??[]).map(s=>s.text).join('\n')});setModalOpen(true);};
   const editable=!editing||(can('tasks.manage')&&!['SELESAI','DIBATALKAN'].includes(editing.status));
   if (!tasks || !staff) return <LoadingState />;
 
@@ -57,20 +60,19 @@ export const TasksPage: React.FC = () => {
   const toggleDone = async (id: string, cur: TaskStatus) => {
     const existing=tasks.find(t=>t.id===id);if(!existing||existing.status==='DIBATALKAN'||(!can('tasks.manage')&&existing.assignedToId!==currentUser.id))return;
     const next: TaskStatus = cur === 'SELESAI' ? 'BELUM_DIKERJAKAN' : 'SELESAI';
-    if (isCloud) { try { await cloudCommand('taskStatus', [id, next]); notify('Status tugas diperbarui.'); } catch (e) { notify((e as Error).message, 'error'); } return; }
-    await db.tasks.update(id, {
-      status: next,
-      completedAt: next === 'SELESAI' ? new Date().toISOString() : undefined,
-      updatedAt: new Date().toISOString(),
-    });
-    notify(`Status tugas diubah menjadi ${TASK_STATUS_LABELS[next]}.`);
+    try { const upcoming = await setTaskStatusTx(id, next, currentUser); notify(next === 'SELESAI' ? upcoming?.dueDate ? `Selesai. Jadwal berikutnya ${formatDateShort(upcoming.dueDate)}.` : 'Tugas selesai.' : 'Tugas dibuka kembali.'); }
+    catch (e) { notify((e as Error).message, 'error'); }
   };
+
+  const current=editing&&tasks.find(t=>t.id===editing.id);
+  const tick=async(i:number,done:boolean)=>{if(!editing)return;try{await setTaskStepTx(editing.id,i,done,currentUser);const fresh=await db.tasks.get(editing.id);if(fresh)setEditing(fresh);}catch(e){setError((e as Error).message);}};
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if(busy||!editable)return;setBusy(true);setError('');
     try {
-    if(editing){const reminderAt=form.reminder?jakartaDateTime(...form.reminder.split('T') as [string,string]):null;await editTaskRowTx({id:editing.id,expectedUpdatedAt:editing.updatedAt,reason,fields:{title:form.title,description:form.description,assignedToId:form.assignedToId,dueDate:form.dueDate,dueTime:form.dueTime,reminderAt,priority:form.priority}},currentUser);notify('Tugas diperbarui.');setModalOpen(false);return;}
+    const repeat=form.repeat?{every:form.repeat,day:editing?.repeat?.every===form.repeat&&editing.dueDate===form.dueDate?editing.repeat.day:Number(form.dueDate.slice(8))}:null;
+    if(editing){const reminderAt=form.reminder?jakartaDateTime(...form.reminder.split('T') as [string,string]):null;await editTaskRowTx({id:editing.id,expectedUpdatedAt:editing.updatedAt,reason,fields:{title:form.title,description:form.description,assignedToId:form.assignedToId,dueDate:form.dueDate,dueTime:form.dueTime,reminderAt,priority:form.priority,...(serverReady?{repeat,steps:stepsFromText(form.steps,editing.steps)}:{})}},currentUser);notify('Tugas diperbarui.');setModalOpen(false);return;}
     const configured=settings?.reminderLeadMinutes;
     const candidate=form.reminder?jakartaDateTime(...form.reminder.split('T') as [string,string]):configured!=null?reminderTime(form.dueDate,form.dueTime,configured):undefined;
     const reminderAt=candidate&&Date.parse(candidate)>Date.now()?candidate:undefined;
@@ -87,7 +89,9 @@ export const TasksPage: React.FC = () => {
         reminderAt,
         priority: form.priority,
         status: 'BELUM_DIKERJAKAN',
-        isRecurring: false,
+        isRecurring: !!repeat,
+        ...(repeat ? { repeat } : {}),
+        ...(form.steps.trim() ? { steps: stepsFromText(form.steps) } : {}),
       },
       currentUser
     );
@@ -103,7 +107,7 @@ export const TasksPage: React.FC = () => {
         subtitle="Daftar pekerjaan harian, pengecekan rutin, dan tindak lanjut lapangan."
         actions={
           can('tasks.manage') && (
-            <Button onClick={() => { setEditing(null);setError('');setForm({ title: '', description: '', assignedToId: staff.find(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides))?.id ?? '', dueDate: today, dueTime:'17:00', reminder:'', priority: 'SEDANG' }); setModalOpen(true); }}>
+            <Button onClick={() => { setEditing(null);setError('');setForm({ title: '', description: '', assignedToId: staff.find(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides))?.id ?? '', dueDate: today, dueTime:'17:00', reminder:'', priority: 'SEDANG', repeat: '', steps: '' }); setModalOpen(true); }}>
               <Plus className="w-4 h-4" /> Tambah Tugas
             </Button>
           )
@@ -154,7 +158,7 @@ export const TasksPage: React.FC = () => {
                     {t.title}
                   </div>
                   <div className="text-xs text-ink-muted mt-0.5">
-                    {t.taskCode} · Tenggat {formatDateShort(t.dueDate)}{t.dueTime?' · '+t.dueTime+' WIB':''} · PIC: {staffById.get(t.assignedToId)?.fullName ?? '—'}
+                    {t.taskCode} · Tenggat {formatDateShort(t.dueDate)}{t.dueTime?' · '+t.dueTime+' WIB':''} · PIC: {staffById.get(t.assignedToId)?.fullName ?? '—'}{t.repeat?' · '+REPEAT_LABELS[t.repeat.every]:''}{t.steps?.length?` · ${t.steps.filter(s=>s.done).length} dari ${t.steps.length} langkah`:''}
                   </div>
                 </div>
               </div>
@@ -175,6 +179,7 @@ export const TasksPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => {if(!busy)setModalOpen(false);}} title={editing?'Detail Tugas '+editing.taskCode:'Tambah Tugas Baru'}>
         <form onSubmit={handleSave} className="space-y-4">
           {error&&<ErrorBanner message={error}/>}
+          {current?.steps?.length?<fieldset className="space-y-1 rounded-input border border-line p-3"><legend className="px-1 text-sm font-medium text-ink">Langkah kerja</legend>{current.steps.map((s,i)=><label key={i} className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" checked={s.done} disabled={['SELESAI','DIBATALKAN'].includes(current.status)} onChange={e=>void tick(i,e.target.checked)}/><span className={s.done?'text-ink-muted line-through':'text-ink'}>{s.text}</span></label>)}</fieldset>:null}
           <fieldset disabled={busy||!editable} className="space-y-4">
           <Input label="Judul Tugas" placeholder="Contoh: Cek pompa tandon A1" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           <Input label="Deskripsi" placeholder="Hasil yang diharapkan dan langkah kerja" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
@@ -195,6 +200,8 @@ export const TasksPage: React.FC = () => {
             />
             <Input label="Pengingat khusus (WIB, opsional)" type="datetime-local" value={form.reminder} onChange={e=>setForm({...form,reminder:e.target.value})}/>
           </div>
+          {serverReady&&<><Select label="Ulangi" value={form.repeat} onChange={e=>setForm({...form,repeat:e.target.value as RepeatEvery|''})} options={[{value:'',label:'Tidak diulang'},...Object.entries(REPEAT_LABELS).map(([value,label])=>({value,label}))]} hint={form.repeat?'Jadwal berikutnya dibuat otomatis setelah tugas ini ditandai selesai.':undefined}/>
+          <Textarea label="Langkah kerja (satu baris satu langkah)" rows={3} placeholder={'Matikan pompa\nBersihkan saringan\nNyalakan lagi pompa'} value={form.steps} onChange={e=>setForm({...form,steps:e.target.value})}/></>}
           <Select
             label="Ditugaskan Kepada"
             value={form.assignedToId}

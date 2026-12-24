@@ -323,6 +323,8 @@ export interface MonitoringLog {
   ppm: number | null;
   ec: number | null;
   waterTempC: number | null;
+  waterAddedL?: number | null;
+  weather?: 'CERAH' | 'BERAWAN' | 'HUJAN' | null;
   ambientTempC: number | null;
   humidityPct: number | null;
   waterLevel: 'CUKUP' | 'RENDAH' | 'KRITIS' | null;
@@ -401,6 +403,9 @@ export interface FarmTask {
   status: TaskStatus;
   isRecurring: boolean;
   recurrenceKey?: string; // idempotency key for recurring task
+  repeat?: import('@/domain/taskRepeat').TaskRepeat | null;
+  seriesId?: string;
+  steps?: import('@/domain/taskRepeat').TaskStep[];
   completionNotes?: string;
   completedAt?: string;
   createdAt: string;

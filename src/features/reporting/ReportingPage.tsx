@@ -37,7 +37,7 @@ const RISK_COLORS: Record<string, string> = {
   TINGGI: '#dc2626',
 };
 
-export const ReportingPage: React.FC = () => {
+export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
   const { can, notify } = useApp();
   const [range, setRange] = useReportDateRange();
   const rangeLabel = labelOfRange(range);
@@ -437,10 +437,7 @@ export const ReportingPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Laporan"
-        subtitle="Ringkasan, grafik, dan unduhan. Tiap bagian punya tanggalnya sendiri."
-      />
+      {!embedded && <PageHeader title="Laporan" subtitle="Ringkasan, grafik, dan unduhan. Tiap bagian punya tanggalnya sendiri." />}
 
       {/* Summary KPI Row */}
       <Dated title="Ringkasan" desc="Stok selalu keadaan hari ini.">{(period) => (

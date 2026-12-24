@@ -54,6 +54,8 @@ describe('Route × Role Authorization Matrix', () => {
     expect(canVisit('MANAGER', '/arus-kas', false)).toBe(false);
     expect(canVisit('MANAGER', '/arus-kas', true)).toBe(true);
     expect(canVisit('MANAGER', '/pengguna')).toBe(false);
+    for (const path of ['/penjualan', '/pelanggan', '/pelatihan']) expect(canVisit('MANAGER', path)).toBe(true);
+    expect(canVisit('MANAGER', '/piutang')).toBe(false);
   });
 
   it('allows installation for authenticated users without granting administrative settings', () => {

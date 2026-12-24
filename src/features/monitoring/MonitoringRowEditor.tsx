@@ -1,3 +1,4 @@
+import {serverReady} from '@/app/serverReady';
 import {useState,type FormEvent} from 'react';
 import type {GrowingArea,MonitoringLog,StaffProfile} from '@/types/entities';
 import {mayCorrectMonitoring,monitoringCorrectionValues,type MonitoringCorrectionFields,type MonitoringCorrectionPatch} from '@/domain/monitoringCorrection';
@@ -6,8 +7,8 @@ import {monitoringStatusLabel} from '@/domain/monitoringHistory';
 import {correctMonitoringTx} from '@/repositories/local/store';
 import {generateId} from '@/utils/id';
 import {Button,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
-const numericKeys=[...measurementKeys,'ph','ppm','ec','waterTempC','ambientTempC','humidityPct'] as const;
-const labels:Record<keyof MonitoringCorrectionFields,string>={...measurementLabels,ph:'pH lama (fase tidak tercatat)',ppm:'PPM lama (fase tidak tercatat)',ec:'EC',waterTempC:'Suhu air (°C)',ambientTempC:'Suhu udara (°C)',humidityPct:'Kelembapan (%)',inspectionDate:'Tanggal',inspectionTime:'Jam WIB',shift:'Shift',areaId:'Area',waterLevel:'Level air',pumpCondition:'Pompa',waterCirculation:'Sirkulasi',plantCondition:'Kondisi tanaman',gullyCleanliness:'Kebersihan gully',areaCleanliness:'Kebersihan area',pestObservation:'Observasi hama',nutrientCondition:'Kondisi nutrisi',correctiveAction:'Tindakan korektif',notes:'Catatan'};
+const numericKeys=[...measurementKeys,'ph','ppm','ec','waterTempC','ambientTempC','humidityPct','waterAddedL'] as const;
+const labels:Record<keyof MonitoringCorrectionFields,string>={...measurementLabels,ph:'pH lama (fase tidak tercatat)',ppm:'PPM lama (fase tidak tercatat)',ec:'EC',waterTempC:'Suhu air (°C)',waterAddedL:'Air ditambah (liter)',weather:'Cuaca',ambientTempC:'Suhu udara (°C)',humidityPct:'Kelembapan (%)',inspectionDate:'Tanggal',inspectionTime:'Jam WIB',shift:'Shift',areaId:'Area',waterLevel:'Level air',pumpCondition:'Pompa',waterCirculation:'Sirkulasi',plantCondition:'Kondisi tanaman',gullyCleanliness:'Kebersihan gully',areaCleanliness:'Kebersihan area',pestObservation:'Observasi hama',nutrientCondition:'Kondisi nutrisi',correctiveAction:'Tindakan korektif',notes:'Catatan'};
 const asText=(v:unknown)=>v==null?'':String(v);
 const display=(v:unknown)=>v==null||v===''?'—':String(v);
 const options=(values:string[])=>values.map(value=>({value,label:monitoringStatusLabel(value)}));
@@ -20,7 +21,7 @@ export function MonitoringRowEditor({log,areas,actor,onClose,onSaved}:{log:Monit
  const editable=mayCorrectMonitoring(actor,log);
  const update=(key:keyof MonitoringCorrectionFields,value:string)=>setForm(f=>({...f,[key]:value}));
  const submit=async(e:FormEvent)=>{e.preventDefault();if(!editable||busy)return;setError('');setBusy(true);try{
-  const fields=Object.fromEntries(Object.entries(form).filter(([key,value])=>value!==asText(baseline[key as keyof MonitoringCorrectionFields])).map(([key,value])=>[key,numericKeys.includes(key as typeof numericKeys[number])?parseNumber(value):key==='waterLevel'?(value||null):value])) as MonitoringCorrectionPatch;
+  const fields=Object.fromEntries(Object.entries(form).filter(([key,value])=>value!==asText(baseline[key as keyof MonitoringCorrectionFields])).map(([key,value])=>[key,numericKeys.includes(key as typeof numericKeys[number])?parseNumber(value):key==='waterLevel'||key==='weather'?(value||null):value])) as MonitoringCorrectionPatch;
   await correctMonitoringTx({id:log.id,expectedUpdatedAt:log.updatedAt,requestId,reason,fields},actor);
   onSaved();onClose();
  }catch(e){setError(e instanceof Error?e.message:'Gagal menyimpan koreksi.');}finally{setBusy(false);}};
@@ -34,7 +35,7 @@ export function MonitoringRowEditor({log,areas,actor,onClose,onSaved}:{log:Monit
    <p className="text-sm text-ink-secondary">{log.historicalSource?'Sumber Excel: '+log.historicalSource.sheet.trim()+' #'+log.historicalSource.row+'. Sumber asli tetap utuh.':'Catatan asli dan riwayat koreksi dipertahankan.'} {editable?'Ubah hanya kolom yang keliru.':'Akun Anda hanya dapat membaca catatan ini.'}</p>
    <div className="grid grid-cols-2 gap-3">{field('inspectionDate','date')}{field('inspectionTime','time')}{pick('shift',['PAGI','SORE',unknown])}<Select label="Area" value={form.areaId} onChange={e=>update('areaId',e.target.value)} disabled={locked} options={areas.filter(a=>a.id===log.areaId||(!a.isArchived&&a.verificationStatus!=='provisional')).map(a=>({value:a.id,label:a.code+' — '+a.name}))}/></div>
    <div className="grid grid-cols-2 gap-3">{measurementKeys.map(k=>field(k))}{log.measurementVersion!==2&&<>{field('ph')}{field('ppm')}</>}{(['ec','waterTempC','ambientTempC','humidityPct'] as const).map(k=>field(k))}</div>
-   <div className="grid grid-cols-2 gap-3">{pick('waterLevel',['','CUKUP','RENDAH','KRITIS'])}{pick('pumpCondition',[unknown,'LANCAR','TERSUMBAT','MATI','LAINNYA'])}{pick('waterCirculation',[unknown,'BAIK','LEMAH','BERHENTI'])}{pick('plantCondition',[unknown,'SEHAT','LAYU_RINGAN','STRES','SAKIT'])}{pick('gullyCleanliness',[unknown,'BERSIH','PERLU_DIBERSIHKAN','KOTOR'])}{pick('areaCleanliness',[unknown,'BERSIH','PERLU_DIBERSIHKAN','KOTOR'])}</div>
+   <div className="grid grid-cols-2 gap-3">{serverReady&&<>{field('waterAddedL')}{pick('weather',['','CERAH','BERAWAN','HUJAN'])}</>}{pick('waterLevel',['','CUKUP','RENDAH','KRITIS'])}{pick('pumpCondition',[unknown,'LANCAR','TERSUMBAT','MATI','LAINNYA'])}{pick('waterCirculation',[unknown,'BAIK','LEMAH','BERHENTI'])}{pick('plantCondition',[unknown,'SEHAT','LAYU_RINGAN','STRES','SAKIT'])}{pick('gullyCleanliness',[unknown,'BERSIH','PERLU_DIBERSIHKAN','KOTOR'])}{pick('areaCleanliness',[unknown,'BERSIH','PERLU_DIBERSIHKAN','KOTOR'])}</div>
    {log.historicalSource?.plantConditionRaw&&<p className="text-xs text-ink-muted">Teks kondisi tanaman dari Excel: {log.historicalSource.plantConditionRaw}</p>}
    {(['pestObservation','nutrientCondition','correctiveAction','notes'] as const).map(k=><Textarea key={k} label={labels[k]} value={form[k]} onChange={e=>update(k,e.target.value)} disabled={locked}/>)}
    {log.correctionHistory?.length? <details className="border border-line rounded-input p-3"><summary className="cursor-pointer text-sm font-semibold">Riwayat koreksi ({log.correctionHistory.length})</summary>{log.correctionHistory.slice().reverse().map(c=><div key={c.requestId} className="border-t border-line mt-2 pt-2 text-sm"><strong>{new Date(c.correctedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</strong><p>{c.reason}</p>{Object.entries(c.after).map(([k,v])=><p key={k} className="break-words">{labels[k as keyof MonitoringCorrectionFields]}: {display(c.before[k as keyof MonitoringCorrectionFields])} → {display(v)}</p>)}</div>)}</details>:null}
