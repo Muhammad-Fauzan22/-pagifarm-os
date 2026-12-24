@@ -1,10 +1,11 @@
 {
-  "version": "2.2.19",
+  "version": "2.2.20",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Beranda dibuka dengan Kerjakan sekarang: pekerjaan yang mendesak ada di atas.",
-    "Pencarian seluruh aplikasi: tekan Ctrl K, atau kaca pembesar di HP.",
-    "Kalender agenda diisi dan diubah dengan klik dua kali. Di HP, ketuk dua kali.",
-    "Grafik pH dan PPM menampilkan batas aman, dan batasnya bisa diubah per sayuran."
+    "Peta Kebun: tiap meja punya satu status. Ketuk mejanya untuk melihat alasannya.",
+    "Saat pH atau PPM di luar batas, petugas melihat langkah kebun yang harus dilakukan.",
+    "Penanaman menampilkan alur dari semai sampai panen.",
+    "Monitoring di HP terbuka dengan daftar meja yang belum dicatat.",
+    "Beranda menulis masalah penting satu per satu dengan waktu pembaruannya."
   ]
 }
