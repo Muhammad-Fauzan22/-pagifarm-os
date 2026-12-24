@@ -1,4 +1,4 @@
-import { serverReady } from '@/app/serverReady';
+import { expiryReady, serverReady } from '@/app/serverReady';
 import { RequestsPanel } from '@/features/purchasing/RequestsPanel';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeftRight, ClipboardCheck, PackageMinus, Plus } from 'lucide-react';
 import { StockUseDialog, type UseKind } from './StockUseDialog';
+import { StockFromWork } from './StockFromWork';
 import { StockCountDialog } from './StockCountDialog';
 import { StockHistory } from './StockHistory';
 import { useRowTools } from '@/components/ui/useRowTools';
@@ -17,7 +18,7 @@ import { db } from '@/repositories/local/db';
 import { removeManagedRowTx, createInventoryItem, updateInventoryMasterTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { INVENTORY_CATEGORY_LABELS } from '@/domain/constants';
-import { formatNumber } from '@/utils/format';
+import { formatDateShort, formatNumber, getJakartaToday } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 export const InventoryPage: React.FC = () => {
@@ -31,19 +32,22 @@ export const InventoryPage: React.FC = () => {
   const [tab, setTab] = useState<'STOCK' | 'HISTORY' | 'REQUESTS' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
   const [search, setSearch] = useState('');
   const [itemOpen, setItemOpen] = useState(false);
-  const [newItem, setNewItem] = useState({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});
-  const [edit,setEdit]=useState<{item:InventoryItem;sku:string;name:string;minimum:string;location:string;notes:string;stock:string;reason:string;requestId:string}|null>(null);
+  const [newItem, setNewItem] = useState({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:'',expiryDate:''});
+  const [edit,setEdit]=useState<{item:InventoryItem;sku:string;name:string;minimum:string;location:string;notes:string;stock:string;expiry:string;reason:string;requestId:string}|null>(null);
   const saveCell=async(item:InventoryItem,key:'sku'|'name'|'minStockMilli',raw:string)=>{
     const value=key==='minStockMilli'?Number(raw)*1000:raw;
     if(key==='minStockMilli'&&(!raw.trim()||!Number.isSafeInteger(Math.round(Number(value)))||Math.abs(Number(value)-Math.round(Number(value)))>1e-6))throw Error('Maksimal tiga angka desimal.');
     const fields={sku:item.sku,name:item.name,minStockMilli:Math.round(item.minStock*1000),storageLocation:item.storageLocation??'',notes:item.notes??'', [key]:key==='minStockMilli'?Math.round(Number(value)):value};
     await updateInventoryMasterTx({id:item.id,expectedUpdatedAt:item.updatedAt,expectedStockMilli:Math.round(item.currentStock*1000),fields,stockCorrection:null},currentUser);notify('Sel barang disimpan.');
   };
+  const saveExpiry=async(item:InventoryItem,raw:string)=>{
+    await updateInventoryMasterTx({id:item.id,expectedUpdatedAt:item.updatedAt,expectedStockMilli:Math.round(item.currentStock*1000),fields:{sku:item.sku,name:item.name,minStockMilli:Math.round(item.minStock*1000),storageLocation:item.storageLocation??'',notes:item.notes??'',expiryDate:raw||null},stockCorrection:null},currentUser);notify('Tanggal kedaluwarsa disimpan.');
+  };
   const saveStock=async(item:InventoryItem,raw:string)=>{
     const target=Math.round(Number(raw)*1000);
     await updateInventoryMasterTx({id:item.id,expectedUpdatedAt:item.updatedAt,expectedStockMilli:Math.round(item.currentStock*1000),fields:{sku:item.sku,name:item.name,minStockMilli:Math.round(item.minStock*1000),storageLocation:item.storageLocation??'',notes:item.notes??''},stockCorrection:{requestId:generateId(),targetMilli:target,reason:CELL_EDIT_REASON}},currentUser);notify('Saldo dikoreksi. Selisihnya tercatat sebagai mutasi stok.');
   };
-  const openEdit=(item:InventoryItem)=>{setError('');setEdit({item,sku:item.sku,name:item.name,minimum:String(item.minStock),location:item.storageLocation??'',notes:item.notes??'',stock:item.stockInitializationPending?'':String(item.currentStock),reason:'',requestId:generateId()});};
+  const openEdit=(item:InventoryItem)=>{setError('');setEdit({item,sku:item.sku,name:item.name,minimum:String(item.minStock),location:item.storageLocation??'',notes:item.notes??'',stock:item.stockInitializationPending?'':String(item.currentStock),expiry:item.expiryDate??'',reason:'',requestId:generateId()});};
   const [savingItem, setSavingItem] = useState(false);
   const [error, setError] = useState('');
   const manage = can('inventory.manage');
@@ -120,6 +124,7 @@ export const InventoryPage: React.FC = () => {
         <KpiCard label="Belum dihitung fisik" value={formatNumber(pendingCount)} tone={pendingCount>0?"warning":"success"} />
       </div>
 
+      {manage && <StockFromWork items={items} movements={movements} logs={monitoring} />}
       {pendingCount>0&&<Card className="text-sm text-ink-secondary"><strong>Saldo awal belum diverifikasi.</strong> Master barang telah dipulihkan, bukan jumlah stok lama. Tekan Hitung Stok untuk mencatat jumlah yang ada di gudang (tulis 0 bila benar-benar kosong).</Card>}
       <Card padding="none">
         <div className="p-4 border-b border-line">
@@ -137,6 +142,7 @@ export const InventoryPage: React.FC = () => {
                 <th className="text-right px-4 py-3 font-medium">Saldo Saat Ini</th>
                 <th className="text-right px-4 py-3 font-medium">Minimum</th>
                 <th className="text-right px-4 py-3 font-medium">Kekurangan</th>
+                {expiryReady&&<th className="text-left px-4 py-3 font-medium">Kedaluwarsa</th>}
                 <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
               </tr>
             </thead>
@@ -159,6 +165,7 @@ export const InventoryPage: React.FC = () => {
                         {item.stockInitializationPending?"—":formatNumber(Math.max(0, item.minStock - item.currentStock))+" "+item.unit}
                       </span>
                     </td>
+                    {expiryReady&&<td className="px-4 py-2.5 whitespace-nowrap"><InlineEditableCell label={"Kedaluwarsa "+item.sku} kind="date" required={false} value={item.expiryDate??''} editable={can("inventory.manage")} onSave={v=>saveExpiry(item,v)}>{item.expiryDate?<span className={item.expiryDate<getJakartaToday()?'font-semibold text-status-danger':''}>{formatDateShort(item.expiryDate)}{item.expiryDate<getJakartaToday()?' (lewat)':''}</span>:'—'}</InlineEditableCell></td>}
                     <td className="px-4 py-2.5">
                       <Badge tone={item.stockInitializationPending?"neutral":isLow?"warning":"success"}>{item.stockInitializationPending?"Belum diverifikasi":isLow?"Stok Rendah":"Aman"}</Badge>
                     </td>
@@ -176,13 +183,14 @@ export const InventoryPage: React.FC = () => {
       {tools.overlay}
       <Modal open={!!edit} onClose={()=>{if(!savingItem)setEdit(null);}} title="Edit Barang dan Stok">{edit&&<form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(savingItem)return;setSavingItem(true);setError('');try{
        const toMilli=(v:string)=>{const n=Number(v)*1000;if(!v.trim()||!Number.isSafeInteger(Math.round(n))||n<0||Math.abs(n-Math.round(n))>0.000001)throw new Error('Kuantitas maksimal tiga desimal.');return Math.round(n);};
-       const target=toMilli(edit.stock),expected=toMilli(String(edit.item.currentStock));await updateInventoryMasterTx({id:edit.item.id,expectedUpdatedAt:edit.item.updatedAt,expectedStockMilli:expected,fields:{sku:edit.sku,name:edit.name,minStockMilli:toMilli(edit.minimum),storageLocation:edit.location,notes:edit.notes},stockCorrection:target===expected&&!edit.item.stockInitializationPending?null:{requestId:edit.requestId,targetMilli:target,reason:edit.reason}},currentUser);notify('Perubahan barang tersimpan; koreksi stok masuk ke buku mutasi.');setEdit(null);
+       const target=toMilli(edit.stock),expected=toMilli(String(edit.item.currentStock));await updateInventoryMasterTx({id:edit.item.id,expectedUpdatedAt:edit.item.updatedAt,expectedStockMilli:expected,fields:{sku:edit.sku,name:edit.name,minStockMilli:toMilli(edit.minimum),storageLocation:edit.location,notes:edit.notes,...(expiryReady?{expiryDate:edit.expiry||null}:{})},stockCorrection:target===expected&&!edit.item.stockInitializationPending?null:{requestId:edit.requestId,targetMilli:target,reason:edit.reason}},currentUser);notify('Perubahan barang tersimpan; koreksi stok masuk ke buku mutasi.');setEdit(null);
       }catch(err){setError((err as Error).message);}finally{setSavingItem(false);}}}>
        {error&&<ErrorBanner message={error}/>}
        <Input label="SKU" required value={edit.sku} onChange={e=>setEdit({...edit,sku:e.target.value})}/>
        <Input label="Nama barang" required value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value})}/>
        <p className="text-xs text-ink-secondary">Kategori: {INVENTORY_CATEGORY_LABELS[edit.item.category]} · Satuan: {edit.item.unit}. Kategori/satuan transaksi yang sudah tercatat tidak diganti langsung.</p>
        <Input label="Lokasi penyimpanan" value={edit.location} onChange={e=>setEdit({...edit,location:e.target.value})}/>
+       {expiryReady&&<Input label="Kedaluwarsa (opsional)" type="date" value={edit.expiry} onChange={e=>setEdit({...edit,expiry:e.target.value})}/>}
        <Input label="Stok minimum" required type="number" min="0" step="0.001" value={edit.minimum} onChange={e=>setEdit({...edit,minimum:e.target.value})}/>
        <Input label="Saldo fisik aktual" required type="number" min="0" step="0.001" value={edit.stock} onChange={e=>setEdit({...edit,stock:e.target.value})} hint="Isi saldo hasil hitung fisik hanya jika perlu koreksi. Selisih tercatat sebagai mutasi stok."/>
        {(edit.item.stockInitializationPending||Number(edit.stock)!==edit.item.currentStock)&&<ReasonField label="Alasan koreksi stok" options={['Hitung fisik','Salah input','Barang rusak atau hilang']} value={edit.reason} onChange={reason=>setEdit({...edit,reason})}/>}
@@ -190,13 +198,13 @@ export const InventoryPage: React.FC = () => {
        <Button type="submit" disabled={savingItem}>Simpan Perubahan</Button>
       </form>}</Modal>
       <Modal open={itemOpen} onClose={() => setItemOpen(false)} title="Tambah Barang">
-        <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setSavingItem(true);try {await createInventoryItem({...newItem,minStock:Number(newItem.minStock)},currentUser);notify('Barang ditambahkan.');setItemOpen(false);setNewItem({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});}catch(err){notify(err instanceof Error?err.message:'Gagal menambahkan barang.','error');}finally{setSavingItem(false);}}}>
+        <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setSavingItem(true);try {await createInventoryItem({...newItem,minStock:Number(newItem.minStock)},currentUser);notify('Barang ditambahkan.');setItemOpen(false);setNewItem({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:'',expiryDate:''});}catch(err){notify(err instanceof Error?err.message:'Gagal menambahkan barang.','error');}finally{setSavingItem(false);}}}>
           <Input label="SKU" required value={newItem.sku} onChange={e=>setNewItem({...newItem,sku:e.target.value})}/>
           <Input label="Nama barang" required value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})}/>
           <Select label="Kategori" value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})} options={Object.entries(INVENTORY_CATEGORY_LABELS).map(([value,label])=>({value,label}))}/>
           <Select label="Satuan" value={newItem.unit} onChange={e=>setNewItem({...newItem,unit:e.target.value})} options={['gram','kg','ml','liter','pcs','pack','lembar','botol','roll','slab'].map(value=>({value,label:value}))}/>
           <Input type="number" min="0" step="any" label="Stok minimum" required value={newItem.minStock} onChange={e=>setNewItem({...newItem,minStock:e.target.value})}/>
-          
+          {expiryReady&&<Input type="date" label="Kedaluwarsa (opsional)" value={newItem.expiryDate} onChange={e=>setNewItem({...newItem,expiryDate:e.target.value})}/>}
           <Button type="submit" disabled={savingItem}>Simpan Barang</Button>
         </form>
       </Modal>

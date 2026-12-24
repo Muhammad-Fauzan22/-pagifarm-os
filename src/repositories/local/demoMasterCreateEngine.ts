@@ -12,8 +12,8 @@ export async function createSupplierTx(input:z.input<typeof supplierCreate>,acto
  need(actor,'purchasing.manage');const v=supplierCreate.parse(input),id=generateId(),now=new Date().toISOString();
  await db.transaction('rw',[db.suppliers,db.auditLogs],async()=>{await db.suppliers.add({...v,id,isActive:true,createdAt:now,updatedAt:now});await writeAuditLog(actor,'CREATE_SUPPLIER','suppliers',id,'Pemasok ditambahkan.');});
 }
-const inventoryCreate=z.object({sku:z.string().trim().min(1).max(40).transform(v=>v.toUpperCase()),name:z.string().trim().min(1).max(120),category:z.enum(['BENIH','NUTRISI_A','NUTRISI_B','ROCKWOOL','NET_POT','KEMASAN','KEBERSIHAN','POMPA','SUKU_CADANG','PERALATAN','BAHAN_PERAWATAN','HASIL_PANEN']),unit:z.enum(['gram','kg','ml','liter','pcs','pack','lembar','botol','roll','slab']),minStock:z.number().min(0),storageLocation:optionalText(120)});
-export async function createInventoryItemTx(input:{sku:string;name:string;category:string;unit:string;minStock:number;storageLocation?:string},actor:StaffProfile):Promise<void>{
+const inventoryCreate=z.object({sku:z.string().trim().min(1).max(40).transform(v=>v.toUpperCase()),name:z.string().trim().min(1).max(120),category:z.enum(['BENIH','NUTRISI_A','NUTRISI_B','ROCKWOOL','NET_POT','KEMASAN','KEBERSIHAN','POMPA','SUKU_CADANG','PERALATAN','BAHAN_PERAWATAN','HASIL_PANEN']),unit:z.enum(['gram','kg','ml','liter','pcs','pack','lembar','botol','roll','slab']),minStock:z.number().min(0),storageLocation:optionalText(120),expiryDate:z.union([z.iso.date(),z.literal('')]).optional().transform(v=>v||undefined)});
+export async function createInventoryItemTx(input:{sku:string;name:string;category:string;unit:string;minStock:number;storageLocation?:string;expiryDate?:string},actor:StaffProfile):Promise<void>{
  need(actor,'inventory.manage');const v=inventoryCreate.parse(input),id=generateId(),now=new Date().toISOString();
  await db.transaction('rw',[db.inventoryItems,db.auditLogs],async()=>{
   if((await db.inventoryItems.toArray()).some(i=>i.sku.toUpperCase()===v.sku))throw new Error('SKU sudah digunakan.');

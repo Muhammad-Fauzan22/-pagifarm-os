@@ -144,7 +144,7 @@ export const Input = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }
 >(({ label, error, hint, className, id, ...props }, ref) => {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const autoId = useId(), inputId = id || (label ? autoId : undefined);
   const Field = isIntegerField(props.type, props.step) && props.value !== undefined ? IntegerInput : 'input';
   return (
     <div className="w-full min-w-0">
@@ -180,7 +180,7 @@ export const Select = React.forwardRef<
     options?: Array<{ value: string; label: string }>;
   }
 >(({ label, error, hint, options, children, className, id, ...props }, ref) => {
-  const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const autoId = useId(), selectId = id || (label ? autoId : undefined);
   return (
     <div className="w-full min-w-0">
       {label && (
@@ -217,7 +217,7 @@ export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string; hint?: string }
 >(({ label, error, hint, className, id, ...props }, ref) => {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const autoId = useId(), inputId = id || (label ? autoId : undefined);
   return (
     <div className="w-full min-w-0">
       {label && (

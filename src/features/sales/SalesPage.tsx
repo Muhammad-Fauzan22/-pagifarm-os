@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {InvoiceEditorDialog} from '@/features/receivables/InvoiceEditorDialog';
 import {serverReady} from '@/app/serverReady';
 import {calculateOutstandingReceivable} from '@/domain/calculations';
@@ -128,11 +129,11 @@ export const SalesPage:React.FC=()=>{
    <form className="space-y-4" onSubmit={save}>
     {error&&<ErrorBanner message={error}/>}
     {editing&&<p className="text-sm text-ink-secondary">Hanya pesanan yang belum dibayar atau dikirim dapat dikoreksi. Nomor pesanan dan faktur tetap; histori asli tersimpan.</p>}
-    <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!window.confirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>applyTariff(l,customerById.get(id)))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
+    <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={async e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!await askConfirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.','Ganti pelanggan'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>applyTariff(l,customerById.get(id)))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
     <Input label="Rencana Pengiriman" type="date" required disabled={busy} min={form.orderDate} value={form.deliveryDate} onChange={e=>setForm({...form,deliveryDate:e.target.value})}/>
     {form.items.map((l,i)=><Card key={l.key} className="space-y-3" padding="sm">
       <div className="flex justify-between items-center"><strong className="text-sm">Item {i+1}</strong><Button variant="ghost" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter(x=>x.key!==l.key)}))} aria-label={'Hapus item '+(i+1)}><Trash2 className="w-4 h-4"/></Button></div>
-      <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={e=>{if(l.cropVarietyId&&(l.price||l.quantity)&&!window.confirm('Ganti komoditas dan gunakan tarif yang sesuai?'))return;editLine(l.key,applyTariff({...l,cropVarietyId:e.target.value,inventoryItemId:''},customerById.get(form.customerId)));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
+      <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={async e=>{const cropVarietyId=e.target.value;if(l.cropVarietyId&&(l.price||l.quantity)&&!await askConfirm('Ganti komoditas dan gunakan tarif yang sesuai?','Ganti komoditas'))return;editLine(l.key,applyTariff({...l,cropVarietyId,inventoryItemId:''},customerById.get(form.customerId)));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
       <div className="grid pf-pair grid-cols-2 gap-3">
        <Select label="Satuan jual" disabled={busy} value={l.mode} onChange={e=>editLine(l.key,{mode:e.target.value,quantity:'',packWeight:'',price:''})} options={[{value:'kg',label:'Per kg'},{value:'pack',label:'Per pack'}]}/>
        <Input label={l.mode==='pack'?'Jumlah pack':'Berat (kg)'} hint={l.mode==='pack'?packHint(l):undefined} type="number" required disabled={busy} step={l.mode==='pack'?'1':'0.001'} min={l.mode==='pack'?'1':'0.001'} value={l.quantity} onChange={e=>editLine(l.key,{quantity:e.target.value})}/>

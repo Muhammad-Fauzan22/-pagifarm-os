@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {db} from '@/repositories/local/db';
@@ -20,7 +21,7 @@ export default function ImportPage(){
  const save=async()=>{
  if(busy||bad||!rows.length||!refs||!isCloud||!isOnline)return;
  if(document.querySelector('[data-import-grid] input')){setError('Tekan Enter atau Escape di sel yang sedang diubah sebelum menyimpan.');return;}
- if(!window.confirm('Simpan '+rows.length+' baris '+title+' ke Supabase? '+(kind==='cash'?'Transaksi akan dibukukan ke akun kas yang dipilih.':'')))return;
+ if(!await askConfirm('Simpan '+rows.length+' baris '+title+'? '+(kind==='cash'?'Transaksi akan dibukukan ke akun kas yang dipilih.':''),'Simpan'))return;
  setBusy(true);setError('');
  try{const result=await cloudCommand<{count:number}>('importBatch',[{kind,rows}]);notify(result.count+' baris tersimpan di Supabase.');setRows([]);}
  catch(e){setError((e as Error).message);}finally{setBusy(false);}

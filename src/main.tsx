@@ -5,6 +5,7 @@ import { AppProvider } from '@/app/providers/AppContext';
 import { AppRouter } from '@/app/router/AppRouter';
 import '@/styles/index.css';
 import { initAppUpdates } from '@/features/updates/updateClient';
+import { ConfirmHost } from '@/components/ui/ConfirmHost';
 import { UpdateShell } from '@/features/updates/UpdateShell';
 import { initInstallPrompt } from '@/features/installation/install';
 
@@ -28,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <UpdateShell><AppProvider>
         <AppRouter />
       </AppProvider></UpdateShell>
+      <ConfirmHost />
     </QueryClientProvider>
   </React.StrictMode>
 );

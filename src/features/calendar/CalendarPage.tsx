@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '@/app/providers/AppContext';
@@ -151,8 +152,8 @@ export const CalendarPage: React.FC = () => {
     setForm({ date: form.date, time: '', title: '', category: form.category, notes: '' });
   };
 
-  const handleDelete = (id: string) => {
-    if (!window.confirm('Hapus agenda ini dari kalender?')) return;
+  const handleDelete = async (id: string) => {
+    if (!(await askConfirm('Hapus agenda ini dari kalender?', 'Hapus', true))) return;
     persist(items.filter((x) => x.id !== id));
     notify('Agenda dihapus.');
   };

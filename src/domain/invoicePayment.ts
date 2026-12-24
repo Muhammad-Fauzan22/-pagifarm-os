@@ -35,6 +35,9 @@ export function whatsAppLink(phone: string | undefined, text: string): string | 
   return /^\d{10,15}$/.test(digits) ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : null;
 }
 
+/** Tanpa nomor: WhatsApp meminta pengguna memilih orang atau grup tujuannya sendiri. */
+export const whatsAppShare = (text: string) => 'https://wa.me/?text=' + encodeURIComponent(text);
+
 /** Pesan pengantar saat invoice dikirim ke pelanggan. */
 export const invoiceMessage=(invoice:Invoice,customer?:Customer)=>{const left=calculateOutstandingReceivable(invoice);return [
  `Halo ${customer?.contactPerson||customer?.name||''}, kami dari Pagi Farm.`,

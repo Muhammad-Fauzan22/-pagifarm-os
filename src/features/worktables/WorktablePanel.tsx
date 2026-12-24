@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import {useState,type FormEvent} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
@@ -34,7 +35,7 @@ export function WorktablePanel({group}:{group:WorktableKey}){
  const edit=(r?:WorkRow)=>{setError('');setDraft({id:r?.id??generateId(),expectedUpdatedAt:r?.updatedAt??null,fields:Object.fromEntries(def.fields.map(f=>[f.key,r?String(r.values[f.key]??''):'']))});};
  const save=async(e?:FormEvent,archive=false)=>{
   e?.preventDefault();if(!draft||!editable||busy||!settings)return;
-  if(archive&&!window.confirm('Arsipkan catatan ini? Riwayat tetap tersimpan.'))return;
+  if(archive&&!await askConfirm('Arsipkan catatan ini? Riwayat tetap tersimpan.','Arsipkan',true))return;
   setBusy(true);setError('');
   try{
    const values=Object.fromEntries(def.fields.map(f=>[f.key,f.kind==='number'||f.kind==='money'?(draft.fields[f.key].trim()===''?NaN:Number(draft.fields[f.key])):draft.fields[f.key]]));

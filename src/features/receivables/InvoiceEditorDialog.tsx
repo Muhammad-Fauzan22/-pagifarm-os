@@ -1,3 +1,4 @@
+import {askConfirm} from '@/components/ui/confirm';
 import {useEffect,useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {FileText,FileType,Save} from 'lucide-react';
@@ -28,7 +29,7 @@ export function InvoiceEditorDialog({invoice,customer,onClose}:{invoice:Invoice;
  const run=async(label:string,work:()=>Promise<void>)=>{if(busy)return;setBusy(label);setError('');try{await work();}catch(e){setError(e instanceof Error?e.message:'Gagal membuat berkas.');}finally{setBusy('');}};
  const get=(kind:'pdf'|'docx')=>run(kind,async()=>{const m=applyInvoiceDraft(model!,draft!),file=await(kind==='pdf'?invoicePdfFile(m):invoiceDocxFile(m));downloadBlob(file,file.name);notify(file.name+' sudah diunduh.');});
  const saveTemplate=()=>run('template',async()=>{if(!name?.trim())throw new Error('Beri nama templatenya.');if(draft!.notes.length>200)throw new Error('Catatan template paling panjang 200 huruf.');const id=generateId();await saveWorkrow('invoiceTemplates',{id},{name:name.trim(),title:draft!.title,notes:draft!.notes,signer:draft!.signer,hideBenefits:draft!.hideBenefits?1:0});setTemplate(id);setName(null);notify('Template disimpan.');});
- const dropTemplate=()=>run('template',async()=>{if(!chosen||!window.confirm('Hapus template '+chosen.values.name+'?'))return;await saveWorkrow('invoiceTemplates',{id:chosen.id,old:chosen},null);setTemplate('');});
+ const dropTemplate=()=>run('template',async()=>{if(!chosen||!await askConfirm('Hapus template '+chosen.values.name+'?','Hapus template',true))return;await saveWorkrow('invoiceTemplates',{id:chosen.id,old:chosen},null);setTemplate('');});
  const edit=(key:string,patch:object)=>setDraft(d=>d&&{...d,rows:{...d.rows,[key]:{...d.rows[key],...patch}}});
  return <Modal open onClose={()=>{if(!busy)onClose();}} title={'Atur invoice '+invoice.invoiceNumber} maxWidth="lg">{error&&<ErrorBanner message={error}/>}{!model||!draft?!error&&<LoadingState/>:<div className="space-y-4">
   <p className="text-sm text-ink-secondary">Ketik langsung di kotaknya. Perubahan hanya berlaku untuk berkas yang diunduh dari sini; jumlah, harga, dan total tetap mengikuti transaksi.</p>
