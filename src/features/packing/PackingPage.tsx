@@ -38,9 +38,12 @@ export const PackingPage: React.FC = () => {
     await editOperationalRowTx({ kind: 'packing', id: b.id, expectedUpdatedAt: b.updatedAt ?? b.createdAt, reason: CELL_EDIT_REASON, fields: { notes: b.notes ?? '', responsibleId: b.responsibleId, quantity: { packSizeGrams: b.packSizeGrams, packCount: b.packCount, lossWeightGrams: b.lossWeightGrams, ...patch } } }, currentUser);
   };
   const saveNotes = async (b: PackingBatch, notes: string) => { await editOperationalRowTx({ kind: 'packing', id: b.id, expectedUpdatedAt: b.updatedAt ?? b.createdAt, reason: CELL_EDIT_REASON, fields: { notes, responsibleId: b.responsibleId, quantity: null } }, currentUser); };
+  // Panen yang masih bersisa, terbaru di atas, dengan berat yang belum dikemas.
+  const leftOf = (h: { id: string; saleableWeightGrams: number }) => h.saleableWeightGrams - (batches ?? []).filter((b) => b.harvestRecordId === h.id).reduce((n, b) => n + b.packedWeightGrams + b.lossWeightGrams, 0);
+  const sources = (harvests ?? []).map((h) => ({ harvest: h, left: leftOf(h) })).filter((x) => x.left > 0).sort((a, b) => b.harvest.harvestDate.localeCompare(a.harvest.harvestDate) || b.harvest.createdAt.localeCompare(a.harvest.createdAt));
   const openNew = () => {
     setForm({
-      harvestRecordId: harvests?.[0]?.id ?? '',
+      harvestRecordId: sources[0]?.harvest.id ?? '',
       packingDate: getJakartaToday(),
       packSizeGrams: '250',
       packCount: '10',
@@ -49,7 +52,7 @@ export const PackingPage: React.FC = () => {
     setError('');
     setModalOpen(true);
   };
-  const tools = useRowTools<PackingBatch>({name:'Pengemasan',create:can('packing.manage')?openNew:undefined,
+  const tools = useRowTools<PackingBatch>({name:'Pengemasan', date:b=>b.packingDate,create:can('packing.manage')?openNew:undefined,
     rows, id: (b) => b.id, label: (b) => b.packingCode,
     open: (row) => setEditing({ kind: 'packing', row }),
     locked: (_, c) => ['Dikemas','Sisa'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari ukuran dan jumlah pack.' : ['Sumber Panen','Komoditas','Tanggal','Kode'].includes(c) ? 'Kolom “' + c + '” mengikuti panen yang dikemas. Bila salah, hapus batch ini lalu catat ulang.' : undefined,
@@ -71,15 +74,15 @@ export const PackingPage: React.FC = () => {
     e.preventDefault();
     setError('');
     const hrv = harvestById.get(form.harvestRecordId);
-    if (!hrv) return;
+    if (!hrv) { setError('Pilih panen yang akan dikemas.'); return; }
     const packSize = Number(form.packSizeGrams);
     const packCount = Number(form.packCount);
     const packedWeight = packSize * packCount;
     const loss = Number(form.lossWeightGrams);
-    const available=hrv.saleableWeightGrams-batches.filter(b=>b.harvestRecordId===hrv.id).reduce((n,b)=>n+b.packedWeightGrams+b.lossWeightGrams,0);
+    const available = leftOf(hrv);
     const remaining = available - packedWeight - loss;
     if (remaining < 0) {
-      setError('Total berat kemasan + susut melebihi berat layak jual panen sumber.');
+      setError(`Kemasan dan susut melebihi sisa panen ini, yaitu ${formatKg(available / 1000)}.`);
       return;
     }
     try {
@@ -162,10 +165,7 @@ export const PackingPage: React.FC = () => {
             label="Sumber Hasil Panen"
             value={form.harvestRecordId}
             onChange={(e) => setForm({ ...form, harvestRecordId: e.target.value })}
-            options={harvests.slice(0, 30).map((h) => ({
-              value: h.id,
-              label: `${h.harvestCode} — layak jual ${formatKg(h.saleableWeightGrams / 1000)}`,
-            }))}
+            options={[{ value: '', label: sources.length ? 'Pilih panen' : 'Semua panen sudah dikemas' }, ...sources.map(({ harvest: h, left }) => ({ value: h.id, label: `${h.harvestCode} · ${formatDateShort(h.harvestDate)} · sisa ${formatKg(left / 1000)}` }))]}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Tanggal Kemas" type="date" value={form.packingDate} onChange={(e) => setForm({ ...form, packingDate: e.target.value })} required />

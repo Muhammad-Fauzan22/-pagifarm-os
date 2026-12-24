@@ -22,7 +22,7 @@ export function TrainingProducePanel(){
  const reverse=async({event,sale}:Row,reason:string)=>{const now=await db.trainingEvents.get(event.id);const v={eventId:event.id,saleId:sale.id,expectedUpdatedAt:now?.updatedAt??'',reason};if(isCloud)await cloudCommand('reverseTrainingProduceTx',[v]);else await reverseTrainingProduceTx(v,currentUser);};
  const batch=(s:TrainingProduceSale)=>cycles.find(c=>c.id===s.cycleId)?.batchCode??'—';
  const rows:Row[]=eligible.flatMap(event=>(event.produceSales??[]).map(sale=>({event,sale})));
- const tools=useRowTools<Row>({name:'Penjualan sayur pelatihan',rows,id:r=>r.sale.id,label:r=>r.event.title+' · '+batch(r.sale),
+ const tools=useRowTools<Row>({name:'Penjualan sayur pelatihan', date:r=>r.event.eventDate,rows,id:r=>r.sale.id,label:r=>r.event.title+' · '+batch(r.sale),
   locked:()=>'Penjualan ini sudah masuk kas. Klik kanan, lalu Edit semua isian untuk mengoreksi beserta kasnya.',
   open:authorized?r=>{if(r.sale.reversedAt)notify('Penjualan ini sudah dibatalkan.','info');else open(r.event,r.sale);}:undefined,create:authorized&&eligible.length?()=>open(eligible[0]):undefined,
   remove:authorized?{verb:'Batalkan',note:'Kas dikoreksi dengan transaksi pembalik dan perkiraan panen mejanya dikembalikan.',blocked:r=>r.sale.reversedAt?'Sudah dibatalkan.':undefined,run:reverse}:undefined});

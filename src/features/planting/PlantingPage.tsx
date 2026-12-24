@@ -33,7 +33,6 @@ export const PlantingPage: React.FC = () => {
   const nursery = useLiveQuery(() => db.nurseryBatches.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
 
-  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ACTIVE');
   const [target,setTarget]=useState<PlantingCycle|null>(null);
   const [reason,setReason]=useState('');
@@ -77,11 +76,8 @@ export const PlantingPage: React.FC = () => {
         if (statusFilter === 'ALL') return true;
         return c.status === statusFilter;
       })
-      .filter((c) =>
-        `${c.batchCode} ${c.varietyNameSnapshot}`.toLowerCase().includes(search.toLowerCase())
-      )
       .sort((a, b) => (b.transplantDate??b.sowingDate??'').localeCompare(a.transplantDate??a.sowingDate??''));
-  }, [cycles, statusFilter, search]);
+  }, [cycles, statusFilter]);
 
   const [census,setCensus]=useState<{batch: NurseryBatch; seedsSown:string;successfulSeedlings:string;failedSeedlings:string;transplantedSeedlings:string;rejectedSeedlings:string}|null>(null);
   const openCensus=(batch:NurseryBatch)=>{setError('');setCensus({batch,seedsSown:batch.seedsSown==null?'':String(batch.seedsSown),successfulSeedlings:batch.successfulSeedlings==null?'':String(batch.successfulSeedlings),failedSeedlings:batch.failedSeedlings==null?'':String(batch.failedSeedlings),transplantedSeedlings:batch.transplantedSeedlings==null?'':String(batch.transplantedSeedlings),rejectedSeedlings:batch.rejectedSeedlings==null?'':String(batch.rejectedSeedlings)});};
@@ -96,10 +92,12 @@ export const PlantingPage: React.FC = () => {
                 setFormError('');
                 setTarget(null);setFormError('');setModalOpen(true);
   };
-  const tools=useRowTools<PlantingCycle>({name:'Penanaman',create:can('planting.manage')?openNew:undefined,rows:filtered,id:c=>c.id,label:c=>c.batchCode,open:edit,locked:(_,c)=>['Est. Panen','Sisa Est. Neto','Status'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari tanggal tanam, komoditas, dan catatan panen.':c==='Komoditas'?'Komoditas mengikuti batch semai asalnya.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'planting',row}),
+  const tools=useRowTools<PlantingCycle>({name:'Penanaman', date:c=>c.transplantDate,create:can('planting.manage')?openNew:undefined,rows:filtered,id:c=>c.id,label:c=>c.batchCode,open:edit,locked:(_,c)=>['Est. Panen','Sisa Est. Neto','Status'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari tanggal tanam, komoditas, dan catatan panen.':c==='Komoditas'?'Komoditas mengikuti batch semai asalnya.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'planting',row}),
     remove:{note:'Lubang tanam dan alokasi bibit dikembalikan. Siklus yang sudah panen atau terkait tugas dan temuan tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
       blocked:row=>!mayEditOperational(currentUser,{kind:'planting',row})?'Akun ini tidak berhak menghapus siklus ini.':row.recordingVersion!==2?'Catatan ini dibuat di versi aplikasi yang lama, jadi tidak bisa dihapus dari sini.':row.status!=='PINDAH_TANAM'?{text:'Tanaman ini sudah masuk masa panen atau selesai. Hapus catatan panennya dulu, baru catatan tanam ini.',to:'/realisasi-panen?cari='+encodeURIComponent(row.batchCode),toLabel:'Buka Realisasi Panen'}:undefined,
       run:(row,reason)=>removeProductionTx({kind:'planting',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});
+  const listed = new Set(filtered.map((c) => c.id)), needle = tools.query.trim().toLowerCase();
+  const elsewhere = needle ? (cycles ?? []).filter((c) => !c.isArchived && !listed.has(c.id) && `${c.batchCode} ${c.varietyNameSnapshot}`.toLowerCase().includes(needle)).length : 0;
   if (!cycles || !areas || !crops || !staff || !nursery) return <LoadingState />;
 
   const areaById = new Map(areas.map((a) => [a.id, a]));
@@ -163,8 +161,7 @@ export const PlantingPage: React.FC = () => {
     </Modal>
       {can('nursery.manage')&&nursery.length>0&&<Select label="Hitung bibit per batch (opsional)" value="" onChange={e=>{const batch=nursery.find(x=>x.id===e.target.value);if(batch)openCensus(batch);}} options={[{value:'',label:'Pilih batch untuk mencatat hasil penghitungan'},...sources]}/>}
       <Card padding="sm">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Input placeholder="Cari kode batch atau komoditas..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Select
             aria-label="Filter status siklus"
             value={statusFilter}
@@ -179,7 +176,7 @@ export const PlantingPage: React.FC = () => {
             ]}
           />
           <div className="flex items-center justify-end text-xs text-ink-muted">
-            Menampilkan {filtered.length} siklus tanam
+            {elsewhere > 0 ? <button type="button" className="text-forest underline min-h-[40px]" onClick={() => setStatusFilter('ALL')}>{elsewhere} hasil “{tools.query}” ada di status lain. Tampilkan semua status</button> : <>Menampilkan {filtered.length} siklus tanam</>}
           </div>
         </div>
       </Card>

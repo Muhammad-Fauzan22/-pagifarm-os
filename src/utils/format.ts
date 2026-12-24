@@ -200,3 +200,6 @@ export function parseIndonesianDate(input: string): string | null {
   }
   return null;
 }
+
+/** Shift sesuai jam WIB sekarang: sebelum pukul 12 pagi, sesudahnya sore. */
+export const currentShift = (now: Date = new Date()): 'PAGI' | 'SORE' => (Number(getJakartaTime(now).slice(0, 2)) % 24 < 12 ? 'PAGI' : 'SORE');

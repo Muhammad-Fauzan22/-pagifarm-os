@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
 import { useRowTools } from '@/components/ui/useRowTools';
@@ -9,10 +9,15 @@ import { ROLE_LABELS } from '@/domain/constants';
 import { formatDateShort } from '@/utils/format';
 import { AccessDenied, Badge, Card, LoadingState, PageHeader } from '@/components/ui';
 
+import { ALL_DATES, dayOf, inDateRange, type DateRange } from '@/domain/dateRange';
+
+const LIMIT = 200;
+
 export const AuditPage: React.FC = () => {
   const { can } = useApp();
-  const logs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(100).toArray(), []);
-  const tools = useRowTools<AuditLog>({ name: 'Riwayat aktivitas', rows: logs ?? [], id: (l) => l.id, historyId: (l) => l.entityId, label: (l) => l.actorName + ', ' + formatDateShort(l.createdAt) });
+  const [period, setPeriod] = useState<DateRange>(ALL_DATES);
+  const logs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().filter((l) => inDateRange(dayOf(l.createdAt), period)).limit(LIMIT).toArray(), [period]);
+  const tools = useRowTools<AuditLog>({ name: 'Riwayat aktivitas', period: { value: period, onChange: setPeriod }, rows: logs ?? [], id: (l) => l.id, historyId: (l) => l.entityId, label: (l) => l.actorName + ', ' + formatDateShort(l.createdAt) });
 
   if (!can('audit.view')) return <AccessDenied moduleName="Riwayat Aktivitas" />;
   if (!logs) return <LoadingState />;
@@ -21,7 +26,7 @@ export const AuditPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Riwayat Aktivitas"
-        subtitle="100 perubahan terakhir: siapa, kapan, dan apa yang diubah."
+        subtitle={`Paling banyak ${LIMIT} perubahan terbaru pada tanggal yang dipilih: siapa, kapan, dan apa yang diubah.`}
       />
       <Card padding="none" className="overflow-x-auto">
         {tools.bar}<table className="w-full text-sm">

@@ -22,7 +22,7 @@ export function InvoiceTools(){
  const mayGroup=can('sales.manage')&&can('receivables.manage');
  const openGroup=(ids:string[])=>{setChoice(ids);setRequest(generateId());setFilter('');setError('');setGroup(true);};
  const rows=invoices.slice().sort((a,b)=>b.invoiceDate.localeCompare(a.invoiceDate));
- const tools=useRowTools<Invoice>({name:'Semua invoice',rows,id:i=>i.id,label:i=>i.invoiceNumber,
+ const tools=useRowTools<Invoice>({name:'Semua invoice', date:i=>i.invoiceDate,rows,id:i=>i.id,label:i=>i.invoiceNumber,
   actions:i=>[{label:'Unduh PDF',icon:<FileDown size={16}/>,run:()=>void printInvoice({invoice:i,customer:customers.find(c=>c.id===i.customerId),orders,event:events.find(e=>e.id===i.trainingEventId)}).catch(e=>notify(e.message,'error'))}],
   bulk:list=>mayGroup&&list.length>1?[{label:'Gabungkan jadi satu invoice',icon:<Files size={16}/>,run:()=>{
    if(list.some(i=>!eligible.some(e=>e.id===i.id))){notify('Pilih hanya invoice pesanan yang belum dibayar dan belum digabung.','error');return;}

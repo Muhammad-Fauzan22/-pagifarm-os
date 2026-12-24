@@ -8,9 +8,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
-import { DateRangeControls } from '@/components/ui/DateRangeControls';
-import { useReportDateRange } from '@/components/ui/useReportDateRange';
 import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
+import { ALL_DATES, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import { db } from '@/repositories/local/db';
 import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -19,11 +18,11 @@ import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { generateId } from '@/utils/id';
-import { formatDateShort, formatTimeWib, getJakartaToday } from '@/utils/format';
+import { formatDateShort, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore' | 'nutrientAddedMl' | 'phUpAddedMl' | 'phDownAddedMl' | 'phAfter' | 'ppmAfter'> => ({
-    inspectionDate: getJakartaToday(), shift: 'PAGI', areaId,
+    inspectionDate: getJakartaToday(), shift: currentShift(), areaId,
     ...emptyMonitoringConditions(), pestObservation: '', correctiveAction: '', notes: '',
   });
 
@@ -33,7 +32,7 @@ export const MonitoringPage: React.FC = () => {
   const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
 
-  const [range, setRange] = useReportDateRange();
+  const [range, setRange] = useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [areaFilter, setAreaFilter] = useState('');
   const [page, setPage] = useState(0);
   const [view, setView] = useState<'catatan' | 'rekap' | 'grafik'>('catatan');
@@ -67,19 +66,19 @@ export const MonitoringPage: React.FC = () => {
 
   const areaById = new Map((areas ?? []).map((a) => [a.id, a]));
   const sorted = monitoringInRange(logs ?? [], range, areaFilter);
-  const pageSize = 40;
+  const pageSize = 300;
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
   const pageRows = sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const openNew = () => {
-    setForm(freshForm(areas?.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
+    setForm(freshForm(areaFilter || (areas?.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? '')));
     setMeasurements(emptyMeasurementForm());
     setError('');
     setModalOpen(true);
   };
   const labelOf = (l: MonitoringLog) => (areaById.get(l.areaId)?.code ?? l.areaId) + ' · ' + formatDateShort(l.inspectionDate) + ' ' + formatTimeWib(l.inspectionTime);
   const saveCell = async (l: MonitoringLog, fields: MonitoringCorrectionPatch) => { await correctMonitoringTx({ id: l.id, expectedUpdatedAt: l.updatedAt, requestId: generateId(), reason: CELL_EDIT_REASON, fields }, currentUser); };
-  const tools = useRowTools<MonitoringLog>({name:'Monitoring',create:can('monitoring.record')?openNew:undefined,paged:true,
+  const tools = useRowTools<MonitoringLog>({name:'Monitoring',create:can('monitoring.record')?openNew:undefined,paged:pages>1,period:{value:range,onChange:next=>{setRange(next);setPage(0);}},
     rows: pageRows, id: (l) => l.id,
     label: labelOf,
     open: setEditing, editable: (l) => mayCorrectMonitoring(currentUser, l),
@@ -90,7 +89,6 @@ export const MonitoringPage: React.FC = () => {
     },
   });
   if (!logs || !areas) return <LoadingState />;
-  const oldest = logs.reduce((min, l) => l.inspectionDate < min ? l.inspectionDate : min, getJakartaToday());
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,16 +124,9 @@ export const MonitoringPage: React.FC = () => {
       />
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
-      <Card>
-        <div className="space-y-3">
-          <DateRangeControls value={range} onChange={next => { setRange(next); setPage(0); }} actions={<Button type="button" variant="outline" className="flex-1 whitespace-nowrap" onClick={() => { setRange({ start: oldest, end: getJakartaToday() }); setPage(0); }}>Seluruh riwayat</Button>}>
-            <Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} />
-          </DateRangeControls>
-          <p className="text-xs text-ink-secondary">{sorted.length} catatan dalam periode terpilih.</p>
-        </div>
-      </Card>
-      {view === 'rekap' && <MonitoringRecapPanel range={range} areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}
-      {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} range={range} areaFilter={areaFilter} initialArea={chartArea} />}
+      <div className="w-full sm:w-56"><Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} /></div>
+      {view === 'rekap' && <MonitoringRecapPanel areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}
+      {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} areaFilter={areaFilter} initialArea={chartArea} />}
       {view === 'catatan' && <>
 
       <Card padding="none" className="overflow-x-auto">

@@ -10,7 +10,7 @@ import { SharedTable } from '@/components/ui/SharedTable';
 
 export const ForecastingPage: React.FC = () => {
   const today = getJakartaToday();
-  const [windowFilter, setWindowFilter] = useState<'ALL' | 'OVERDUE' | 'READY' | 'WEEK' | '30D' | 'INCOMPLETE'>('ALL');
+  const [windowFilter, setWindowFilter] = useState<'ALL' | 'OVERDUE' | 'READY' | 'INCOMPLETE'>('ALL');
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
   const harvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
@@ -33,8 +33,8 @@ export const ForecastingPage: React.FC = () => {
       )
     );
 
-  const weekEnd = addCalendarDays(today, 7);
-  const d30End = addCalendarDays(today, 30);
+  const weekEnd = addCalendarDays(today, 6);
+  const d30End = addCalendarDays(today, 29);
 
   const overdue = active.filter((x) => x.readiness === 'overdue');
   const ready = active.filter((x) => x.readiness === 'ready');
@@ -60,10 +60,6 @@ export const ForecastingPage: React.FC = () => {
   const filtered = active.filter(({ cycle, readiness }) => {
     if (windowFilter === 'OVERDUE') return readiness === 'overdue';
     if (windowFilter === 'READY') return readiness === 'ready';
-    if (windowFilter === 'WEEK')
-      return Boolean(cycle.originalEstimatedHarvestDate && cycle.originalEstimatedHarvestDate <= weekEnd);
-    if (windowFilter === '30D')
-      return Boolean(cycle.originalEstimatedHarvestDate && cycle.originalEstimatedHarvestDate <= d30End);
     if (windowFilter === 'INCOMPLETE') return !cycle.forecastComplete;
     return true;
   });
@@ -83,8 +79,6 @@ export const ForecastingPage: React.FC = () => {
                 { value: 'ALL', label: 'Semua Siklus Aktif' },
                 { value: 'OVERDUE', label: 'Terlambat Panen' },
                 { value: 'READY', label: 'Siap Hari Ini' },
-                { value: 'WEEK', label: '7 Hari Ke Depan' },
-                { value: '30D', label: '30 Hari Ke Depan' },
                 { value: 'INCOMPLETE', label: 'Data Belum Lengkap' },
               ]}
             />
@@ -95,12 +89,12 @@ export const ForecastingPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Terlambat Panen" value={`${overdue.length} siklus`} tone={overdue.length > 0 ? 'danger' : 'success'} />
         <KpiCard label="Siap Hari Ini" value={`${ready.length} siklus`} tone="success" />
-        <KpiCard label="Estimasi 7 Hari" value={formatKg(thisWeekKg)} tone="info" />
-        <KpiCard label="Estimasi 30 Hari" value={formatKg(next30Kg)} />
+        <KpiCard label="Estimasi 7 Hari ke Depan" value={formatKg(thisWeekKg)} tone="info" />
+        <KpiCard label="Estimasi 30 Hari ke Depan" value={formatKg(next30Kg)} />
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <SharedTable name="Prakiraan panen" rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
+        <SharedTable name="Prakiraan panen" date={x=>x.cycle.originalEstimatedHarvestDate} future rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Target Tanggal</th>

@@ -44,8 +44,7 @@ import {
   formatKg,
   formatNumber,
   formatPercent,
-  getJakartaToday,
-} from '@/utils/format';
+  getJakartaToday, currentShift } from '@/utils/format';
 import type { AreaFunction, AreaOperationalStatus, GrowingArea, ShiftType, VerificationStatus } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, PageHeader, Select } from '@/components/ui';
 
@@ -83,13 +82,13 @@ export const FarmMapPage: React.FC = () => {
   const [showReferenceImage, setShowReferenceImage] = useState(true);
 
   // Quick monitoring form state
-  const [monShift, setMonShift] = useState<ShiftType>('PAGI');
+  const [monShift, setMonShift] = useState<ShiftType>(currentShift);
   const [monMeasurements, setMonMeasurements] = useState(emptyMeasurementForm);
   const [saving, setSaving] = useState(false);
 
   // Quick task form state
   const [taskTitle, setTaskTitle] = useState('');
-  const [taskAssignee, setTaskAssignee] = useState('staff-op-1');
+  const [taskAssignee, setTaskAssignee] = useState('');
   const [taskDueDate, setTaskDueDate] = useState(today);
   const [taskDueTime, setTaskDueTime] = useState('09:00');
 
@@ -175,6 +174,7 @@ export const FarmMapPage: React.FC = () => {
     : [];
 
   const staffById = new Map(staff.map((s) => [s.id, s]));
+  const assignees = [{ value: '', label: 'Pilih petugas' }, ...staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))];
   const visibleAreaIds = new Set(filteredAreas.map((a) => a.id));
   const visibleFacilityIds = new Set(filteredFacilities.map((f) => f.id));
 
@@ -253,6 +253,7 @@ export const FarmMapPage: React.FC = () => {
   const openTaskForm = (defaultText: string) => {
     setTaskTitle(defaultText);
     setTaskDueDate(today);
+    setTaskAssignee('');
     setDrawerMode('task');
   };
 
@@ -334,20 +335,25 @@ export const FarmMapPage: React.FC = () => {
       notify('Judul tugas wajib diisi.', 'error');
       return;
     }
+    if (!taskAssignee) {
+      notify('Pilih petugas yang mengerjakan.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       await createTaskTx(
         {
           title: taskTitle.trim(),
           description: selectedArea
-            ? `Dijadwalkan dari Peta Kebun untuk ${selectedArea.name} (${selectedArea.code}) pukul ${taskDueTime} WIB.`
+            ? `Dijadwalkan dari Peta Kebun untuk ${selectedArea.name} (${selectedArea.code}).`
             : selectedFacility
-            ? `Dijadwalkan dari Peta Kebun untuk fasilitas ${selectedFacility.name} pukul ${taskDueTime} WIB.`
-            : `Dijadwalkan dari Peta Kebun pukul ${taskDueTime} WIB.`,
+            ? `Dijadwalkan dari Peta Kebun untuk fasilitas ${selectedFacility.name}.`
+            : `Dijadwalkan dari Peta Kebun.`,
           areaId: selectedArea?.id,
           assignedToId: taskAssignee,
           startDate: today,
           dueDate: taskDueDate,
+          dueTime: taskDueTime || undefined,
           isRecurring: false,
           priority: selectedArea?.verificationStatus !== 'verified' ? 'TINGGI' : 'SEDANG',
           status: 'BELUM_DIKERJAKAN',
@@ -835,11 +841,10 @@ export const FarmMapPage: React.FC = () => {
                   />
                   <Select
                     label="Petugas"
+                    required
                     value={taskAssignee}
                     onChange={(e) => setTaskAssignee(e.target.value)}
-                    options={staff
-                      .filter((s) => s.isActive)
-                      .map((s) => ({ value: s.id, label: s.fullName }))}
+                    options={assignees}
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
@@ -1102,11 +1107,10 @@ export const FarmMapPage: React.FC = () => {
                   />
                   <Select
                     label="Petugas"
+                    required
                     value={taskAssignee}
                     onChange={(e) => setTaskAssignee(e.target.value)}
-                    options={staff
-                      .filter((s) => s.isActive)
-                      .map((s) => ({ value: s.id, label: s.fullName }))}
+                    options={assignees}
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
@@ -1226,7 +1230,7 @@ export const FarmMapPage: React.FC = () => {
                       <Button
                         size="sm"
                         disabled={!can('monitoring.record') || selectedArea.verificationStatus === 'provisional'}
-                        onClick={() => { setMonMeasurements(emptyMeasurementForm()); setDrawerMode('monitoring'); }}
+                        onClick={() => { setMonMeasurements(emptyMeasurementForm()); setMonShift(currentShift()); setDrawerMode('monitoring'); }}
                       >
                         <ClipboardCheck className="w-3.5 h-3.5" /> Catat Monitoring
                       </Button>
@@ -1266,7 +1270,7 @@ export const FarmMapPage: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => navigate('/realisasi-panen?action=new')}
+                        onClick={() => navigate(`/realisasi-panen?action=new&area=${selectedArea.id}`)}
                       >
                         Catat Panen
                       </Button>

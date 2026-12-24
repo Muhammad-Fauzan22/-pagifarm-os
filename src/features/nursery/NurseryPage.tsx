@@ -50,7 +50,7 @@ export const NurseryPage: React.FC = () => {
         const fresh=await db.nurseryBatches.get(row.id);if(fresh)await removeProductionTx({kind:'nursery',id:fresh.id,expectedUpdatedAt:fresh.updatedAt,reason},currentUser);
       }}:undefined};
   };
-  const tools=useRowTools<NurseryBatch>({name:'Persemaian',create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,locked:(_,c)=>['Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari baki dan catatan pindah tanam.':c==='Kode'?'Kode dibuat otomatis dan tidak bisa diubah.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
+  const tools=useRowTools<NurseryBatch>({name:'Persemaian', date:b=>b.sowingDate,create:can('nursery.manage')?openNew:undefined,rows,id:b=>b.id,label:b=>b.batchCode,open:edit,locked:(_,c)=>['Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari baki dan catatan pindah tanam.':c==='Kode'?'Kode dibuat otomatis dan tidak bisa diubah.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'nursery',row}),
     remove:{note:'Batch dihapus dari daftar. Batch yang sudah dipakai pindah tanam tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
       blocked:row=>!mayEditOperational(currentUser,{kind:'nursery',row})?'Akun ini tidak berhak menghapus batch ini.':blockedByPlanting(row),
       run:(row,reason)=>removeProductionTx({kind:'nursery',id:row.id,expectedUpdatedAt:row.updatedAt,reason},currentUser)}});

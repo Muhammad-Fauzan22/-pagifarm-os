@@ -14,13 +14,17 @@ import type { FarmTask, TaskPriority, TaskStatus } from '@/types/entities';
 import { selectableRow } from '@/components/ui/selectableRow';
 import { Badge, Button, Card, ErrorBanner, Textarea, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
+import { ALL_DATES, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
+import { DateMenu } from '@/components/ui/DateMenu';
+
 export const TasksPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
   const today = getJakartaToday();
   const tasks = useLiveQuery(() => db.tasks.toArray(), []);
   const settings=useLiveQuery(()=>db.settings.toCollection().first(),[]);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
-  const [view, setView] = useState<'ALL' | 'MINE' | 'TODAY' | 'OVERDUE'>('MINE');
+  const [view, setView] = useState<'OPEN' | 'ALL' | 'MINE' | 'TODAY' | 'OVERDUE'>('OPEN');
+  const [period, setPeriod] = useState<DateRange>(() => rangeFromUrl() ?? ALL_DATES);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing,setEditing]=useState<FarmTask|null>(null),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [form, setForm] = useState({
@@ -41,6 +45,8 @@ export const TasksPage: React.FC = () => {
   const filtered = tasks
     .filter(t=>t.status!=="DIBATALKAN").filter(t=>can('tasks.manage')||t.assignedToId===currentUser.id)
     .filter((t) => {
+      if (!inDateRange(t.startDate, period)) return false;
+      if (view === 'OPEN') return t.status !== 'SELESAI';
       if (view === 'MINE') return t.assignedToId === currentUser.id;
       if (view === 'TODAY') return t.dueDate === today;
       if (view === 'OVERDUE') return isTaskOverdue(t);
@@ -106,6 +112,7 @@ export const TasksPage: React.FC = () => {
 
       <div className="flex flex-wrap gap-2">
         {([
+          ['OPEN', 'Belum Selesai'],
           ['TODAY', 'Hari Ini'],
           ['OVERDUE', 'Terlambat'],
           ['MINE', 'Tugas Saya'],
@@ -120,6 +127,7 @@ export const TasksPage: React.FC = () => {
             {label}
           </Button>
         ))}
+        <span className="sm:ml-auto"><DateMenu name="mulai tugas" value={period} onChange={setPeriod} future /></span>
       </div>
 
       <Card padding="none" className="divide-y divide-line">

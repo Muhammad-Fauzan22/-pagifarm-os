@@ -54,7 +54,7 @@ export const SalesPage:React.FC=()=>{
    return {cropVarietyId:l.cropVarietyId,inventoryItemId:l.inventoryItemId||null,packCount,packWeightGrams:pack?l.packWeightGrams??0:null,quantityGrams:pack?packCount!*(l.packWeightGrams??0):x?.count!=null?Math.round(x.count*1000):l.quantityGrams??Math.round(l.quantityKg*1000),unitPriceIdr:x?.price??l.unitPriceIdr};});
   await correctSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason:CELL_EDIT_REASON,data:{requestId:generateId(),customerId:o.customerId,orderDate:o.orderDate,deliveryDate:o.deliveryDate,items,discountIdr:o.discountIdr,deliveryFeeIdr:o.deliveryFeeIdr,notes:o.notes??'',...patch}},currentUser);
  };
- const tools=useRowTools<SalesOrder>({name:'Penjualan',create:manage?newOrder:undefined,
+ const tools=useRowTools<SalesOrder>({name:'Penjualan', date:o=>o.orderDate,create:manage?newOrder:undefined,
   actions:o=>mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)}]:[],
   bulk:list=>mayGroup&&list.length>1?[{label:'Gabungkan jadi satu invoice',icon:<Files size={16}/>,run:()=>setGrouping(list)}]:[],
   rows,id:o=>o.id,label:o=>o.orderCode,open:openOrder,locked:(o,c)=>c==='Total'&&fix(o)?'Total dihitung otomatis dari jumlah dan harga di kolom Produk.':!fix(o)&&['Tanggal','Pelanggan','Produk','Total','Rencana Kirim','Catatan'].includes(c)?'Pesanan ini sudah dikirim, dibayar, atau digabung ke satu invoice, jadi isinya dikunci.':undefined,editable:o=>manage&&canCorrectSaleDraft(o),
