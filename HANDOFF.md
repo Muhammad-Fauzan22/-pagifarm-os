@@ -60,6 +60,8 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
 - Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Antrean monitoring hanya bekerja bila aplikasi sudah terbuka saat internet putus.
 - Pemasangan server: `npx -y supabase@latest functions deploy pagifarm-api --project-ref <ref> --no-verify-jwt --use-api --yes` dari repo, setelah `npm run build:edge`; server asli perlu izin Muhammad tiap kali.
-- Langkah 1.5 ditulis dan lulus uji Edge terisolasi (`src/domain/concurrentSave.ts`), BELUM dipasang di server mana pun. Pasang di server uji, lalu server asli dengan izin Muhammad. Tanpa perubahan aplikasi.
+- Langkah 1.5 ditulis dan lulus uji Edge terisolasi (`src/domain/concurrentSave.ts`), terpasang di server uji (v6) 24 Des, BELUM di server asli. Ditanyakan ke Muhammad 24 Des; pasang setelah ada yang berhasil masuk dan menyimpan di server 19. Tanpa perubahan aplikasi.
 - Tersisa: 1.3 aplikasi uji coba, 1.4 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.
+
+- Ukuran data asli 24 Des 2026: 30 ribu huruf dari batas 6 juta. Langkah 1.4 belum mendesak; periksa lagi saat mendekati 2 juta.
