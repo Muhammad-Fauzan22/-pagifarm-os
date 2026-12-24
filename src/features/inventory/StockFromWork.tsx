@@ -53,13 +53,13 @@ function UseDialog({source,items,movements,onClose}:{source:UseSource;items:Inve
   {error&&<ErrorBanner message={error}/>}
   <p className="rounded-input bg-canvas p-3 text-sm text-ink"><strong>{workText(source)}</strong> tercatat pada {formatDateShort(source.date)} dan belum dikurangi dari stok.</p>
   {pair&&<div role="group" aria-label="Pembagian A dan B" className="flex flex-wrap gap-1.5">{([['sama','A dan B masing-masing '+formatQty(source.left)+' ml'],['dua','Dibagi dua, masing-masing '+formatQty(source.left/2)+' ml']] as const).map(([k,label])=><button key={k} type="button" disabled={busy} aria-pressed={split===k} onClick={()=>choose(k)} className={'min-h-11 rounded-input border px-3 text-sm font-medium '+(split===k?'bg-forest text-on-brand border-forest':'border-line text-ink')}>{label}</button>)}</div>}
-  {lines.map((l,i)=>{const item=byId.get(l.itemId),n=Number(l.quantity.replace(',','.')),rest=item&&l.quantity&&Number.isFinite(n)?Math.round((item.currentStock-n)*1000)/1000:null;return <div key={l.key} className="grid grid-cols-[1fr_auto] items-end gap-2 border-b border-line pb-3">
-   <div className="grid gap-2 sm:grid-cols-[1fr_9rem]">
+  {lines.map((l,i)=>{const item=byId.get(l.itemId),n=Number(l.quantity.replace(',','.')),rest=item&&l.quantity&&Number.isFinite(n)?Math.round((item.currentStock-n)*1000)/1000:null;return <div key={l.key} className="space-y-1.5 border-b border-line pb-3"><div className="flex items-end gap-2">
+   <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_9rem]">
     <Select label={'Barang '+(i+1)} required disabled={busy} value={l.itemId} onChange={e=>edit(l.key,{itemId:e.target.value,quantity:fill(byId.get(e.target.value),1)})} options={[{value:'',label:'Pilih barang'},...ready.map(x=>({value:x.id,label:x.name+' (sisa '+formatQty(x.currentStock)+' '+x.unit+')'}))]}/>
     <Input label={'Jumlah'+(item?' ('+item.unit+')':'')} type="number" inputMode="decimal" required disabled={busy} min={item?stepFor(item.unit):0.001} step={item?stepFor(item.unit):0.001} value={l.quantity} onChange={e=>edit(l.key,{quantity:e.target.value})}/>
    </div>
-   <Button variant="ghost" type="button" disabled={busy||lines.length===1} aria-label={'Hapus barang '+(i+1)} onClick={()=>setLines(x=>x.filter(y=>y.key!==l.key))}><Trash2 className="w-4 h-4"/></Button>
-   {item&&rest!==null&&<p className={'col-span-2 text-xs '+(rest<0?'text-status-danger':'text-ink-secondary')}>{rest<0?'Stok tidak cukup.':'Sisa sesudahnya '+formatQty(rest)+' '+item.unit+'.'}</p>}
+   {lines.length>1&&<Button variant="ghost" type="button" disabled={busy} aria-label={'Hapus barang '+(i+1)} onClick={()=>setLines(x=>x.filter(y=>y.key!==l.key))}><Trash2 className="w-4 h-4"/></Button>}</div>
+   {item&&rest!==null&&<p className={'text-xs '+(rest<0?'text-status-danger':'text-ink-secondary')}>{rest<0?'Stok tidak cukup.':'Sisa sesudahnya '+formatQty(rest)+' '+item.unit+'.'}</p>}
   </div>;})}
   <Button type="button" variant="outline" disabled={busy||lines.length>=5} onClick={()=>setLines(x=>[...x,{key:generateId(),itemId:'',quantity:''}])}><Plus className="w-4 h-4"/> Barang lain</Button>
   {manual.length>0&&<p className="rounded-input border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Pada tanggal ini sudah ada pemakaian yang dicatat sendiri: {manual.map(m=>(byId.get(m.itemId)?.name??'Barang')+' '+formatQty(m.quantity)+' '+(byId.get(m.itemId)?.unit??'')).join(', ')}. Pastikan bukan bahan yang sama.</p>}
