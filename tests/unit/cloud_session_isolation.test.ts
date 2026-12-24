@@ -63,4 +63,13 @@ describe('Identity-bound in-memory cloud snapshot',()=>{
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
     expect(mocks.rows.size).toBe(0);
   });
+  it('sinyal putus tidak mengeluarkan akun, sesi yang benar-benar habis tetap menghapus data',async()=>{
+    const client=await import('@/repositories/cloud/client');const listener=vi.fn();client.onCloudUser(listener);
+    mocks.auth.getSession.mockResolvedValue(session('owner'));mocks.fetch.mockResolvedValueOnce(response('owner',{staff:[{id:'owner'}]}));await client.cloudRefresh();
+    expect(client.lastSyncedAt()).toBeTruthy();listener.mockClear();
+    mocks.auth.getSession.mockResolvedValue({data:{session:null},error:{name:'AuthRetryableFetchError'}});await expect(client.cloudRefresh()).rejects.toThrow('belum dapat dihubungi');
+    expect(mocks.rows.has('staff')).toBe(true);expect(listener).not.toHaveBeenCalled();
+    mocks.auth.getSession.mockResolvedValue({data:{session:null},error:null});await expect(client.cloudRefresh()).rejects.toThrow('Sesi habis');
+    expect(mocks.rows.size).toBe(0);expect(listener).toHaveBeenLastCalledWith(null);expect(client.lastSyncedAt()).toBeNull();
+  });
 });

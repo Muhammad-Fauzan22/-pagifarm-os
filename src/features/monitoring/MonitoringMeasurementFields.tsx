@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Input } from '@/components/ui';
 import { measurementLabels, type MeasurementKey, type MeasurementForm } from '@/domain/monitoringMeasurements';
 import { lastReading, limitState, limitsText, waterNumber, type Metric, type WaterStandard } from '@/domain/waterLimits';
@@ -7,8 +8,8 @@ export interface MeasurementGuide { last: ReturnType<typeof lastReading>; limits
 const METRIC: Partial<Record<MeasurementKey, Metric>> = { phBefore: 'ph', phAfter: 'ph', ppmBefore: 'ppm', ppmAfter: 'ppm' };
 const OUTSIDE = { rendah: 'Di bawah batas aman', tinggi: 'Di atas batas aman' };
 
-export function MonitoringMeasurementFields({ value, onChange, disabled = false, guide }: {
-  value: MeasurementForm; onChange: (value: MeasurementForm) => void; disabled?: boolean; guide?: MeasurementGuide;
+export function MonitoringMeasurementFields({ value, onChange, disabled = false, guide, advice }: {
+  value: MeasurementForm; onChange: (value: MeasurementForm) => void; disabled?: boolean; guide?: MeasurementGuide; advice?: ReactNode;
 }) {
   // Hanya memberi tahu. Angka di luar batas tetap bisa disimpan karena itulah keadaan sebenarnya.
   const note = (key: MeasurementKey) => {
@@ -32,6 +33,7 @@ export function MonitoringMeasurementFields({ value, onChange, disabled = false,
       {last && <p className="text-xs text-ink-secondary">Terakhir, {formatDateShort(last.log.inspectionDate)}{last.log.shift === 'SORE' ? ' sore' : last.log.shift === 'PAGI' ? ' pagi' : ''}: <strong className="font-semibold text-ink tabular-nums">{[last.ph !== null && 'pH ' + waterNumber(last.ph, 'ph'), last.ppm !== null && 'PPM ' + waterNumber(last.ppm, 'ppm')].filter(Boolean).join(' · ')}</strong></p>}
       <div className="grid pf-pair grid-cols-2 gap-2">{field('phBefore')}{field('ppmBefore')}</div>
     </div>
+    {advice}
     <div className="rounded-input bg-canvas p-3 space-y-2 border border-line">
       <p className="text-xs font-medium text-ink">Penambahan aktual</p>
       {field('nutrientAddedMl')}

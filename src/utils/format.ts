@@ -203,3 +203,15 @@ export function parseIndonesianDate(input: string): string | null {
 
 /** Shift sesuai jam WIB sekarang: sebelum pukul 12 pagi, sesudahnya sore. */
 export const currentShift = (now: Date = new Date()): 'PAGI' | 'SORE' => (Number(getJakartaTime(now).slice(0, 2)) % 24 < 12 ? 'PAGI' : 'SORE');
+
+/** Kapan terakhir berubah, dengan kata sehari-hari. */
+export function agoText(iso: string | null | undefined, now = Date.now()): string {
+  const at = Date.parse(iso ?? '');
+  if (!Number.isFinite(at)) return '';
+  const minutes = Math.max(0, Math.floor((now - at) / 60000)), day = getJakartaToday(new Date(at));
+  if (minutes < 1) return 'baru saja';
+  if (minutes < 60) return minutes + ' menit lalu';
+  const days = diffCalendarDays(day, getJakartaToday(new Date(now)));
+  if (days <= 0) return Math.floor(minutes / 60) + ' jam lalu';
+  return days === 1 ? 'kemarin' : days < 7 ? days + ' hari lalu' : formatDateShort(day);
+}

@@ -62,3 +62,12 @@
 | Hasil pencarian dan daftar pekerjaan untuk 5 peran hanya menuju halaman yang boleh dibuka | LULUS (unit) |
 | Ubah agenda di mode server: urutan simpan lalu batal, dan saat jaringan putus | LULUS (tiruan server) |
 | Produksi, server asli, HP fisik | BELUM DIUJI |
+
+## 25 Desember 2026 | Semua pelajaran riset (cabang claude/project-thread-ftginq)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo | LULUS |
+| Unit/regresi | LULUS, 420 tes |
+| Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS. Aturan untuk meja di denah diganti: tidak saling menutupi dan minimal 20 px, karena aturan 44 px membuat meja bertumpuk di HP |
+| Browser mode server dengan server tiruan: masuk, sinyal mati, buka halaman kebun, catat monitoring tertunda | LULUS |
+| Produksi, server asli, HP fisik | BELUM DIUJI |

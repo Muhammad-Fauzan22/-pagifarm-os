@@ -51,6 +51,15 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
+## Semua "Pelajaran untuk PagiFarm" (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- Dasar: 2db785b (2.2.19 tayang). Tidak ada perubahan server, SQL, atau bundel Edge. Rilis dengan `VITE_SERVER_READY=19` dan `VITE_INCIDENT_PHOTOS=1`.
+- Satu keadaan per meja (`src/domain/areaCondition.ts`): dipakai Peta Kebun, halaman meja (QR), dan Monitoring. Warna denah sekarang mengikuti keadaan ini, bukan `operationalStatus`.
+- Langkah saat pH/PPM di luar batas (`src/domain/waterSop.ts`): ditulis Pemilik di Monitoring, Grafik per meja. Disimpan sebagai panduan dengan kunci `langkah-air` lewat perintah `setPageGuide` yang sudah ada. Aplikasi tidak mengarang takaran; bila kosong hanya diminta ukur ulang, ditambah catatan kejadian terakhir di meja itu.
+- Alur semai sampai panen (`src/domain/cropFlow.ts`): `/penanaman?tampilan=alur`. `/penanaman?action=new&semai=<id>` mengisi formulir dari batch semai.
+- Monitoring: "Putaran hari ini" (bawaan di HP), tombol Lewati, tanggal dan shift dilipat, cuaca dan suhu pindah ke isian opsional, angka di luar batas berwarna merah beserta saringannya di Catatan harian.
+- Beranda: temuan risiko tinggi dan air di luar batas ditulis satu per satu dengan waktunya, kartu "Tugas saya", dan peran Keuangan melihat uang lebih dulu.
+- Sinyal putus: tujuh halaman kebun diunduh lebih dulu, dan sesi yang gagal diperbarui karena jaringan tidak lagi mengeluarkan akun. Data server tetap hanya di memori; menyimpannya di HP menunggu keputusan Muhammad.
+
 ## Riset UI/UX menjadi fitur (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
 - Dasar: `feature/invoice-builder` 1bb1b01 (isi 2.2.18 + simpan bersamaan). Tidak ada perubahan server, SQL, atau bundel Edge. Rilis cukup frontend dengan `VITE_SERVER_READY=19` dan `VITE_INCIDENT_PHOTOS=1`.
 - Beranda dibuka dengan "Kerjakan sekarang" (`src/domain/todayWork.ts`): peringatan, meja yang belum dicatat pada shift ini, panen, kiriman, tugas, agenda. Kartu "Kesehatan Operasional" dilebur ke sana.

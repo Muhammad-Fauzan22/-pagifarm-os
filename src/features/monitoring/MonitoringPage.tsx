@@ -18,7 +18,12 @@ import { db } from '@/repositories/local/db';
 import { correctMonitoringTx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
-import { cropsOnArea, lastReading, sharedLimits } from '@/domain/waterLimits';
+import { cropsOnArea, lastReading, limitState, sharedLimits, type WaterStandard } from '@/domain/waterLimits';
+import { areaConditions } from '@/domain/areaCondition';
+import { inferMonitoringCycle } from '@/domain/monitoringAnalytics';
+import { usePhone } from '@/components/ui/usePhone';
+import { RoundBoard } from './RoundBoard';
+import { WaterAdvice } from './WaterAdvice';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
@@ -46,7 +51,12 @@ export const MonitoringPage: React.FC = () => {
   const [range, setRange] = useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [areaFilter, setAreaFilter] = useState('');
   const [page, setPage] = useState(0);
-  const [view, setView] = useState<'catatan' | 'rekap' | 'grafik'>('catatan');
+  const incidents = useLiveQuery(() => db.incidents.toArray(), []) ?? [];
+  const harvests = useLiveQuery(() => db.harvestRecords.toArray(), []) ?? [];
+  const phone = usePhone();
+  // HP dibuka untuk mencatat, laptop untuk memeriksa. Tautan yang membawa tanggal tetap membuka catatannya.
+  const [view, setView] = useState<'putaran' | 'catatan' | 'rekap' | 'grafik'>(() => { const asked = searchParams.get('tampilan'); return asked === 'grafik' || asked === 'rekap' || asked === 'putaran' || asked === 'catatan' ? asked : phone && !rangeFromUrl() ? 'putaran' : 'catatan'; });
+  const [outsideOnly, setOutsideOnly] = useState(false);
   const [chartArea, setChartArea] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing,setEditing]=useState<MonitoringLog|null>(null);
@@ -77,7 +87,23 @@ export const MonitoringPage: React.FC = () => {
   }, [error, modalOpen]);
 
   const areaById = new Map((areas ?? []).map((a) => [a.id, a]));
-  const sorted = monitoringInRange(logs ?? [], range, areaFilter);
+  const limitsByCycle = new Map<string, WaterStandard | null>();
+  /** Batas sayuran yang tumbuh saat catatan dibuat, bukan sayuran yang sekarang ada di meja itu. */
+  const limitsOfLog = (l: MonitoringLog) => {
+    if (!serverReady) return null;
+    const cycle = inferMonitoringCycle(l, cycles, harvests);
+    if (!cycle) return null;
+    if (!limitsByCycle.has(cycle)) limitsByCycle.set(cycle, sharedLimits(cropsOnArea(l.areaId, cycles, crops, cycle)));
+    return limitsByCycle.get(cycle) ?? null;
+  };
+  const outside = (l: MonitoringLog, key: typeof measurementKeys[number]) => {
+    const metric = key === 'phBefore' || key === 'phAfter' ? 'ph' : key === 'ppmBefore' || key === 'ppmAfter' ? 'ppm' : null, value = metric && monitoringReadings(l)[key];
+    if (!metric || value == null) return false;
+    const limits = limitsOfLog(l), state = limits && limitState(value, limits[metric]);
+    return state === 'rendah' || state === 'tinggi';
+  };
+  const inRange = monitoringInRange(logs ?? [], range, areaFilter);
+  const sorted = outsideOnly ? inRange.filter(l => measurementKeys.some(k => outside(l, k))) : inRange;
   const pageSize = 300;
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
@@ -102,6 +128,10 @@ export const MonitoringPage: React.FC = () => {
   });
   if (!logs || !areas) return <LoadingState />;
 
+  const conditions = areaConditions({ areas, cycles, logs, incidents, crops: serverReady ? crops : undefined }, getJakartaToday());
+  const typed = (text: string) => /^\d+(?:[.,]\d+)?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : null;
+  const record = (areaId: string) => { setForm(freshForm(areaId)); setMeasurements(emptyMeasurementForm()); setError(''); setModalOpen(true); };
+  const skip = () => { if (round.next) { setForm({ ...freshForm(round.next.id), inspectionDate: form.inspectionDate, shift: form.shift }); setMeasurements(emptyMeasurementForm()); setAround(a => ({ waterTempC: '', waterAddedL: '', weather: a.weather })); setError(''); requestAnimationFrame(() => document.getElementById('measurement-phBefore')?.focus()); } };
   const guideFor = (areaId: string) => ({ last: lastReading(logs, areaId, form.inspectionDate), limits: sharedLimits(cropsOnArea(areaId, cycles, crops)) });
   const round = monitoringRound(areas, [...logs, ...pending.map(p => p.input)], form.inspectionDate, form.shift, form.areaId);
   const handleSave = async (e: React.FormEvent) => {
@@ -147,11 +177,13 @@ export const MonitoringPage: React.FC = () => {
       />
 
       <PendingMonitoringCard areas={areas} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['putaran', 'Putaran hari ini'], ['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
       <div className="w-full sm:w-56"><Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} /></div>
+      {view === 'putaran' && <RoundBoard areas={areaFilter ? areas.filter(a => a.id === areaFilter) : areas} cycles={cycles} logs={logs} waiting={pending.map(p => p.input)} conditions={conditions} shift={currentShift()} onRecord={record} mayRecord={can('monitoring.record')} />}
       {view === 'rekap' && <MonitoringRecapPanel areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}
       {view === 'grafik' && <MonitoringAnalyticsPanel key={chartArea} areaFilter={areaFilter} initialArea={chartArea} />}
       {view === 'catatan' && <>
+      {serverReady && <label className="flex min-h-[44px] items-center gap-2 text-sm text-ink"><input type="checkbox" checked={outsideOnly} onChange={e => { setOutsideOnly(e.target.checked); setPage(0); }} /> Hanya yang pH atau PPM-nya di luar batas aman</label>}
 
       <Card padding="none" className="overflow-x-auto">
         {tools.bar}<table className="w-full text-sm">
@@ -177,7 +209,7 @@ export const MonitoringPage: React.FC = () => {
                   <InlineEditableCell label={'Shift ' + labelOf(l)} value={l.shift} options={['PAGI','SORE','TIDAK_TERCATAT'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { shift: v as MonitoringLog['shift'] })}><Badge tone={l.shift === 'PAGI' ? 'info' : l.shift === 'SORE' ? 'purple' : 'neutral'}>{monitoringStatusLabel(l.shift)}</Badge></InlineEditableCell>
                 </td>
                 <td className="px-4 py-2.5 font-semibold"><InlineEditableCell label={'Area ' + labelOf(l)} value={l.areaId} options={areas.filter(x => x.id === l.areaId || (!x.isArchived && x.verificationStatus !== 'provisional')).map(x => ({ value: x.id, label: x.code }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { areaId: v })}>{areaById.get(l.areaId)?.code ?? '—'}</InlineEditableCell></td>
-                {measurementKeys.map(k => <td key={k} className="px-3 py-2.5 text-right tabular-nums"><InlineEditableCell label={measurementLabels[k] + ' ' + labelOf(l)} kind="number" min={0} step={0.01} required={false} value={l[k] ?? ''} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { [k]: v.trim() ? Number(v) : null })}>{l[k] ?? '—'}</InlineEditableCell></td>)}
+                {measurementKeys.map(k => <td key={k} className="px-3 py-2.5 text-right tabular-nums"><InlineEditableCell label={measurementLabels[k] + ' ' + labelOf(l)} kind="number" min={0} step={0.01} required={false} value={l[k] ?? ''} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { [k]: v.trim() ? Number(v) : null })}>{outside(l, k) ? <span className="font-semibold text-status-danger" title="Di luar batas aman">{l[k]}</span> : l[k] ?? '—'}</InlineEditableCell></td>)}
                 <td className="px-4 py-2.5">
                   <InlineEditableCell label={'Pompa ' + labelOf(l)} value={l.pumpCondition} options={['TIDAK_TERCATAT','LANCAR','TERSUMBAT','MATI','LAINNYA'].map(v => ({ value: v, label: monitoringStatusLabel(v) }))} editable={mayCorrectMonitoring(currentUser, l)} onSave={v => saveCell(l, { pumpCondition: v as MonitoringLog['pumpCondition'] })}><Badge tone={l.pumpCondition === 'LANCAR' ? 'success' : l.pumpCondition === 'TIDAK_TERCATAT' ? 'neutral' : 'danger'}>{monitoringStatusLabel(l.pumpCondition)}</Badge></InlineEditableCell>
                 </td>
@@ -210,6 +242,16 @@ export const MonitoringPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Catat monitoring">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div ref={errorRef} tabIndex={-1}><ErrorBanner message={error} /></div>}
+          <Select
+            label="Meja"
+            value={form.areaId}
+            onChange={(e) => setForm({ ...form, areaId: e.target.value })}
+            options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').sort((a, b) => a.code.localeCompare(b.code, 'id', { numeric: true })).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+          />
+          <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
+          <details className="rounded-input border border-line p-3" open={form.inspectionDate !== getJakartaToday() || undefined}>
+            <summary className="cursor-pointer text-sm font-medium">{form.shift === 'PAGI' ? 'Pagi' : 'Sore'}, {form.inspectionDate === getJakartaToday() ? 'hari ini' : formatDateShort(form.inspectionDate)} <span className="font-normal text-ink-secondary">· ubah</span></summary>
+            <div className="mt-3">
           <div className="grid pf-pair grid-cols-2 gap-3">
             <Input label="Tanggal" type="date" value={form.inspectionDate} onChange={(e) => setForm({ ...form, inspectionDate: e.target.value })} required />
             <Select
@@ -222,14 +264,10 @@ export const MonitoringPage: React.FC = () => {
               ]}
             />
           </div>
-          <Select
-            label="Meja"
-            value={form.areaId}
-            onChange={(e) => setForm({ ...form, areaId: e.target.value })}
-            options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').sort((a, b) => a.code.localeCompare(b.code, 'id', { numeric: true })).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
-          />
-          <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
-          <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} guide={guideFor(form.areaId)} />
+            </div>
+          </details>
+          <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} guide={guideFor(form.areaId)}
+            advice={serverReady && <WaterAdvice areaId={form.areaId} ph={typed(measurements.phAfter) ?? typed(measurements.phBefore)} ppm={typed(measurements.ppmAfter) ?? typed(measurements.ppmBefore)} limits={sharedLimits(cropsOnArea(form.areaId, cycles, crops))} logs={logs} />} />
           <div className="grid pf-pair grid-cols-2 gap-3">
             <Select
               label="Kondisi Pompa"
@@ -256,14 +294,14 @@ export const MonitoringPage: React.FC = () => {
               ]}
             />
           </div>
+          <details className="rounded-input border border-line p-3">
+            <summary className="cursor-pointer text-sm font-medium">{serverReady ? "Cuaca, suhu air, kebersihan, hama, dan catatan (opsional)" : "Kebersihan, hama, tindakan, dan catatan (opsional)"}</summary>
+            <div className="space-y-3 mt-3">
           {serverReady && <div className="grid pf-pair grid-cols-2 sm:grid-cols-3 gap-3">
             <Input label="Suhu air (°C)" inputMode="decimal" placeholder="Belum diukur" value={around.waterTempC} onChange={e => setAround({ ...around, waterTempC: e.target.value })} disabled={saving} />
             <Input label="Air ditambah (liter)" inputMode="decimal" placeholder="Tidak ada" value={around.waterAddedL} onChange={e => setAround({ ...around, waterAddedL: e.target.value })} disabled={saving} />
             <Select label="Cuaca" value={around.weather} onChange={e => setAround({ ...around, weather: e.target.value })} disabled={saving} options={[{ value: '', label: 'Tidak dicatat' }, { value: 'CERAH', label: 'Cerah' }, { value: 'BERAWAN', label: 'Berawan' }, { value: 'HUJAN', label: 'Hujan' }]} />
           </div>}
-          <details className="rounded-input border border-line p-3">
-            <summary className="cursor-pointer text-sm font-medium">Kebersihan, hama, tindakan, dan catatan (opsional)</summary>
-            <div className="space-y-3 mt-3">
               <Select label="Sirkulasi air" value={form.waterCirculation} onChange={e=>setForm({...form,waterCirculation:e.target.value as typeof form.waterCirculation})}
                 options={[{value:'TIDAK_TERCATAT',label:'Tidak tercatat'},{value:'BAIK',label:'Baik'},{value:'LEMAH',label:'Lemah'},{value:'BERHENTI',label:'Berhenti'}]}/>
               {(['gullyCleanliness','areaCleanliness'] as const).map(key=><Select key={key} label={key==='gullyCleanliness'?'Kebersihan gully':'Kebersihan area'}
@@ -276,6 +314,7 @@ export const MonitoringPage: React.FC = () => {
           </details>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>Tutup</Button>
+            {round.next && !Object.values(measurements).some(v => v.trim()) && <Button type="button" variant="ghost" disabled={saving} onClick={skip}>Lewati</Button>}
             {/* Di urutan pertama supaya tombol Enter juga lanjut ke meja berikutnya. */}
             {round.next && <Button type="submit" data-next="1" className="order-last" disabled={saving}>Simpan, lanjut {round.next.code}</Button>}
             <Button type="submit" variant={round.next ? 'outline' : 'primary'} disabled={saving}>{saving ? "Menyimpan…" : "Simpan"}</Button>

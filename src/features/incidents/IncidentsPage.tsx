@@ -12,7 +12,7 @@ import { correctIncidentTx, writeAuditLog } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { INCIDENT_CATEGORY_LABELS, INCIDENT_STATUS_LABELS, RISK_LEVEL_LABELS } from '@/domain/constants';
 import { incidentSchema } from '@/domain/validation';
-import { formatDateShort } from '@/utils/format';
+import { agoText, formatDateShort } from '@/utils/format';
 import { generateCode, generateId } from '@/utils/id';
 import type { Incident, IncidentCategory, IncidentStatus, RiskLevel } from '@/types/entities';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
@@ -78,10 +78,11 @@ export const IncidentsPage: React.FC = () => {
   const areaById = new Map(areas.map((a) => [a.id, a]));
   const staffById = new Map(staff.map((s) => [s.id, s]));
 
+  const urgent = (i: Incident) => i.status !== 'SELESAI' && i.riskLevel === 'TINGGI';
   const filtered = incidents
     .filter((i) => inDateRange(dayOf(i.detectedAt), period))
     .filter((i) => (statusFilter === 'OPEN' ? i.status !== 'SELESAI' : statusFilter === 'ALL' ? true : i.status === statusFilter))
-    .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+    .sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || b.detectedAt.localeCompare(a.detectedAt));
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,7 +229,7 @@ export const IncidentsPage: React.FC = () => {
                   {INCIDENT_STATUS_LABELS[inc.status]}
                 </Badge>
                 <span className="text-xs text-ink-muted">
-                  PIC: {staffById.get(inc.responsibleId)?.fullName.split(' ')[0] ?? '—'}
+                  PIC: {staffById.get(inc.responsibleId)?.fullName.split(' ')[0] ?? '—'} · diperbarui {agoText(inc.updatedAt || inc.detectedAt)}
                 </span>
               </div>
               <Button

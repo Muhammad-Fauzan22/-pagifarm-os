@@ -16,6 +16,9 @@ let generation = 0;
 const SIGNOUT_PENDING = 'pagifarm_cloud_signout_pending';
 function isSignoutPending() { try { return sessionStorage.getItem(SIGNOUT_PENDING) === '1'; } catch { return false; } }
 function setSignoutPending(pending: boolean) { try { if (pending) sessionStorage.setItem(SIGNOUT_PENDING,'1'); else sessionStorage.removeItem(SIGNOUT_PENDING); } catch { /* restricted storage */ } }
+let syncedAt: string | null = null;
+/** Kapan data yang sedang tampil terakhir cocok dengan server. */
+export const lastSyncedAt = () => syncedAt;
 let sequence = Promise.resolve();
 let userListener: ((u: StaffProfile | null) => void) | undefined;
 /** Server sudah menjawab dan menolak. Kesalahan lain berarti hasilnya belum diketahui. */
@@ -40,6 +43,7 @@ function invalidate() {
   generation++;
   setSync('Memuat');
   identity = undefined;
+  syncedAt = null;
   version = -1;
   snapshotAt = undefined;
   userListener?.(null);
@@ -67,8 +71,10 @@ async function request(command: string, args: unknown[] = []): Promise<CloudResp
   if (isSignoutPending()) throw new Error('Silakan masuk kembali.');
   if (!navigator.onLine) throw new Error('Koneksi internet diperlukan untuk menyimpan data bersama. Coba kembali saat online.');
   const beforeAuth = generation;
-  const { data: auth } = await cloudClient().auth.getSession();
+  const { data: auth, error: authError } = await cloudClient().auth.getSession();
   if (beforeAuth !== generation) throw sessionChanged();
+  // Sinyal putus saat sesi perlu diperbarui bukan berarti sesi habis, jadi data yang sedang tampil dipertahankan.
+  if (!auth.session && authError?.name === 'AuthRetryableFetchError') throw new Error('Layanan belum dapat dihubungi. Coba lagi saat internet stabil.');
   if (!auth.session) { await invalidateAndClear(); throw new Error('Sesi habis. Silakan masuk kembali.'); }
   const userId = auth.session.user.id;
   if (identity !== userId) {
@@ -118,6 +124,7 @@ async function request(command: string, args: unknown[] = []): Promise<CloudResp
   version = payload.version;
   snapshotAt = payload.snapshotAt ?? snapshotAt;
   if(readSync()==='Memuat')setSync('Terhubung');
+  syncedAt = new Date().toISOString();
   userListener?.(payload.user);
   return payload;
 }

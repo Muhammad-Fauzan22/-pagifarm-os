@@ -1,4 +1,4 @@
-import React, { lazy } from 'react';
+import React, { lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from '@/app/layouts/AppLayout';
 import { LoadingState, Card } from '@/components/ui';
@@ -38,6 +38,12 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallationPage = lazy(() => import('@/features/installation/InstallationPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage'));
 
+/** Halaman yang dipakai di kebun. Diunduh lebih dulu supaya tetap terbuka saat sinyal hilang. */
+const FIELD_PAGES = [
+  () => import('@/features/dashboard/DashboardPage'), () => import('@/features/monitoring/MonitoringPage'), () => import('@/features/area-detail/AreaDetailPage'),
+  () => import('@/features/farm-map/FarmMapPage'), () => import('@/features/planting/PlantingPage'), () => import('@/features/tasks/TasksPage'), () => import('@/features/incidents/IncidentsPage'),
+];
+
 const guard = (path: string, moduleName: string, element: React.ReactElement) => (
   <RequirePermission permission={ROUTE_PERMISSIONS[path]} moduleName={moduleName}>
     {element}
@@ -47,6 +53,11 @@ const guard = (path: string, moduleName: string, element: React.ReactElement) =>
 export const AppRouter: React.FC = () => {
   const { isReady, dataMode, isAuthenticated, needsOwnerSetup } = useApp();
   const supaStatus = getSupabaseProductionStatus();
+  useEffect(() => {
+    if (!isAuthenticated || dataMode !== 'supabase' || !navigator.onLine) return;
+    const timer = setTimeout(() => { void (async () => { for (const load of FIELD_PAGES) await load().catch(() => undefined); })(); }, 5000);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, dataMode]);
 
   if (dataMode === 'supabase' && !supaStatus.configured) {
     return (

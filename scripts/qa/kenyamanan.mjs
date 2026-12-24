@@ -29,7 +29,11 @@ const measure=()=>{
  const controls=[...main.querySelectorAll('button,a[href],input,select')].filter(seen);
  const cut=controls.filter(e=>{const r=e.getBoundingClientRect();return (r.right>w+1||r.left<-1)&&!scrolls(e);});
  if(cut.length)out.push(cut.length+' tombol keluar layar: '+[...new Set(cut.map(name))].slice(0,3).join(' | '));
- if(phone){const small=controls.filter(e=>!e.closest('table')&&!/checkbox|radio/.test(e.type??'')&&!(e.tagName==='A'&&getComputedStyle(e).display==='inline')&&Math.min(e.getBoundingClientRect().height,999)<32);if(small.length)out.push(small.length+' tombol lebih pendek dari 32 px: '+[...new Set(small.map(name))].slice(0,3).join(' | '));}
+ // Meja di denah mengikuti bentuk aslinya. Yang dijaga: tidak saling menutupi, dan minimal 20 px. Tombol besar ada di tampilan Daftar.
+ const beds=controls.filter(e=>e.dataset.mapId).map(e=>({n:e.dataset.mapId,r:e.getBoundingClientRect()})),over=beds.filter((a,i)=>beds.some((b,j)=>i<j&&Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>3&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>3)),tiny=phone?beds.filter(b=>b.r.height<20):[];
+ if(over.length)out.push(over.length+' meja di denah saling menutupi: '+over.slice(0,3).map(b=>b.n).join(' | '));
+ if(tiny.length)out.push(tiny.length+' meja di denah terlalu kecil: '+tiny.slice(0,3).map(b=>b.n).join(' | '));
+ if(phone){const small=controls.filter(e=>!e.dataset.mapId&&!e.closest('table')&&!/checkbox|radio/.test(e.type??'')&&!(e.tagName==='A'&&getComputedStyle(e).display==='inline')&&Math.min(e.getBoundingClientRect().height,999)<32);if(small.length)out.push(small.length+' tombol lebih pendek dari 32 px: '+[...new Set(small.map(name))].slice(0,3).join(' | '));}
  const pages=document.documentElement.scrollHeight/innerHeight;if(pages>(phone?8:5))out.push('panjang halaman '+pages.toFixed(1)+' layar');
  for(const bar of main.querySelectorAll('.pf-grid-bar')){const box=bar.parentElement;if(!seen(bar))continue;box.scrollTop=60;const top=bar.getBoundingClientRect().top-box.getBoundingClientRect().top;if(top<-2)out.push('menu tabel terpotong '+Math.round(-top)+' px saat digulir');
   const head=box.querySelector('thead');if(head&&seen(head)&&box.scrollTop>0&&head.getBoundingClientRect().top<bar.getBoundingClientRect().bottom-2)out.push('judul kolom tertutup menu tabel');box.scrollTop=0;}
