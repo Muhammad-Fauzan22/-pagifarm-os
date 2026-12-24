@@ -100,7 +100,7 @@ export const ForecastingPage: React.FC = () => {
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <SharedTable name="Prakiraan panen" rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
+        <SharedTable name="Prakiraan panen" date={x=>x.cycle.originalEstimatedHarvestDate} future rows={filtered} id={x=>x.cycle.id} label={x=>x.cycle.batchCode} locked={(_,c)=>'Kolom “'+c+'” dihitung otomatis dari catatan tanam. Ubah di halaman Penanaman.'}>{tools=><table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Target Tanggal</th>

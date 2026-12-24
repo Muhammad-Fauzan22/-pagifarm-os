@@ -43,7 +43,7 @@ export const HarvestingPage: React.FC=()=>{
   },[params,setParams,can]);
   const rows=(harvests??[]).slice().sort((a,b)=>b.harvestDate.localeCompare(a.harvestDate));
   const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
-  const tools=useRowTools<HarvestRecord>({name:'Panen',create:can('harvest.record')?openNew:undefined,rows,id:h=>h.id,label:h=>h.harvestCode,open:edit,locked:(_,c)=>['Bruto','Layak Jual','Reject','Susut'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari berat tiap grade.':['Batch / Area','Tanaman'].includes(c)?'Kolom “'+c+'” mengikuti catatan tanam yang dipanen.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'harvest',row}),
+  const tools=useRowTools<HarvestRecord>({name:'Panen', date:h=>h.harvestDate,create:can('harvest.record')?openNew:undefined,rows,id:h=>h.id,label:h=>h.harvestCode,open:edit,locked:(_,c)=>['Bruto','Layak Jual','Reject','Susut'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari berat tiap grade.':['Batch / Area','Tanaman'].includes(c)?'Kolom “'+c+'” mengikuti catatan tanam yang dipanen.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'harvest',row}),
     remove:{note:'Saldo stok dikoreksi jika panen sudah diposting. Panen yang sudah dikemas atau stoknya tidak cukup tidak ikut terhapus. Riwayat tindakan tetap tersimpan.',
       blocked:row=>!mayEditOperational(currentUser,{kind:'harvest',row})?'Akun ini tidak berhak menghapus panen ini.':row.recordingVersion!==2?'Catatan ini dibuat di versi aplikasi yang lama, jadi tidak bisa dihapus dari sini.':undefined,
       confirm:row=>row.cycleClosed?'Saya memastikan siklus tanam yang ditutup panen ini dibuka kembali sebagai Siap Panen.':undefined,
@@ -66,8 +66,8 @@ export const HarvestingPage: React.FC=()=>{
   let gradeWeights:GradeWeights|undefined,totals:ReturnType<typeof calculateGradeMass>|undefined;
   try{gradeWeights=Object.fromEntries(harvestGrades.map(k=>[k,gramsFromKg(form.weights[k])])) as GradeWeights;totals=calculateGradeMass(gradeWeights,disposition);}catch{/* Invalid input must not become zero. */}
   const savePending=async(e:React.FormEvent)=>{e.preventDefault();if(!pending||busy)return;setBusy(true);setError('');try{await postPendingHarvestStockTx({harvestId:pending.id,inventoryItemId:stockId},currentUser);notify('Rekonsiliasi stok berhasil. Panen diposting satu kali.');setPending(null);}catch(err){setError(err instanceof Error?err.message:'Gagal memposting stok.');}finally{setBusy(false);}};
-  const totalGross=harvests.reduce((s,h)=>s+h.grossWeightGrams,0);
-  const totalSaleable=harvests.reduce((s,h)=>s+h.saleableWeightGrams,0);
+  const totalGross=tools.dated.reduce((s,h)=>s+h.grossWeightGrams,0);
+  const totalSaleable=tools.dated.reduce((s,h)=>s+h.saleableWeightGrams,0);
   const save=async(e:React.FormEvent)=>{
     e.preventDefault();if(busy)return;setError('');
     if(!gradeWeights||!totals||totals.grossWeightGrams<=0){setError('Isi berat valid lebih dari nol. Gunakan maksimal 3 desimal kg.');return;}
@@ -79,7 +79,7 @@ export const HarvestingPage: React.FC=()=>{
   };
   return <div className="space-y-5">
     <PageHeader title="Realisasi Panen" subtitle="Berat aktual per grade, neraca massa otomatis, dan posting stok yang eksplisit." actions={can('harvest.record')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Catat Panen</Button>}/>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} tone="success"/><KpiCard label="Proporsi Reject" value={formatPercent(totalGross?harvests.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Proporsi Susut" value={formatPercent(totalGross?harvests.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} tone="success"/><KpiCard label="Proporsi Reject" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Proporsi Susut" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
     <Card padding="none" className="overflow-x-auto">{tools.bar}<table className="w-full text-sm whitespace-nowrap">
       <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal','Batch / Area','Tanaman','Grade A','Grade B','Off Grade','Rompesan','Bruto','Layak Jual','Reject','Susut','Stok','Catatan'].map(h=><th key={h} className="px-4 py-3 text-left font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
       <tbody className="divide-y divide-line">{tools.view.map(h=><tr key={h.id} {...tools.rowProps(h)}>{tools.cell(h)}

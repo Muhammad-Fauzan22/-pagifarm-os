@@ -74,7 +74,7 @@ export const ReceivablesPage: React.FC = () => {
   };
   type OpenRow = (typeof openInvoices)[number];
   const billTools = useRowTools<OpenRow>({
-    name: 'Tagihan', rows: openInvoices, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
+    name: 'Tagihan', date:x=>x.due, future:true, rows: openInvoices, id: (x) => x.invoice.id, label: (x) => x.invoice.invoiceNumber, editable: () => false,
     actions: (x) => [
       ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
       { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
@@ -96,7 +96,7 @@ export const ReceivablesPage: React.FC = () => {
   });
   const paymentRows = (payments ?? []).slice().sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
   const paymentTools = useRowTools<Payment>({
-    name: 'Riwayat pembayaran', rows: paymentRows, id: (p) => p.id, label: (p) => p.paymentCode,
+    name: 'Riwayat pembayaran', date:p=>p.paymentDate, rows: paymentRows, id: (p) => p.id, label: (p) => p.paymentCode,
     remove: manage && can('finance.manage') ? {
       verb: 'Batalkan', note: 'Sisa piutang bertambah kembali dan kas dikoreksi dengan transaksi pembalik. Catatan aslinya tetap tersimpan.',
       blocked: (p) => p.reversedAt ? 'Sudah dibatalkan.' : undefined,
@@ -107,8 +107,8 @@ export const ReceivablesPage: React.FC = () => {
   if (!can('receivables.view')) return <AccessDenied moduleName="Piutang" />;
   if (!invoices || !customers || !accounts || !payments) return <LoadingState />;
 
-  const totalOutstanding = openInvoices.reduce((s, x) => s + x.outstanding, 0);
-  const totalOverdue = openInvoices
+  const totalOutstanding = billTools.dated.reduce((s, x) => s + x.outstanding, 0);
+  const totalOverdue = billTools.dated
     .filter((x) => x.aging !== 'BELUM_JATUH_TEMPO')
     .reduce((s, x) => s + x.outstanding, 0);
 
@@ -145,7 +145,7 @@ export const ReceivablesPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <KpiCard label="Total Piutang Belum Tertagih" value={formatCurrency(totalOutstanding)} tone={totalOutstanding > 0 ? 'warning' : 'success'} />
         <KpiCard label="Total Jatuh Tempo" value={formatCurrency(totalOverdue)} tone={totalOverdue > 0 ? 'danger' : 'success'} />
-        <KpiCard label="Jumlah Faktur Aktif" value={`${openInvoices.length} faktur`} />
+        <KpiCard label="Jumlah Faktur Aktif" value={`${billTools.dated.length} faktur`} />
       </div>
 
       <Card padding="none" className="overflow-x-auto">

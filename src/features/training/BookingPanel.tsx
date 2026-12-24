@@ -48,7 +48,7 @@ export function BookingPanel(){
  const saveCell=async(e:TrainingEvent,patch:Partial<BookingInput>)=>{await saveBookingTx({...fieldsOf(e),...patch},currentUser);};
  const openClose=(e:TrainingEvent)=>{setError('');setClose({event:e,cancel:false,reason:'',expenseIdr:e.expenseIdr??0,teamFeeIdr:e.teamFeeIdr??0,marketingBudgetIdr:e.marketingBudgetIdr??0,primarySharePct:e.booking!.status==='COMPLETED'?e.primarySharePct:60});};
  const create=()=>{setError('');setForm(blank());};
- const tools=useRowTools<TrainingEvent>({name:'Booking pelatihan',rows:active,id:e=>e.id,label:e=>e.title,
+ const tools=useRowTools<TrainingEvent>({name:'Booking pelatihan', date:e=>e.eventDate, future:true,rows:active,id:e=>e.id,label:e=>e.title,
   open:manage?e=>{if(e.booking!.status==='BOOKED'){setError('');setForm(fieldsOf(e));}else if(e.booking!.status==='COMPLETED')openClose(e);else notify('Booking ini sudah dibatalkan.','info');}:undefined,
   create:manage?create:undefined,duplicate:manage?e=>{setError('');setForm({...fieldsOf(e),id:generateId(),expectedUpdatedAt:null,bookingDate:getJakartaToday(),eventDate:'',dpDueDate:'',dueDate:''});}:undefined,
   actions:e=>manage&&e.booking!.status==='BOOKED'?[{label:'Tandai sudah terlaksana…',icon:<CheckCheck size={16}/>,run:()=>openClose(e)}]:manage&&e.booking!.status==='COMPLETED'?[{label:'Koreksi biaya…',icon:<Coins size={16}/>,run:()=>openClose(e)}]:[],

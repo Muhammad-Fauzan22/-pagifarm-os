@@ -40,3 +40,14 @@
 | typecheck, lint, build demo, unit/regresi | LULUS, 281 tes |
 | SQL di Postgres sementara: salin, rusak lalu pulihkan utuh, tolak salinan rusak, masa simpan, hak akses | LULUS (data sintetis) |
 | pg_cron, database asli, kartu dalam mode cloud sungguhan | BELUM DIUJI, menunggu izin |
+
+## 24 Desember 2026 | cadangan aktif dan pilihan tanggal
+| Pemeriksaan | Hasil |
+|---|---|
+| Cadangan produksi: salinan pertama, jadwal, hak akses | LULUS (dibaca langsung dari database) |
+| Produksi 2.2.11: versi, database tujuan, halaman masuk | LULUS (tanpa login) |
+| typecheck, lint, build | LULUS |
+| Unit/regresi | LULUS, 305 tes |
+| Skrip kenyamanan 26 halaman, laptop dan HP | LULUS; Dashboard laptop 5,2 layar (batas skrip 5) |
+| Jadwal cadangan berjalan sendiri pukul 02.00 WIB | BELUM TERBUKTI, periksa 25 Des |
+| Aplikasi asli setelah login, HP fisik, peran selain Pemilik | BELUM DIUJI |

@@ -49,7 +49,7 @@ export const PackingPage: React.FC = () => {
     setError('');
     setModalOpen(true);
   };
-  const tools = useRowTools<PackingBatch>({name:'Pengemasan',create:can('packing.manage')?openNew:undefined,
+  const tools = useRowTools<PackingBatch>({name:'Pengemasan', date:b=>b.packingDate,create:can('packing.manage')?openNew:undefined,
     rows, id: (b) => b.id, label: (b) => b.packingCode,
     open: (row) => setEditing({ kind: 'packing', row }),
     locked: (_, c) => ['Dikemas','Sisa'].includes(c) ? 'Kolom “' + c + '” dihitung otomatis dari ukuran dan jumlah pack.' : ['Sumber Panen','Komoditas','Tanggal','Kode'].includes(c) ? 'Kolom “' + c + '” mengikuti panen yang dikemas. Bila salah, hapus batch ini lalu catat ulang.' : undefined,

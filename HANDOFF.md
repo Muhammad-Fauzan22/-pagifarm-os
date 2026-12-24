@@ -22,8 +22,13 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - `RemoveDialog`: `blocked` boleh berisi penjelasan, tautan, dan `cascade`. Hapus semai bersama catatan tanamnya memakai perintah yang sudah ada, satu per satu; bila yang kedua gagal, yang pertama tetap terhapus dan dialog menyebutkan alasannya.
 - `npm run qa:kenyamanan`: 26 halaman, laptop dan HP, sekitar 20 detik, hanya mencetak masalah.
 
-## Langkah 1.1 rencana: cadangan (kode selesai, BELUM aktif di produksi)
-- `supabase/handoff/0019_daily_backup.sql`: skema `pagifarm_backup`, jadwal pg_cron 02.00 WIB, 14 hari terakhir plus salinan pertama tiap bulan selama 6 bulan, latihan pemulihan tiap kali, fungsi `restore` khusus administrator. Tidak perlu deploy Edge. Perlu izin Muhammad.
+## Pilihan tanggal per grafik dan per tabel (24 Des)
+- `DateMenu` dan `Dated` di `src/components/ui/DateMenu.tsx`. `useRowTools` menerima `date` (menyaring sendiri), `period` (diatur halaman), `future` (tanggal mendatang), dan mengembalikan `dated` untuk kartu ringkasan. Filter bersama di atas Dashboard, Monitoring, dan Laporan dihapus.
+- `src/domain/positionAt.ts`: posisi pada tanggal akhir. Hasil null berarti riwayat tidak cukup; layar menulis tanda hubung dan alasannya, bukan angka perkiraan. Kapasitas meja, tanaman mati, siklus gagal, dan invoice yang dibatalkan tidak menyimpan tanggalnya.
+- Saldo awal satu akun kini memuat transaksi sebelum periode. Kartu Pemasukan dan Pengeluaran mengikuti halamannya. Halaman kas dan Monitoring baru dibagi bila lebih dari 300 baris; di bawah itu cari, urut, filter, dan total memakai semua baris.
+
+## Langkah 1.1 rencana: cadangan (AKTIF di produksi sejak 24 Des 08.17 WIB, tayang di 2.2.11, deploy 6b2c7307a769016e1e16ee26)
+- `supabase/handoff/0019_daily_backup.sql`: skema `pagifarm_backup`, jadwal pg_cron 02.00 WIB, 14 hari terakhir plus salinan pertama tiap bulan selama 6 bulan, latihan pemulihan tiap kali, fungsi `restore` khusus administrator. Tidak perlu deploy Edge. Diterapkan lewat migrasi `daily_backup`; salinan pertama identik dengan data asli dan lolos latihan pemulihan.
 - Kartu Cadangan data di Pengaturan (Pemilik): tanggal terakhir lewat RPC `pf_backup_status`, unduh file, dan periksa file. Tanpa migrasi, kartu menulis "belum diaktifkan".
 - Batasan: cadangan harian berada di database yang sama; salinan luar harus diunduh Pemilik. Isi website (CMS) dan akun masuk Supabase Auth tidak ikut.
 - `npm run qa:cadangan` menguji SQL di Postgres sementara (PGlite, `PF_PGLITE_MODULE`).

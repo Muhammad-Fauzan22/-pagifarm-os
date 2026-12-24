@@ -75,10 +75,6 @@ export const TrainingPage: React.FC = () => {
     if(isCloud)await cloudCommand("saveTraining",[{...next,expectedUpdatedAt:ev.updatedAt}]);else await db.trainingEvents.put({...next,updatedAt:new Date().toISOString()});
     notify("Riwayat pelatihan disimpan.");
   };
-  const totalRevenue = summaries.reduce((s, x) => s + x.summary.revenueIdr, 0);
-  const totalExpense = summaries.reduce((s, x) => s + x.totalCost, 0);
-  const totalProfit = totalRevenue - totalExpense;
-  const totalPrimary = summaries.reduce((s, x) => s + x.summary.primaryShareIdr, 0);
 
   const openNew = () => {
     setEditId(null);
@@ -160,8 +156,13 @@ export const TrainingPage: React.FC = () => {
     blocked: (ev: StoredTrainingEvent) => ev.booking ? 'Berasal dari booking yang sudah dikonfirmasi. Koreksi lewat bagian Booking.' : undefined,
     run: (ev: StoredTrainingEvent) => handleDelete(ev.id),
   } : undefined;
-  const doneTools = useRowTools<StoredTrainingEvent>({name:'Pelatihan terlaksana',create:manage?openNew:undefined, rows: summaries.map((s) => s.raw), id: (e) => e.id, label: (e) => e.title, locked: (e, c) => e.booking ? 'Program ini berasal dari booking. Ubah lewat tabel Booking di halaman ini.' : c === 'Profit Bersih' ? 'Profit dihitung otomatis dari pendapatan dan biaya.' : undefined, open: manage ? (e) => { if (e.booking) notify('Program dari booking dikoreksi lewat bagian Booking.', 'info'); else openEdit(e); } : undefined, remove: removal });
-  const historyTools = useRowTools<StoredTrainingEvent>({name:'Riwayat pelatihan', rows: history, id: (e) => e.id, label: (e) => e.title, open: manage ? openEdit : undefined, remove: removal });
+  const doneTools = useRowTools<StoredTrainingEvent>({name:'Pelatihan terlaksana', date:e=>e.eventDate,create:manage?openNew:undefined, rows: summaries.map((s) => s.raw), id: (e) => e.id, label: (e) => e.title, locked: (e, c) => e.booking ? 'Program ini berasal dari booking. Ubah lewat tabel Booking di halaman ini.' : c === 'Profit Bersih' ? 'Profit dihitung otomatis dari pendapatan dan biaya.' : undefined, open: manage ? (e) => { if (e.booking) notify('Program dari booking dikoreksi lewat bagian Booking.', 'info'); else openEdit(e); } : undefined, remove: removal });
+  const historyTools = useRowTools<StoredTrainingEvent>({name:'Riwayat pelatihan', date:e=>e.eventDate, rows: history, id: (e) => e.id, label: (e) => e.title, open: manage ? openEdit : undefined, remove: removal });
+  const inPeriod = new Set(doneTools.dated.map((e) => e.id)), counted = summaries.filter((x) => inPeriod.has(x.raw.id));
+  const totalRevenue = counted.reduce((s, x) => s + x.summary.revenueIdr, 0);
+  const totalExpense = counted.reduce((s, x) => s + x.totalCost, 0);
+  const totalProfit = totalRevenue - totalExpense;
+  const totalPrimary = counted.reduce((s, x) => s + x.summary.primaryShareIdr, 0);
 
   return (
     <div className="space-y-5">

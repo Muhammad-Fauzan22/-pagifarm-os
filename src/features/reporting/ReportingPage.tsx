@@ -21,14 +21,15 @@ import { exportToPdf } from '@/services/reporting/exportPdf';
 import { buildCsv, downloadBlob } from '@/utils/csv';
 import { buildSimpleZipBlob } from '@/utils/simpleZip';
 import { formatCurrency, formatDateShort, formatKg, getJakartaToday } from '@/utils/format';
-import { calculateOutstandingReceivable,cashLedgerAmount } from '@/domain/calculations';
+import { cashLedgerAmount } from '@/domain/calculations';
 import { Button, Card, LoadingState, PageHeader, Badge } from '@/components/ui';
-import { DateRangeControls } from '@/components/ui/DateRangeControls';
+import { DateMenu, Dated } from '@/components/ui/DateMenu';
+import { openIncidentsIn, positionDate, receivableOn } from '@/domain/positionAt';
 import { useReportDateRange } from '@/components/ui/useReportDateRange';
 import { monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
 import { monitoringExportValues } from '@/domain/monitoringMeasurements';
 import { MonitoringAnalyticsPanel } from '@/features/monitoring/MonitoringAnalyticsPanel';
-import { cashSummaryForRange, inDateRange, jakartaDateOfTimestamp } from '@/domain/dateRange';
+import { cashSummaryForRange, inDateRange, jakartaDateOfTimestamp, rangeLabel as labelOfRange, type DateRange } from '@/domain/dateRange';
 
 type ProcessingMode = 'local' | 'backend_optional';
 
@@ -41,7 +42,7 @@ const RISK_COLORS: Record<string, string> = {
 export const ReportingPage: React.FC = () => {
   const { can, notify, dataMode } = useApp();
   const [range, setRange] = useReportDateRange();
-  const rangeLabel = `${formatDateShort(range.start)} – ${formatDateShort(range.end)}`;
+  const rangeLabel = labelOfRange(range);
   const [busy, setBusy] = useState<string | null>(null);
   const [processingMode, setProcessingMode] = useState<ProcessingMode>('local');
 
@@ -51,6 +52,7 @@ export const ReportingPage: React.FC = () => {
   const allMonitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const allIncidents = useLiveQuery(() => db.incidents.toArray(), []);
   const inventory = useLiveQuery(() => db.inventoryItems.toArray(), []);
+  const payments = useLiveQuery(() => db.payments.toArray(), []);
   const allTransactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const invoices = useLiveQuery(() => db.invoices.toArray(), []);
@@ -61,48 +63,7 @@ export const ReportingPage: React.FC = () => {
   const transactions = useMemo(() => allTransactions?.filter(t => t.approvalStatus === 'DISETUJUI' && inDateRange(t.transactionDate, range)), [allTransactions, range]);
   const canFinance = can('reports.export_finance');
 
-  const harvestChartData = useMemo(() => {
-    if (!harvests) return [];
-    return harvests
-      .slice()
-      .sort((a, b) => a.harvestDate.localeCompare(b.harvestDate))
-      .map((h) => ({
-        label: h.harvestCode,
-        brutoKg: Number((h.grossWeightGrams / 1000).toFixed(1)),
-        layakJualKg: Number((h.saleableWeightGrams / 1000).toFixed(1)),
-        rejectKg: Number((h.rejectedWeightGrams / 1000).toFixed(1)),
-      }));
-  }, [harvests]);
-
-
-  const incidentChartData = useMemo(() => {
-    if (!incidents) return [];
-    const counts: Record<string, number> = { RENDAH: 0, SEDANG: 0, TINGGI: 0 };
-    incidents.forEach((inc) => {
-      counts[inc.riskLevel] = (counts[inc.riskLevel] ?? 0) + 1;
-    });
-    return ['RENDAH', 'SEDANG', 'TINGGI'].map((level) => ({
-      level,
-      label: level === 'RENDAH' ? 'Rendah' : level === 'SEDANG' ? 'Sedang' : 'Tinggi',
-      jumlah: counts[level] ?? 0,
-    }));
-  }, [incidents]);
-
-  const financeChartData = useMemo(() => {
-    if (!transactions || !canFinance) return [];
-    const map = new Map<string, { kategori: string; pemasukan: number; pengeluaran: number }>();
-    transactions
-      .filter((t) => t.approvalStatus !== 'DIBATALKAN')
-      .forEach((t) => {
-        const entry = map.get(t.category) ?? { kategori: t.category, pemasukan: 0, pengeluaran: 0 };
-        if (t.type === 'PEMASUKAN') entry.pemasukan += cashLedgerAmount(t);
-        if (t.type === 'PENGELUARAN') entry.pengeluaran += cashLedgerAmount(t);
-        map.set(t.category, entry);
-      });
-    return Array.from(map.values());
-  }, [transactions, canFinance]);
-
-  if (!allAreas || !harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !allTransactions || !accounts || !invoices) {
+  if (!allAreas || !harvests || !cycles || !monitoring || !incidents || !inventory || !transactions || !allTransactions || !accounts || !invoices || !payments || !allHarvests || !allMonitoring || !allIncidents) {
     return <LoadingState />;
   }
 
@@ -111,8 +72,23 @@ export const ReportingPage: React.FC = () => {
   const scopedCash = cashSummaryForRange(accounts, allTransactions, range);
   const filenameRange = `${range.start}_${range.end}`;
   const totalSaleableKg = harvests.reduce((s, h) => s + h.saleableWeightGrams, 0) / 1000;
-  const openIncidentsCount = incidents.filter((i) => i.status !== 'SELESAI').length;
   const lowStockCount = inventory.filter((i) => !i.stockInitializationPending && i.currentStock <= i.minStock).length;
+
+  const harvestChart = (period: DateRange) => allHarvests.filter((h) => inDateRange(h.harvestDate, period)).sort((a, b) => a.harvestDate.localeCompare(b.harvestDate))
+    .map((h) => ({ label: h.harvestCode, brutoKg: Number((h.grossWeightGrams / 1000).toFixed(1)), layakJualKg: Number((h.saleableWeightGrams / 1000).toFixed(1)), rejectKg: Number((h.rejectedWeightGrams / 1000).toFixed(1)) }));
+  const incidentChart = (period: DateRange) => (['RENDAH', 'SEDANG', 'TINGGI'] as const).map((level, i) => ({ level, label: ['Rendah', 'Sedang', 'Tinggi'][i], jumlah: allIncidents.filter((x) => x.riskLevel === level && inDateRange(jakartaDateOfTimestamp(x.detectedAt), period)).length }));
+  const financeChart = (period: DateRange) => {
+    const map = new Map<string, { kategori: string; pemasukan: number; pengeluaran: number }>();
+    for (const t of allTransactions) {
+      if (t.approvalStatus !== 'DISETUJUI' || !inDateRange(t.transactionDate, period)) continue;
+      const entry = map.get(t.category) ?? { kategori: t.category, pemasukan: 0, pengeluaran: 0 };
+      if (t.type === 'PEMASUKAN') entry.pemasukan += cashLedgerAmount(t);
+      if (t.type === 'PENGELUARAN') entry.pengeluaran += cashLedgerAmount(t);
+      map.set(t.category, entry);
+    }
+    return [...map.values()];
+  };
+  const receivableDate = positionDate(range, today), receivable = receivableOn(invoices, payments, receivableDate, today);
 
   const runExport = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
@@ -367,7 +343,7 @@ export const ReportingPage: React.FC = () => {
                   ['Kas Masuk', s.cashInflowIdr],
                   ['Kas Keluar', s.cashOutflowIdr],
                   ['Saldo Akhir', s.closingBalanceIdr],
-                  ['Piutang Aktif Saat Ini', invoices.reduce((acc, inv) => acc + calculateOutstandingReceivable(inv), 0)],
+                  [`Piutang per ${formatDateShort(receivableDate)}`, receivable ?? 'Riwayat sebagian invoice tidak lengkap'],
                 ],
                 columns: [
                   { header: 'Kode', key: 'code', width: 14 },
@@ -487,11 +463,6 @@ export const ReportingPage: React.FC = () => {
         }
       />
 
-      <Card className="space-y-2">
-        <DateRangeControls value={range} onChange={setRange} />
-        <p className="text-xs text-ink-muted">Periode aktif: {rangeLabel}. Ekspor dan grafik mengikuti periode; persediaan dan piutang aktif adalah posisi saat ini.</p>
-      </Card>
-
       {processingMode === 'backend_optional' && (
         <Card className="border-sky-300/60 bg-sky-50/40 dark:bg-sky-950/20 space-y-2 text-xs text-ink-secondary">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -515,40 +486,38 @@ export const ReportingPage: React.FC = () => {
       )}
 
       {/* Summary KPI Row */}
+      <Dated title="Ringkasan" desc="Stok selalu keadaan hari ini.">{(period) => (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card padding="sm">
           <div className="text-xs text-ink-muted">Total Panen Layak Jual</div>
           <div className="text-xl font-bold text-forest tabular-nums mt-0.5">
-            {formatKg(totalSaleableKg)}
+            {formatKg(allHarvests.filter((h) => inDateRange(h.harvestDate, period)).reduce((n, h) => n + h.saleableWeightGrams, 0) / 1000)}
           </div>
         </Card>
         <Card padding="sm">
           <div className="text-xs text-ink-muted">Inspeksi Kualitas Air</div>
           <div className="text-xl font-bold text-ink tabular-nums mt-0.5">
-            {monitoring.length}
+            {allMonitoring.filter((m) => inDateRange(m.inspectionDate, period)).length}
           </div>
         </Card>
         <Card padding="sm">
           <div className="text-xs text-ink-muted">Temuan Periode Belum Selesai</div>
           <div className="text-xl font-bold text-amber-600 tabular-nums mt-0.5">
-            {openIncidentsCount}
+            {openIncidentsIn(allIncidents, period).length}
           </div>
         </Card>
         <Card padding="sm">
-          <div className="text-xs text-ink-muted">SKU Stok Minimum Terkini</div>
+          <div className="text-xs text-ink-muted">SKU Stok Minimum Hari Ini</div>
           <div className="text-xl font-bold text-status-danger tabular-nums mt-0.5">
             {lowStockCount}
           </div>
         </Card>
       </div>
+      )}</Dated>
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Grafik Realisasi Panen (kg)</h2>
-            <p className="text-xs text-ink-muted">Perbandingan berat bruto, layak jual, dan reject pada periode terpilih.</p>
-          </div>
+        <Card><Dated title="Grafik Realisasi Panen (kg)" desc="Perbandingan berat bruto, layak jual, dan reject pada periode terpilih.">{(period) => { const harvestChartData = harvestChart(period); return (
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={harvestChartData}>
@@ -563,15 +532,11 @@ export const ReportingPage: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Card>
+          ); }}</Dated></Card>
 
-        <MonitoringAnalyticsPanel range={range}/>
+        <MonitoringAnalyticsPanel/>
 
-        <Card className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Distribusi Temuan per Risiko</h2>
-            <p className="text-xs text-ink-muted">Jumlah insiden operasional berdasarkan tingkat risiko.</p>
-          </div>
+        <Card><Dated title="Distribusi Temuan per Risiko" desc="Jumlah insiden operasional berdasarkan tingkat risiko.">{(period) => { const incidentChartData = incidentChart(period); return (
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={incidentChartData}>
@@ -587,14 +552,10 @@ export const ReportingPage: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Card>
+          ); }}</Dated></Card>
 
         {canFinance && (
-          <Card className="space-y-3">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Arus Kas per Kategori (IDR)</h2>
-              <p className="text-xs text-ink-muted">Perbandingan pemasukan dan pengeluaran terverifikasi per kategori.</p>
-            </div>
+          <Card><Dated title="Arus Kas per Kategori (IDR)" desc="Perbandingan pemasukan dan pengeluaran terverifikasi per kategori.">{(period) => { const financeChartData = financeChart(period); return (
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={financeChartData}>
@@ -608,11 +569,12 @@ export const ReportingPage: React.FC = () => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </Card>
+          ); }}</Dated></Card>
         )}
       </div>
 
       {/* Export Cards */}
+      <div className="flex flex-wrap items-center gap-3"><h2 className="text-base font-semibold text-ink">Unduh laporan</h2><DateMenu name="laporan yang diunduh" value={range} onChange={setRange}/></div>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
         <div className="text-xs text-ink-secondary">
           Paket arsip periode aktif <strong>{rangeLabel}</strong> ({canFinance ? "5 file CSV termasuk Arus Kas" : "4 file CSV operasional"}).

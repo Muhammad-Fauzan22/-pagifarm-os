@@ -11,6 +11,8 @@ import {CellChangesDialog,ColumnFilterDialog,ColumnStatsDialog,ReplaceDialog,Row
 import {CELL_MOVE,CELL_SAVED,cellHandle,saveCell,type CellHandle,type CellSaved} from './grid/cellHandles';
 import {useCellRange} from './grid/useCellRange';
 import {cellText,dataCells,useGridView,type GridColumn} from './grid/useGridView';
+import {DateMenu} from './DateMenu';
+import {ALL_DATES,dayOf,inDateRange,isAllDates,type DateRange} from '@/domain/dateRange';
 
 type RemoveConfig<T>={verb?:RemoveVerb;note:string;askReason?:boolean;blocked?:(row:T)=>Blocked|undefined;confirm?:(row:T)=>string|undefined;run:(row:T,reason:string)=>Promise<unknown>;
  /** Urutan proses bila catatan saling bergantung, mis. pengemasan terbaru dahulu. */
@@ -22,6 +24,12 @@ export type RowToolsConfig<T>={
  rows:T[];id:(row:T)=>string;label:(row:T)=>string;
  /** Tabel yang hanya memuat satu halaman data: urut, cari, dan filter dimatikan supaya hasilnya tidak menyesatkan. */
  paged?:boolean;
+ /** Tanggal catatan. Bila diisi, menu tabel punya pilihan tanggal sendiri. */
+ date?:(row:T)=>string|null|undefined;
+ /** Tabel berisi tanggal yang akan datang, misalnya perkiraan panen atau jatuh tempo. */
+ future?:boolean;
+ /** Pilihan tanggal yang diatur halaman, untuk tabel yang datanya dihitung atau dipotong per halaman. */
+ period?:{value:DateRange;onChange:(range:DateRange)=>void};
  open?:(row:T)=>void;
  /** Klik dua kali membuka baris. Hanya untuk tabel ringkasan yang barisnya memang tautan. */
  openOnDouble?:boolean;
@@ -44,7 +52,7 @@ const PASTE_LIMIT=300;
 const icon=(I:typeof Copy)=><I size={16}/>;
 const shownValue=(h:CellHandle,value:string)=>h.options?.find(o=>o.value===value)?.label??value;
 
-export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locked,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
+export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,paged,open,openOnDouble,locked,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
  const {notify,can}=useApp();
  const [picked,setPicked]=useState<ReadonlySet<string>>(new Set());
  const [menu,setMenu]=useState<MenuState|null>(null);
@@ -56,6 +64,8 @@ export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locke
  const anchor=useRef<string|null>(null),press=useRef<ReturnType<typeof setTimeout>|null>(null),held=useRef(false);
  const idRef=useRef(id);idRef.current=id;
  const stableId=useCallback((r:T)=>idRef.current(r),[]);
+ const [ownPeriod,setOwnPeriod]=useState<DateRange>(ALL_DATES);
+ const dated=date&&!period&&!isAllDates(ownPeriod),rows=dated?allRows.filter(r=>inDateRange(dayOf(date(r)),ownPeriod)):allRows;
  const grid=useGridView(name,rows,stableId);
  const {table,columns}=grid,shown=grid.visible;
  const selected=shown.filter(r=>picked.has(id(r)));
@@ -300,10 +310,12 @@ export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locke
   <style>{grid.css}</style>
   <div role="toolbar" aria-label={'Menu tabel '+name} className="flex items-center gap-x-1 overflow-x-auto">
   {bars.map(([text,groups])=><button key={text} type="button" aria-haspopup="menu" className="shrink-0 rounded-input px-2.5 min-h-[44px] sm:min-h-[32px] hover:bg-forest-surface" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({x:r.left,y:r.bottom+2,title:text,groups:groups()});}}>{text}</button>)}
-  {!paged&&<label className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px]"><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder="Cari di tabel" className="w-32 min-w-0 bg-transparent text-sm outline-none" value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
+  <span className="ml-auto"/>
+  {(date||period)&&<span className="order-first shrink-0 sm:order-none"><DateMenu name={name} value={period?.value??ownPeriod} onChange={period?.onChange??setOwnPeriod} future={future}/></span>}
+  {!paged&&<label className="inline-flex shrink-0 items-center gap-1.5 rounded-input border border-line px-2 min-h-[36px] sm:min-h-[32px]"><Search size={14} className="shrink-0 text-ink-muted"/><input type="search" aria-label={'Cari di tabel '+name} placeholder="Cari di tabel" className="w-32 min-w-0 bg-transparent text-sm outline-none" value={grid.query} onChange={e=>grid.setQuery(e.target.value)}/></label>}
   </div>
-  {(grid.active||hiddenCount>0)&&<div className="flex w-full flex-wrap items-center gap-1.5 py-1">
-   {grid.active&&<span role="status" className="text-xs text-ink-secondary">{shown.length} dari {rows.length} baris</span>}
+  {(grid.active||hiddenCount>0||dated)&&<div className="flex w-full flex-wrap items-center gap-1.5 py-1">
+   {(grid.active||dated)&&<span role="status" className="text-xs text-ink-secondary">{shown.length} dari {allRows.length} baris</span>}
    {grid.sort&&chip('sort','Urut: '+(columns[grid.sort.column]?.title??'')+(grid.sort.direction===1?' ↑':' ↓'),'Hapus urutan',()=>grid.setSort(null))}
    {[...grid.filters].map(([i,v])=>chip('f'+i,(columns[i]?.title??'')+': '+(v.size===1?[...v][0]||'(kosong)':v.size+' nilai'),'Hapus filter '+(columns[i]?.title??''),()=>grid.setFilter(i,null)))}
    {hiddenCount>0&&chip('hidden',hiddenCount+' kolom disembunyikan','Tampilkan semua kolom',()=>grid.updatePrefs({hidden:[]}))}
@@ -336,5 +348,5 @@ export function useRowTools<T>({name,rows,id,label,paged,open,openOnDouble,locke
   {dialog?.kind==='history'&&<RowHistoryDialog title={dialog.label} entityId={dialog.id} onClose={()=>setDialog(null)}/>}
   {dialog?.kind==='changes'&&<CellChangesDialog title={dialog.title} note={dialog.note} changes={dialog.changes} onClose={()=>setDialog(null)} onDone={saved=>{if(!saved.length)return;notify(saved.length+' sel disimpan.');setRedo([]);setUndo(old=>[...old.slice(-19),saved.map(({handle,from,to})=>({handle,from,to}))]);}}/>}
  </>;
- return {head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,selected};
+ return {head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,dated:rows,selected};
 }
