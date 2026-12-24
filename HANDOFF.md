@@ -51,6 +51,13 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
+## Salinan data kebun di HP (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- Muhammad memilih "Data kebun saja" (25 Des): hanya meja, tanaman, dan monitoring 30 hari yang disimpan di HP. Data pelanggan dan keuangan tidak ikut.
+- `src/repositories/cloud/fieldCopy.ts`: daftar tabel dan kolom yang boleh ditulis (`COLUMNS`). Kolom baru tidak ikut kecuali ditambahkan di sana. Disimpan di IndexedDB `PagiFarmOS_SalinanKebun`; data lengkap tetap hanya di memori.
+- Hanya untuk akun yang boleh mencatat monitoring. Berlaku 3 hari. Dihapus saat keluar, sesi berakhir, ganti akun, atau server menolak (401/403).
+- `openFieldCopy` di `client.ts` memuat salinan saat tanpa internet, server terganggu, atau belum menjawab dalam 5 detik. `fieldCopyAt` di AppContext membatasi hak ke `FIELD_PERMISSIONS`; Beranda diarahkan ke putaran Monitoring sampai server menjawab.
+- Aplikasi harus pernah dibuka dan masuk dengan internet lebih dulu. Mengedit selain catatan monitoring tetap memerlukan internet.
+
 ## Semua "Pelajaran untuk PagiFarm" (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
 - Dasar: 2db785b (2.2.19 tayang). Tidak ada perubahan server, SQL, atau bundel Edge. Rilis dengan `VITE_SERVER_READY=19` dan `VITE_INCIDENT_PHOTOS=1`.
 - Satu keadaan per meja (`src/domain/areaCondition.ts`): dipakai Peta Kebun, halaman meja (QR), dan Monitoring. Warna denah sekarang mengikuti keadaan ini, bukan `operationalStatus`.
@@ -75,7 +82,7 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Bagian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice, retur, langganan, permintaan belanja, template invoice, monitoring tanpa internet) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
 - Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
-- Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Antrean monitoring hanya bekerja bila aplikasi sudah terbuka saat internet putus.
+- Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Sejak salinan data kebun, antrean juga bekerja saat aplikasi dibuka tanpa internet.
 - Pemasangan server: `npx -y supabase@latest functions deploy pagifarm-api --project-ref <ref> --no-verify-jwt --use-api --yes` dari repo, setelah `npm run build:edge`; server asli perlu izin Muhammad tiap kali.
 - Langkah 1.5 ditulis dan lulus uji Edge terisolasi (`src/domain/concurrentSave.ts`), terpasang di server uji (v6) 24 Des, dan di server asli sejak 24 Des (`pagifarm-api` versi 20, izin Muhammad 13:15 UTC). Kembali ke versi 19: bundel di commit d94f71e (cabang `release/2.2.18`). Tanpa perubahan aplikasi.
 - Tersisa: 1.3 aplikasi uji coba, 1.4 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.

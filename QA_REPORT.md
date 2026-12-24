@@ -71,3 +71,13 @@
 | Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS. Aturan untuk meja di denah diganti: tidak saling menutupi dan minimal 20 px, karena aturan 44 px membuat meja bertumpuk di HP |
 | Browser mode server dengan server tiruan: masuk, sinyal mati, buka halaman kebun, catat monitoring tertunda | LULUS |
 | Produksi, server asli, HP fisik | BELUM DIUJI |
+
+## 25 Desember 2026 | Salinan data kebun di HP (cabang claude/project-thread-ftginq)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo dan build mode server | LULUS |
+| Unit/regresi | LULUS, 424 tes. Satu tes tabel Monitoring melewati batas 5 detik saat semua pemeriksaan berjalan bersamaan, lulus saat berkasnya diulang sendiri |
+| Isi salinan tanpa pelanggan, keuangan, invoice; akun lain, lewat 3 hari, ditolak server, keluar | LULUS (unit) |
+| Browser mode server dengan server tiruan: buka dari awal tanpa internet dengan sesi kedaluwarsa, halaman meja, catat monitoring, terkirim saat internet kembali, server tak terjangkau, ditolak server | LULUS |
+| Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS |
+| Produksi, server asli, HP fisik (Android dan iPhone) | BELUM DIUJI |

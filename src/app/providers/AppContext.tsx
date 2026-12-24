@@ -13,9 +13,10 @@ import {
   validateSessionToken,
   writeAuditLog,
 } from '@/repositories/local/store';
-import { cloudClient, cloudLogin, cloudLogout, cloudRefresh, cloudCommand, onCloudUser, observeCloudAuth } from '@/repositories/cloud/client';
+import { cloudClient, cloudLogin, cloudLogout, cloudRefresh, cloudCommand, onCloudUser, observeCloudAuth, openFieldCopy, ServerRejected } from '@/repositories/cloud/client';
 import { db } from '@/repositories/local/db';
 import { hasPermission, type Permission } from '@/domain/policies';
+import { FIELD_PERMISSIONS } from '@/repositories/cloud/fieldCopy';
 import type { DataMode, StaffProfile } from '@/types/entities';
 
 interface ToastMessage {
@@ -29,6 +30,8 @@ interface AppContextValue {
   isReady: boolean;
   isOnline: boolean;
   isAuthenticated: boolean;
+  /** Terisi bila yang terbuka hanya salinan data kebun di perangkat, beserta waktu salinannya. */
+  fieldCopyAt?: string | null;
   needsOwnerSetup: boolean;
   currentUser: StaffProfile;
   setupOwner: (input: {
@@ -69,6 +72,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentUser, setCurrentUser] = useState<StaffProfile>(EMPTY_USER);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [needsOwnerSetup, setNeedsOwnerSetup] = useState(false);
+  const [fieldCopyAt, setFieldCopyAt] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [todayVersion, setTodayVersion] = useState(0);
 
@@ -114,19 +118,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
       if (appEnv.dataMode === 'supabase' && appEnv.isSupabaseConfigured) {
-        try {
-          const { data } = await cloudClient().auth.getSession();
-          if (data.session) {
-            const user = await cloudRefresh();
-            if (active) { setCurrentUser(user); setIsAuthenticated(true); }
-          }
-        } catch { /* Fail closed, login screen remains available. */ }
+        const copy = await openFieldCopy().catch(() => null);
+        const showCopy = () => { if (copy && active) { setCurrentUser(copy.user); setFieldCopyAt(copy.at); setIsAuthenticated(true); setIsReady(true); } };
+        if (!navigator.onLine) showCopy();
+        else {
+          // Sinyal lemah bisa membuat server lama menjawab, jadi salinan ditampilkan dulu dan disegarkan sesudahnya.
+          const slow = copy ? setTimeout(showCopy, 5000) : undefined;
+          try {
+            const { data, error } = await cloudClient().auth.getSession();
+            if (data.session) {
+              const user = await cloudRefresh();
+              if (active) { setCurrentUser(user); setFieldCopyAt(null); setIsAuthenticated(true); }
+            } else if (error?.name === 'AuthRetryableFetchError') showCopy();
+          } catch (e) {
+            // Penolakan server tetap menuju layar masuk. Hanya gangguan jaringan atau server yang membuka salinan.
+            if (!(e instanceof ServerRejected) || e.status >= 500) { if (await openFieldCopy().catch(() => null)) showCopy(); }
+          } finally { clearTimeout(slow); }
+        }
       }
       if (active) setIsReady(true);
     }
     const unsub = onCloudUser(user => {
       if (!active) return;
       setCurrentUser(user ?? EMPTY_USER);
+      setFieldCopyAt(null);
       setIsAuthenticated(Boolean(user));
     });
     const stopAuth = appEnv.dataMode === 'supabase' && appEnv.isSupabaseConfigured ? observeCloudAuth() : undefined;
@@ -223,6 +238,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const can = useCallback(
     (permission: Permission) => {
       if (!isAuthenticated || currentUser.mustChangePassword) return false;
+      if (fieldCopyAt && !FIELD_PERMISSIONS.has(permission)) return false;
       return hasPermission(
         currentUser.role,
         permission,
@@ -230,7 +246,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentUser.permissionOverrides
       );
     },
-    [isAuthenticated, currentUser.role, currentUser.financeDelegated, currentUser.permissionOverrides, currentUser.mustChangePassword]
+    [isAuthenticated, fieldCopyAt, currentUser.role, currentUser.financeDelegated, currentUser.permissionOverrides, currentUser.mustChangePassword]
   );
 
   useEffect(() => {
@@ -261,6 +277,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isReady,
         isOnline,
         isAuthenticated,
+        fieldCopyAt,
         needsOwnerSetup,
         currentUser,
         setupOwner,

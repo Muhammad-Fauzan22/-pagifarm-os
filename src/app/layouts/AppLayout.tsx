@@ -46,10 +46,11 @@ const PhoneLink = ({ item: { to, label, icon: Icon } }: { item: NavItem }) => (
   </NavLink>
 );
 
+const copyTime = (iso: string) => formatDateShort(getJakartaToday(new Date(iso))) + ' pukul ' + getJakartaTime(new Date(iso)).slice(0, 5).replace(':', '.');
 export const AppLayout: React.FC = () => {
   const uploading=useMediaUpload();
   const sync=React.useSyncExternalStore(subscribeSync,readSync);
-  const { dataMode, isOnline, currentUser, logout, can } = useApp();
+  const { dataMode, isOnline, fieldCopyAt, currentUser, logout, can } = useApp();
   const openLink = useNavigate();
   useEffect(() => { void claimDevice().catch(() => undefined); }, [currentUser.id]);
   useEffect(() => {
@@ -216,10 +217,15 @@ export const AppLayout: React.FC = () => {
 
         {/* Offline Banner */}
         <PendingMonitoringSender />
-        {!isOnline && (
+        {fieldCopyAt ? (
+          <div role="status" className="bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 flex items-center gap-2 no-print">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>Belum terhubung. Yang tampil salinan data kebun {copyTime(fieldCopyAt)}. Monitoring tetap bisa dicatat dan terkirim sendiri nanti. Menu lain kembali setelah ada internet.</span>
+          </div>
+        ) : !isOnline && (
           <div className="bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 flex items-center gap-2 no-print">
             <WifiOff className="w-4 h-4 shrink-0" />
-            <span>{dataMode === 'supabase' && lastSyncedAt() ? 'Data terakhir diperbarui ' + formatDateShort(getJakartaToday(new Date(lastSyncedAt()!))) + ' pukul ' + getJakartaTime(new Date(lastSyncedAt()!)).slice(0, 5).replace(':', '.') + '. ' : ''}{serverReady ? 'Sedang offline. Catatan monitoring tetap bisa disimpan dan terkirim sendiri nanti; perubahan lain menunggu internet.' : 'Sedang offline. Perubahan belum bisa disimpan sampai internet tersambung.'}</span>
+            <span>{dataMode === 'supabase' && lastSyncedAt() ? 'Data terakhir diperbarui ' + copyTime(lastSyncedAt()!) + '. ' : ''}{serverReady ? 'Sedang offline. Catatan monitoring tetap bisa disimpan dan terkirim sendiri nanti; perubahan lain menunggu internet.' : 'Sedang offline. Perubahan belum bisa disimpan sampai internet tersambung.'}</span>
           </div>
         )}
 
