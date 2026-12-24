@@ -37,6 +37,8 @@ export interface InvoiceDocumentInput {
   paymentLines?: string[];
   signer?: string;
   contactPhone?: string;
+  /** Barang, satuan, dan harga yang sama dari beberapa pesanan ditulis dalam satu baris. */
+  combine?: boolean;
 }
 
 const TITLES: Record<InvoiceDocumentKind, string> = {
@@ -69,7 +71,7 @@ function statusLabel(invoice: Invoice, outstanding: number): string {
   return invoice.paidAmountIdr > 0 ? 'Dibayar sebagian' : 'Belum dibayar';
 }
 
-export function buildInvoiceDocument({ invoice, customer, orders = [], event, kind: requested, paymentLines = [], signer = 'Supervisor Pagi Farm', contactPhone }: InvoiceDocumentInput): InvoiceDocument {
+export function buildInvoiceDocument({ invoice, customer, orders = [], event, kind: requested, paymentLines = [], signer = 'Supervisor Pagi Farm', contactPhone, combine }: InvoiceDocumentInput): InvoiceDocument {
   const training = !!invoice.trainingEventId;
   const booking = event?.booking;
   if (event && event.id !== invoice.trainingEventId) throw new Error('Data pelatihan tidak sesuai dengan faktur.');
@@ -104,6 +106,15 @@ export function buildInvoiceDocument({ invoice, customer, orders = [], event, ki
         subtotalIdr: kind === 'GABUNGAN' ? order.totalIdr : undefined,
       });
     }
+  }
+
+  if (combine && !training && sections.length) {
+    const merged = new Map<string, SalesOrderItem>(), ids = invoice.salesOrderIds ?? [invoice.salesOrderId];
+    for (const item of ids.flatMap(id => orders.find(o => o.id === id)?.items ?? [])) {
+      const key = [item.productName, item.priceBasis, item.packWeightGrams ?? '', item.unitPriceIdr].join('|'), old = merged.get(key);
+      merged.set(key, old ? { ...old, quantityKg: Math.round((old.quantityKg + item.quantityKg) * 1000) / 1000, packCount: (old.packCount ?? 0) + (item.packCount ?? 0), subtotalIdr: old.subtotalIdr + item.subtotalIdr } : item);
+    }
+    sections.splice(0, sections.length, { rows: [...merged.values()].map(itemRow) });
   }
 
   // Selisih ditampilkan terbuka, tidak disembunyikan: total resmi tetap yang berlaku.

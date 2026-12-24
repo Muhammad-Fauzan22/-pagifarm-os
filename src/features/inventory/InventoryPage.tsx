@@ -1,3 +1,5 @@
+import { serverReady } from '@/app/serverReady';
+import { RequestsPanel } from '@/features/purchasing/RequestsPanel';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
@@ -26,7 +28,7 @@ export const InventoryPage: React.FC = () => {
   const staff = useLiveQuery(() => db.staff.toArray(), []);
   const [use, setUse] = useState<{ kind: UseKind; itemIds?: string[] } | null>(null);
   const [counting, setCounting] = useState(false);
-  const [tab, setTab] = useState<'STOCK' | 'HISTORY' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
+  const [tab, setTab] = useState<'STOCK' | 'HISTORY' | 'REQUESTS' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
   const [search, setSearch] = useState('');
   const [itemOpen, setItemOpen] = useState(false);
   const [newItem, setNewItem] = useState({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:''});
@@ -86,6 +88,7 @@ export const InventoryPage: React.FC = () => {
         {([
           { k: 'STOCK', l: 'Persediaan (AB Mix / Benih)' },
           { k: 'HISTORY', l: 'Riwayat Stok' },
+          ...(serverReady ? [{ k: 'REQUESTS', l: 'Permintaan Belanja' }] as const : []),
           { k: 'OFFICE', l: 'Aset Kantor' },
           { k: 'FARM', l: 'Sarana Kebun' },
           { k: 'ELECTRIC', l: 'Listrik (kWh)' },
@@ -104,6 +107,7 @@ export const InventoryPage: React.FC = () => {
       </div>
 
       {tab === 'HISTORY' && <StockHistory items={items} movements={movements ?? []} staff={staff ?? []} create={manage ? () => setUse({ kind: 'USE' }) : undefined} />}
+      {tab === 'REQUESTS' && <RequestsPanel />}
       {tab === 'OFFICE' && <WorktablePanel key="office" group="office"/>}
       {tab === 'FARM' && <WorktablePanel key="facilities" group="facilities"/>}
       {tab === 'ELECTRIC' && <WorktablePanel key="electricity" group="electricity"/>}

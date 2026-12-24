@@ -58,6 +58,16 @@ try{
  await req('dispatchSalesPartialTx',[{...d,requestId:randomUUID(),items:[{...d.items[0],quantityGrams:500}]}]);
  assert.equal(payload.inventoryItems[0].currentStock,.25);assert.deepEqual(payload.invoices[0],invoice);
  console.log('PASS compiled Edge dispatch retries and unchanged invoice');
+ const ret={requestId:randomUUID(),salesOrderId:sale.requestId,returnDate:today,reason:'QA return',restock:true,credit:true,items:[{lineIndex:0,quantityGrams:250}]};
+ await req('recordSalesReturnTx',[ret],'qa-op',version,403);await req('recordSalesReturnTx',[ret]);await req('recordSalesReturnTx',[ret]);
+ assert.equal(payload.inventoryItems[0].currentStock,.5);assert.equal(payload.invoices[0].creditAmountIdr,10000);
+ await req('recordSalesReturnTx',[{...ret,requestId:randomUUID(),items:[{lineIndex:0,quantityGrams:750}]}],undefined,version,400);
+ await req('reverseSalesReturnTx',[{salesOrderId:sale.requestId,returnId:ret.requestId,reason:'QA undo'}]);assert.equal(payload.inventoryItems[0].currentStock,.25);assert.equal(payload.invoices[0].creditAmountIdr,0);
+ payload.settings=payload.settings?.length?payload.settings:[{id:'qa-settings'}];
+ const wish={group:'requests',id:randomUUID(),expectedUpdatedAt:null,archive:false,values:{date:today,item:'Net pot',qty:5,unit:'pcs',reason:'',status:'Disetujui',by:'qa-op',decision:''}};
+ await req('saveWorktableRow',[wish],'qa-op',version,403);await req('saveWorktableRow',[{...wish,values:{...wish.values,status:'Menunggu'}}],'qa-op');
+ const asked=payload.settings[0].worktables.requests[0];await req('saveWorktableRow',[{...wish,expectedUpdatedAt:asked.updatedAt}],'qa-op',version,403);await req('saveWorktableRow',[{...wish,expectedUpdatedAt:asked.updatedAt}]);
+ console.log('PASS compiled Edge sales returns and purchase request approval');
  const pay={requestId:randomUUID(),purchaseId:purchase.requestId,paymentDate:today,amountIdr:10000,source:'FARM_CASH',cashAccountId:'cash',paidByStaffId:null,method:'TUNAI',notes:'QA ONLY'};
  await req('payPurchaseV2Tx',[pay]);const rev={requestId:randomUUID(),purchaseId:purchase.requestId,purchasePaymentId:pay.requestId,reason:'QA correction'};
  await req('reversePurchasePaymentTx',[rev],'qa-op',version,403);
@@ -74,6 +84,10 @@ try{
  await req('correctMonitoringTx',[correction]);await req('correctMonitoringTx',[correction]);
  assert.equal(payload.monitoringLogs.length,1);assert.equal(payload.monitoringLogs[0].phAfter,6.6);assert.equal(payload.monitoringLogs[0].correctionHistory.length,1);
  await req('correctMonitoringTx',[{...correction,requestId:randomUUID(),fields:{phAfter:6.8}}],'qa-owner',version,409);
+ const late=new Date();late.setHours(late.getHours()-2);const none='TIDAK_TERCATAT',sent={requestId:randomUUID(),recordedAt:late.toISOString(),inspectionDate:today,shift:'SORE',areaId:'qa-area',phBefore:null,ppmBefore:null,nutrientAddedMl:null,phUpAddedMl:null,phDownAddedMl:null,phAfter:6.2,ppmAfter:null,pumpCondition:none,waterCirculation:none,gullyCleanliness:none,areaCleanliness:none,plantCondition:none};
+ await req('createMonitoringLogV2Tx',[sent],'qa-op');await req('createMonitoringLogV2Tx',[sent],'qa-op');assert.equal(payload.monitoringLogs.filter(l=>l.id===sent.requestId).length,1);
+ await req('createMonitoringLogV2Tx',[{...sent,requestId:randomUUID()}],'qa-op',version,400);payload.monitoringLogs=payload.monitoringLogs.filter(l=>l.id!==sent.requestId);
+ console.log('PASS compiled Edge delayed monitoring record is stored once');
  console.log('PASS compiled Edge monitoring row authorization, correction, replay and stale revision');
  const draftPurchase={...purchase,requestId:randomUUID()};const pd=(await req('createPurchaseV2Tx',[draftPurchase])).result;
  const pc={id:pd.id,expectedUpdatedAt:pd.createdAt,reason:'QA unit price correction',data:{...draftPurchase,requestId:randomUUID(),items:[{...draftPurchase.items[0],unitPriceIdr:12000}]}};

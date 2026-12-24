@@ -6,6 +6,7 @@ import {editOperationalRowTx as editOperationalLocal} from './operationalRowEngi
 import * as monitoringCorrections from './monitoringCorrectionEngine';
 import * as master from './masterDataEngine';
 import * as demoMaster from './demoMasterCreateEngine';
+import * as returns from './salesReturnEngine';
 import * as commerce from './commerceEngine';
 import { isCloud, cloudCommand } from '../cloud/client';
 export { SESSION_TTL_MS, MAX_LOGIN_FAILURES, ensureDemoDataSeeded, hasOwnerWithPassword, clearDemoDatabase, resetDemoDatabase, writeAuditLog, setupInitialOwnerTx, validateSessionToken, revokeSessionToken, authenticateUser, changeOwnPasswordTx, reconcileInventoryBalance } from './engine';
@@ -109,3 +110,5 @@ export const removeManagedRowTx:typeof removeManagedLocal=(input,actor)=>isCloud
 export const removeOperationalRowTx:typeof removeOperationalLocal=(input,actor)=>isCloud?cloudCommand('removeOperationalRowTx',[input]):trackCriticalWork(()=>removeOperationalLocal(input,actor));
 export const setTaskStatusTx: typeof setTaskStatusLocal = (...args) => isCloud ? cloudCommand('taskStatus', args.slice(0, 2)) : trackCriticalWork(() => setTaskStatusLocal(...args));
 export const setTaskStepTx: typeof setTaskStepLocal = (...args) => isCloud ? cloudCommand('taskStep', args.slice(0, 3)) : trackCriticalWork(() => setTaskStepLocal(...args));
+export const recordSalesReturnTx:typeof returns.recordSalesReturnTx=(...args)=>isCloud?cloudCommand('recordSalesReturnTx',[args[0]]):trackCriticalWork(()=>returns.recordSalesReturnTx(...args));
+export const reverseSalesReturnTx:typeof returns.reverseSalesReturnTx=(...args)=>isCloud?cloudCommand('reverseSalesReturnTx',[args[0]]):trackCriticalWork(()=>returns.reverseSalesReturnTx(...args));

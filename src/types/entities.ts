@@ -588,6 +588,7 @@ export interface SalesOrder {
   actualDeliveryDate?:string;
   draftCorrections?:DraftCorrection[];
   dispatchEntries?:SalesDispatchEntry[];
+  returnEntries?:import('@/domain/salesReturns').SalesReturnEntry[];
   orderCode: string;
   customerId: string;
   orderDate: string;

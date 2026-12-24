@@ -19,6 +19,7 @@ import { correctMonitoringTx } from '../src/repositories/local/monitoringCorrect
 import * as master from '../src/repositories/local/masterDataEngine.ts';
 import {saveFinancialAccount} from '../src/repositories/local/financialAccountEngine.ts';
 import * as commerce from '../src/repositories/local/commerceEngine.ts';
+import * as returns from '../src/repositories/local/salesReturnEngine.ts';
 import { BOGOR_BED_COORDS } from '../src/domain/farmLayout.ts';
 import { isDirective, isScheduled, jakartaDateTime, visibleNotification } from '../src/domain/coordination.ts';
 import { hasPermission, ALL_PERMISSIONS } from '../src/domain/policies.ts';
@@ -29,6 +30,7 @@ import { z } from 'zod';
 import { parseCmsMutation } from '../src/domain/websiteCms.ts';
 import { cmsRpcError } from '../src/domain/catalogMapping.ts';
 import { monitoringV2Schema } from '../src/domain/monitoringMeasurements.ts';
+import { checkRequest } from '../src/domain/purchaseRequests.ts';
 import { parseWorkrow, updateWorktable, visibleWorktables, worktableDefinition } from '../src/domain/worktables.ts';
 import { projectStaff, projectSharedSettings, readCommandEnvelope } from '../src/domain/cloudBoundary.ts';
 
@@ -229,6 +231,8 @@ async function run(admin,actor,command,args){
  case 'correctPurchaseDraftTx':return commerce.correctPurchaseDraftTx(a,actor);
  case 'createSalesV2Tx':return commerce.createSalesV2Tx(a,actor);
  case 'dispatchSalesV2Tx':return commerce.dispatchSalesV2Tx(a,actor);
+ case 'recordSalesReturnTx':return returns.recordSalesReturnTx(a,actor);
+ case 'reverseSalesReturnTx':return returns.reverseSalesReturnTx(a,actor);
  case 'dispatchSalesPartialTx':return commerce.dispatchSalesPartialTx(a,actor);
  case 'recordCustomerPaymentTx':{need('receivables.manage');if(a.cashAccountId)await record('financialAccounts',a.cashAccountId);return engine.recordCustomerPaymentTx({invoiceId:id(a.invoiceId),paymentDate:date(a.paymentDate),amountIdr:int(a.amountIdr,1),method:en(a.method,['TRANSFER_BANK','TUNAI','QRIS','EWALLET']),cashAccountId:a.cashAccountId?id(a.cashAccountId):'',notes:opt(a.notes),idempotencyKey:opt(a.idempotencyKey,120)},actor);}
  case 'createPurchaseTx':fail('Versi pembelian lama tidak didukung. Muat ulang aplikasi.',409);break;
@@ -268,6 +272,8 @@ async function run(admin,actor,command,args){
  case 'saveWorktableRow':{
   const p=parseWorkrow(a);need(worktableDefinition(p.group).write);
   const cfg=await db.settings.toCollection().first();if(!cfg)fail('Pengaturan belum tersedia.');
+  if(p.group==='requests')checkRequest((cfg.worktables?.requests||[]).find(r=>r.id===p.id),p.archive?null:p.values,{id:actor.id,canDecide:can(actor,'purchasing.manage')});
+  if(p.group==='subscriptions'&&!p.archive){if(p.values.weekday>7)fail('Hari kirim tidak valid.');await record('salesOrders',p.values.orderId);}
   const stamp=now(),next=updateWorktable(cfg.worktables||{},p,stamp);
   await db.transaction('rw',db.settings,db.auditLogs,async()=>{
    await db.settings.update(cfg.id,{worktables:next,updatedAt:stamp});
