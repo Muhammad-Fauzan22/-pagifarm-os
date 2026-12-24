@@ -1,12 +1,11 @@
 {
-  "version": "2.2.24",
+  "version": "2.2.25",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Tabel di HP tampil sebagai kartu, dan tombol simpan selalu terlihat.",
-    "Temuan bisa diselesaikan dengan memilih status dan menulis tindakannya.",
-    "Laporan temuan baru tidak lagi otomatis memilih meja A1, jadi pilih mejanya sendiri.",
-    "Warna di Peta Kebun bisa ditekan untuk menyaring meja.",
-    "Kolom status di laptop tidak lagi terpotong.",
-    "Website Manager memuat 24 panduan terbaru."
+    "Menu tabel di HP jadi satu tombol, dengan pencarian di depan. Daftar muncul 15 baris per tahap.",
+    "Penjualan punya tombol Catat pembayaran. Pembelian di HP punya tombol Terima barang dan Catat pembayaran.",
+    "Piutang dan Pengaturan dibagi per bagian supaya tidak perlu menggulir jauh.",
+    "Grafik pH dan PPM tampil sebelum teks batas aman.",
+    "Beranda di HP lebih ringkas, dan tema gelap lebih mudah dibaca."
   ]
 }

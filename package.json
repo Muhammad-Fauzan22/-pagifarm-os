@@ -1,7 +1,7 @@
 {
   "name": "pagifarm-os",
   "private": true,
-  "version": "2.2.24",
+  "version": "2.2.25",
   "description": "PagiFarm OS — Sistem Manajemen Kebun Hidroponik Terintegrasi oleh Verkanta Digital",
   "type": "module",
   "scripts": {
