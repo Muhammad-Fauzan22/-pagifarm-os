@@ -45,8 +45,8 @@ try{
  const startV=version;
  await req('receivePurchasePartialTx',[r],'unknown',version,401);
  await req('receivePurchasePartialTx',[r],'qa-op',version,403);assert.equal(version,startV);
- await req('receivePurchasePartialTx',[r],'qa-owner',version-1,409);assert.equal(version,startV);
- conflict=true;await req('receivePurchasePartialTx',[r],'qa-owner',version,409);assert.equal(version,startV);assert.equal(payload.inventoryItems[0].currentStock,0);
+ await req('createSupplier',[{name:'QA lain'}],'qa-owner',version-1,409);assert.equal(version,startV);
+ conflict=true;await req('createSupplier',[{name:'QA lain'}],'qa-owner',version,409);assert.equal(version,startV);assert.equal(payload.inventoryItems[0].currentStock,0);
  await req('receivePurchasePartialTx',[r]);await req('receivePurchasePartialTx',[r]);assert.equal(payload.inventoryItems[0].currentStock,.4);
  await req('receivePurchasePartialTx',[{...r,requestId:randomUUID(),items:[{inventoryItemId:'stock',quantityMilli:600}]}]);
  assert.equal(payload.inventoryItems[0].currentStock,1);assert.equal(payload.inventoryMovements.length,2);
@@ -87,6 +87,15 @@ try{
  const late=new Date();late.setHours(late.getHours()-2);const none='TIDAK_TERCATAT',sent={requestId:randomUUID(),recordedAt:late.toISOString(),inspectionDate:today,shift:'SORE',areaId:'qa-area',phBefore:null,ppmBefore:null,nutrientAddedMl:null,phUpAddedMl:null,phDownAddedMl:null,phAfter:6.2,ppmAfter:null,pumpCondition:none,waterCirculation:none,gullyCleanliness:none,areaCleanliness:none,plantCondition:none};
  await req('createMonitoringLogV2Tx',[sent],'qa-op');await req('createMonitoringLogV2Tx',[sent],'qa-op');assert.equal(payload.monitoringLogs.filter(l=>l.id===sent.requestId).length,1);
  await req('createMonitoringLogV2Tx',[{...sent,requestId:randomUUID()}],'qa-op',version,400);payload.monitoringLogs=payload.monitoringLogs.filter(l=>l.id!==sent.requestId);
+ // Dua HP mencatat meja berbeda dari versi data yang sama, dan satu bentrokan di tengah penyimpanan.
+ payload.areas.push({id:'qa-area-2',code:'QA2',name:'QA2',verificationStatus:'verified',isArchived:false});
+ const seen=version,two=['qa-area','qa-area-2'].map(areaId=>({...sent,requestId:randomUUID(),areaId}));conflict=true;
+ await Promise.all([req('createMonitoringLogV2Tx',[two[0]],'qa-op',seen),req('createMonitoringLogV2Tx',[two[1]],'qa-owner',seen)]);
+ assert.equal(payload.monitoringLogs.filter(l=>two.some(t=>t.requestId===l.id)).length,2);assert.equal(version,seen+2);
+ await req('createMonitoringLogV2Tx',[{...two[0],requestId:randomUUID()}],'qa-owner',seen,400);
+ const adjust={itemId:'stock',movementDate:today,type:'STOCK_ADJUSTMENT',direction:'IN',quantity:1,notes:'QA',idempotencyKey:'qa-adjust'};await req('recordInventoryMovementTx',[adjust],'qa-owner',seen,409);
+ payload.monitoringLogs=payload.monitoringLogs.filter(l=>!two.some(t=>t.requestId===l.id));
+ console.log('PASS compiled Edge two people saving at the same time both succeed; stock count still needs fresh data');
  console.log('PASS compiled Edge delayed monitoring record is stored once');
  console.log('PASS compiled Edge monitoring row authorization, correction, replay and stale revision');
  const draftPurchase={...purchase,requestId:randomUUID()};const pd=(await req('createPurchaseV2Tx',[draftPurchase])).result;
