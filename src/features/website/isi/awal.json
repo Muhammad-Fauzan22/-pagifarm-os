@@ -1,0 +1,1003 @@
+{
+ "pages": {
+  "home": {
+   "title": "PagiFarm Bogor: Sayur Hidroponik dan Pelatihan",
+   "description": "Sayur hidroponik segar dan pelatihan hidroponik di Bogor. Pilih sayur atau program, lalu pesan langsung lewat WhatsApp.",
+   "image": "/images/farm/fresh-greens-flatlay.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "hero",
+     "eyebrow": "Kebun hidroponik di Bogor",
+     "title": "Segar dari kebun. Tumbuh untuk kehidupan.",
+     "text": "Belanja sayur hidroponik segar, atau datang dan belajar menanamnya sendiri bersama kami.",
+     "image": "/images/kebun/selada-panen.webp",
+     "alt": "Selada yang baru dipanen di kebun PagiFarm, akarnya masih menempel",
+     "primary": {
+      "label": "Belanja sayur",
+      "path": "/belanja"
+     },
+     "secondary": {
+      "label": "Lihat pelatihan",
+      "path": "/program"
+     }
+    },
+    {
+     "id": "sayur",
+     "type": "products",
+     "title": "Sayur dari kebun",
+     "text": "Harga per kemasan. Stok dikonfirmasi saat Anda memesan.",
+     "picks": [],
+     "limit": 8
+    },
+    {
+     "id": "pelatihan",
+     "type": "programs",
+     "title": "Belajar menanam bersama kami",
+     "text": "Untuk perorangan, sekolah, komunitas, dan rombongan kantor.",
+     "picks": [],
+     "limit": 3
+    },
+    {
+     "id": "jadwal",
+     "type": "schedule",
+     "title": "Jadwal yang sedang dibuka",
+     "text": ""
+    },
+    {
+     "id": "mitra",
+     "type": "text",
+     "title": "Tumbuh bersama sebagai mitra",
+     "text": "Jadi reseller tanpa perlu menyimpan stok, atau jadikan kami pemasok sayur untuk dapur dan usaha Anda.",
+     "image": "/images/kebun/panen.webp",
+     "alt": "Memanen selada di kebun PagiFarm",
+     "button": {
+      "label": "Lihat kemitraan",
+      "path": "/kemitraan"
+     }
+    },
+    {
+     "id": "cara-pesan",
+     "type": "steps",
+     "title": "Pesan dalam tiga langkah",
+     "text": "",
+     "items": [
+      {
+       "title": "Pilih",
+       "text": "Masukkan sayur ke keranjang dan atur jumlah kemasannya."
+      },
+      {
+       "title": "Kirim",
+       "text": "Tekan satu tombol. Daftar pesanan langsung terisi di WhatsApp."
+      },
+      {
+       "title": "Konfirmasi",
+       "text": "Tim kami memastikan stok, total, dan pengirimannya."
+      }
+     ]
+    },
+    {
+     "id": "video",
+     "type": "videos",
+     "title": "Cerita kebun dalam gerak",
+     "text": ""
+    },
+    {
+     "id": "panduan",
+     "type": "articles",
+     "title": "Panduan untuk pemula",
+     "text": "",
+     "limit": 3
+    },
+    {
+     "id": "tanya",
+     "type": "faq",
+     "title": "Yang sering ditanyakan",
+     "text": "",
+     "items": [
+      {
+       "q": "Bagaimana cara memesan sayur?",
+       "a": "Pilih sayur di halaman Belanja, atur jumlahnya di keranjang, lalu tekan tombol kirim. WhatsApp akan terbuka dengan daftar pesanan yang sudah terisi, dan tim PagiFarm mengonfirmasi stok, total, serta pengirimannya."
+      },
+      {
+       "q": "Apakah saya membayar lewat website?",
+       "a": "Tidak. Website hanya membantu menyusun pesanan. Pembayaran dibicarakan langsung dengan tim PagiFarm lewat WhatsApp setelah pesanan dikonfirmasi."
+      },
+      {
+       "q": "Bagaimana cara mendaftar pelatihan?",
+       "a": "Buka program yang Anda minati, isi tanggal dan perkiraan jumlah peserta, lalu kirim lewat WhatsApp. Jadwal dipastikan bersama tim PagiFarm."
+      },
+      {
+       "q": "Apakah pemula boleh ikut pelatihan?",
+       "a": "Boleh. Program pelatihan private disusun untuk perorangan dan pemula, mulai dari semai, pindah tanam, sampai panen."
+      }
+     ]
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Ada yang ingin ditanyakan dulu?",
+     "text": "Kirim pesan. Kami bantu pilihkan sayur atau program yang cocok.",
+     "primary": {
+      "label": "Hubungi kami",
+      "path": "/kontak"
+     }
+    }
+   ]
+  },
+  "shop": {
+   "title": "Belanja Sayur Hidroponik Segar | PagiFarm Bogor",
+   "description": "Bayam, pakcoy, kale, dan selada hidroponik dari PagiFarm Bogor. Lihat harga per kemasan lalu pesan lewat WhatsApp.",
+   "image": "/images/farm/lettuce-duo.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "text",
+     "title": "Belanja sayur",
+     "text": "Pilih, atur jumlahnya, lalu kirim pesanan lewat WhatsApp. Stok dan ongkos kirim dikonfirmasi oleh tim kami.",
+     "image": "",
+     "alt": ""
+    },
+    {
+     "id": "jumlah-besar",
+     "type": "cta",
+     "title": "Butuh dalam jumlah besar?",
+     "text": "Untuk rumah makan, reseller, atau kebutuhan rutin, ceritakan jenis dan jumlahnya kepada kami.",
+     "primary": {
+      "label": "Lihat kemitraan",
+      "path": "/kemitraan"
+     }
+    }
+   ]
+  },
+  "programs": {
+   "title": "Pelatihan Hidroponik di Bogor | PagiFarm",
+   "description": "Pelatihan hidroponik untuk pemula, rombongan, dan persiapan pensiun di PagiFarm Bogor. Lihat biaya, fasilitas, dan cara mendaftar.",
+   "image": "/images/kebun/pindah-tanam.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "hero",
+     "eyebrow": "Pelatihan dan kunjungan kebun",
+     "title": "Belajar dengan tangan sendiri.",
+     "text": "Semai, pindah tanam, sampai panen. Pilih program, tentukan tanggal, lalu daftar lewat WhatsApp.",
+     "image": "/images/kebun/pindah-tanam.webp",
+     "alt": "Peserta memindahkan bibit ke lubang tanam di kebun PagiFarm"
+    },
+    {
+     "id": "jadwal",
+     "type": "schedule",
+     "title": "Jadwal yang sedang dibuka",
+     "text": ""
+    },
+    {
+     "id": "cara-daftar",
+     "type": "steps",
+     "title": "Cara mendaftar",
+     "text": "",
+     "items": [
+      {
+       "title": "Pilih program",
+       "text": "Baca isi kegiatan, fasilitas, dan biayanya."
+      },
+      {
+       "title": "Isi rencana",
+       "text": "Tulis tanggal dan perkiraan jumlah peserta."
+      },
+      {
+       "title": "Pastikan jadwal",
+       "text": "Kirim lewat WhatsApp, lalu tim kami mengonfirmasi jadwalnya."
+      }
+     ]
+    },
+    {
+     "id": "video",
+     "type": "videos",
+     "title": "Suasana kegiatan",
+     "text": ""
+    },
+    {
+     "id": "tanya",
+     "type": "faq",
+     "title": "Sebelum mendaftar",
+     "text": "",
+     "items": [
+      {
+       "q": "Bagaimana cara mendaftar pelatihan?",
+       "a": "Buka program yang Anda minati, isi tanggal dan perkiraan jumlah peserta, lalu kirim lewat WhatsApp. Jadwal dipastikan bersama tim PagiFarm."
+      },
+      {
+       "q": "Apakah pemula boleh ikut pelatihan?",
+       "a": "Boleh. Program pelatihan private disusun untuk perorangan dan pemula, mulai dari semai, pindah tanam, sampai panen."
+      },
+      {
+       "q": "Apakah semua pelatihan mendapat sertifikasi BNSP?",
+       "a": "Tidak. Sertifikasi kompetensi BNSP hanya ada pada program khusus sesuai skema dan lembaga penyelenggara resmi. Tanyakan dahulu bila Anda membutuhkannya."
+      }
+     ]
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Punya kebutuhan khusus?",
+     "text": "Sekolah, kantor, atau komunitas dapat membicarakan isi acara yang sesuai.",
+     "primary": {
+      "label": "Bicarakan rencana",
+      "path": "/kontak"
+     }
+    }
+   ]
+  },
+  "partners": {
+   "title": "Reseller dan Pasokan Sayur Hidroponik | PagiFarm Bogor",
+   "description": "Jadi reseller sayur hidroponik PagiFarm tanpa menyimpan stok, atau ambil pasokan rutin untuk usaha Anda di Bogor.",
+   "image": "/images/kebun/selada-panen.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "hero",
+     "eyebrow": "Kemitraan",
+     "title": "Jual sayurnya, tanpa pusing stoknya.",
+     "text": "Untuk reseller di Bogor Raya, usaha kuliner, sekolah, dan instansi.",
+     "image": "/images/kebun/pakcoy.webp",
+     "alt": "Pakcoy siap panen di kebun PagiFarm",
+     "primary": {
+      "label": "Daftar reseller",
+      "path": "https://wa.me/6281399449433?text=Halo%20PagiFarm%2C%20saya%20mau%20daftar%20jadi%20reseller."
+     },
+     "secondary": {
+      "label": "Tanya pasokan",
+      "path": "https://wa.me/6281399449433?text=Halo%20PagiFarm%2C%20saya%20ingin%20bertanya%20tentang%20pasokan%20sayur%20rutin."
+     }
+    },
+    {
+     "id": "keuntungan",
+     "type": "cards",
+     "title": "Yang didapat reseller",
+     "text": "Khusus wilayah Bogor Raya.",
+     "items": [
+      {
+       "title": "Harga khusus",
+       "text": "Harga reseller berbeda dari harga eceran. Rinciannya kami kirim saat Anda mendaftar."
+      },
+      {
+       "title": "Tanpa stok dan pengemasan",
+       "text": "Sayur sudah dikemas, jadi Anda cukup menjual."
+      },
+      {
+       "title": "Dikirim dari kebun",
+       "text": "Pesanan dikirim langsung dari kebun."
+      },
+      {
+       "title": "Materi promosi gratis",
+       "text": "Kami siapkan gambar dan tulisan untuk membantu Anda berjualan."
+      },
+      {
+       "title": "Pelatihan pemasaran gratis",
+       "text": "Belajar cara menawarkan sayur segar kepada pelanggan."
+      }
+     ]
+    },
+    {
+     "id": "mitra",
+     "type": "cards",
+     "title": "Yang pernah bekerja bersama kami",
+     "text": "",
+     "items": [
+      {
+       "title": "Instansi dan perusahaan",
+       "text": "Indocement Tiga Roda dan PT Aurora Samudera Perdana, untuk pelatihan persiapan pensiun dan kelas private."
+      },
+      {
+       "title": "Pasokan sayur",
+       "text": "RSPI, Plaga, Hydro, Vita Veggie, dan BRR."
+      },
+      {
+       "title": "Sekolah dan kuliner lokal",
+       "text": "SMAN 1 Pelabuhan Ratu untuk sarana praktikum, serta Seblak Teh Ririn untuk pasokan sayur."
+      }
+     ]
+    },
+    {
+     "id": "tanya",
+     "type": "faq",
+     "title": "Sebelum bergabung",
+     "text": "",
+     "items": [
+      {
+       "q": "Bagaimana cara mendaftar?",
+       "a": "Tekan tombol Daftar reseller. WhatsApp akan terbuka dan tim kami menjelaskan langkah berikutnya."
+      },
+      {
+       "q": "Apakah saya harus tinggal di Bogor?",
+       "a": "Program reseller saat ini khusus untuk wilayah Bogor Raya."
+      },
+      {
+       "q": "Bisakah usaha saya mengambil pasokan rutin?",
+       "a": "Bisa dibicarakan. Sampaikan jenis sayur, jumlah, dan jadwal yang Anda butuhkan supaya kami dapat memastikan kesanggupannya."
+      }
+     ]
+    }
+   ]
+  },
+  "farm": {
+   "title": "Kebun Kami: dari Semai sampai Panen | PagiFarm Bogor",
+   "description": "Lihat bagaimana sayur hidroponik PagiFarm tumbuh, mulai dari benih, pindah tanam, nutrisi, sampai panen dan pengemasan.",
+   "image": "/images/kebun/panen.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "hero",
+     "eyebrow": "Kebun kami",
+     "title": "Di balik setiap daun yang renyah.",
+     "text": "Ikuti perjalanan sayur dari benih sampai siap dikemas.",
+     "image": "/images/kebun/panen.webp",
+     "alt": "Memanen selada hijau dan merah dari instalasi hidroponik PagiFarm",
+     "primary": {
+      "label": "Ikut kunjungan kebun",
+      "path": "/program"
+     }
+    },
+    {
+     "id": "alur",
+     "type": "steps",
+     "title": "Dari benih sampai panen",
+     "text": "",
+     "items": [
+      {
+       "title": "Benih dan semai",
+       "meta": "7–15 hari",
+       "text": "Benih disemai pada rockwool lembap di tempat teduh sampai akar menembus media dan daun pertama terbuka.",
+       "image": "/images/kebun/semai.webp",
+       "alt": "Deretan benih pada rockwool di kebun PagiFarm"
+      },
+      {
+       "title": "Pindah tanam",
+       "text": "Bibit dipindahkan ke netpot, lalu ke pipa tanam. Setiap bibit diperiksa akar dan daunnya lebih dahulu.",
+       "image": "/images/kebun/pindah-tanam.webp",
+       "alt": "Bibit dipindahkan ke lubang tanam"
+      },
+      {
+       "title": "Nutrisi dan pemantauan",
+       "meta": "1.000–1.200 PPM, pH 5,5–6,5",
+       "text": "Larutan nutrisi dialirkan ke akar. Kepekatan dan pH diukur supaya tetap pada rentang yang sesuai untuk sayuran daun.",
+       "image": "/images/kebun/pakcoy.webp",
+       "alt": "Pakcoy tumbuh rapat di kebun PagiFarm"
+      },
+      {
+       "title": "Panen dan pengemasan",
+       "meta": "Pakcoy sekitar 30 hari",
+       "text": "Sayur dipanen pagi hari saat suhu masih sejuk, disortir, lalu dikemas. Lama tanam bisa berubah mengikuti cuaca.",
+       "image": "/images/kebun/selada-panen.webp",
+       "alt": "Selada hijau yang baru dipanen"
+      }
+     ]
+    },
+    {
+     "id": "video",
+     "type": "videos",
+     "title": "Lihat kebun lebih dekat",
+     "text": ""
+    },
+    {
+     "id": "coba",
+     "type": "tool",
+     "tool": "growth",
+     "title": "Coba atur kondisi tumbuh",
+     "text": "Geser cahaya, air, dan nutrisi untuk melihat pengaruhnya pada tanaman. Ini gambaran belajar, bukan hasil pengukuran."
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Ingin melihatnya langsung?",
+     "text": "Kunjungan kebun dan pelatihan dapat dijadwalkan untuk perorangan maupun rombongan.",
+     "primary": {
+      "label": "Lihat program",
+      "path": "/program"
+     },
+     "secondary": {
+      "label": "Belanja sayur",
+      "path": "/belanja"
+     }
+    }
+   ]
+  },
+  "guides": {
+   "title": "Panduan Hidroponik untuk Pemula | PagiFarm Bogor",
+   "description": "Bacaan praktis tentang hidroponik: AB Mix, PPM, pH, sistem wick dan NFT, hama, hingga cara menyimpan sayur.",
+   "image": "/images/farm/kit-studio.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "text",
+     "title": "Panduan hidroponik",
+     "text": "Bacaan singkat yang bisa langsung Anda praktikkan di rumah.",
+     "image": "",
+     "alt": ""
+    },
+    {
+     "id": "hitung",
+     "type": "tool",
+     "tool": "nutrient",
+     "title": "Hitung kebutuhan AB Mix",
+     "text": "Masukkan isi tandon untuk mengetahui takaran awal larutan A dan B."
+    },
+    {
+     "id": "rancang",
+     "type": "tool",
+     "tool": "garden",
+     "title": "Rancang kebun kecil Anda",
+     "text": "Masukkan ukuran tempat dan lihat perkiraan susunan lubang tanamnya. Ini gambaran awal, bukan gambar teknis."
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Lebih suka belajar langsung?",
+     "text": "Ikut pelatihan dan praktikkan setiap tahapnya bersama kami.",
+     "primary": {
+      "label": "Lihat pelatihan",
+      "path": "/program"
+     }
+    }
+   ]
+  },
+  "about": {
+   "title": "Tentang PagiFarm Bogor",
+   "description": "PagiFarm Bogor mempertemukan sayur hidroponik segar, sarana tanam, dan pengalaman belajar langsung di kebun.",
+   "image": "/images/farm/lettuce-duo.webp",
+   "sections": [
+    {
+     "id": "pembuka",
+     "type": "hero",
+     "eyebrow": "Tentang kami",
+     "title": "Grow fresh. Learn more. Live green.",
+     "text": "PagiFarm Bogor mempertemukan hasil panen hidroponik segar, sarana tanam yang praktis, dan pengalaman belajar langsung di kebun.",
+     "image": "/images/farm/lettuce-duo.webp",
+     "alt": "Selada hijau dan selada merah",
+     "primary": {
+      "label": "Lihat kebun kami",
+      "path": "/kebun-kami"
+     }
+    },
+    {
+     "id": "yang-kami-kerjakan",
+     "type": "cards",
+     "title": "Yang kami kerjakan",
+     "text": "",
+     "items": [
+      {
+       "title": "Menanam sayur",
+       "text": "Sayuran hidroponik segar untuk rumah tangga, reseller, dan kebutuhan rutin usaha."
+      },
+      {
+       "title": "Menyediakan sarana tanam",
+       "text": "Nutrisi, benih, media tanam, dan alat ukur untuk kebun rumah sampai sekolah. Tanyakan ketersediaannya kepada kami."
+      },
+      {
+       "title": "Mengajar",
+       "text": "Pelatihan private, workshop, kunjungan sekolah, dan program persiapan pensiun."
+      }
+     ]
+    },
+    {
+     "id": "fokus",
+     "type": "text",
+     "title": "Mengapa pakcoy menjadi fokus kami",
+     "text": "Kami pernah menanam banyak jenis sekaligus. Semuanya tumbuh, tetapi pasokannya sulit dijaga.\n\nPakcoy kami pilih karena siklusnya cepat dan permintaannya stabil. Dengan fokus yang jelas, janji pasokan lebih mudah ditepati.",
+     "image": "/images/products/pakcoy.webp",
+     "alt": "Pakcoy segar",
+     "button": {
+      "label": "Baca ceritanya",
+      "path": "/panduan/mengapa-pakcoy"
+     }
+    },
+    {
+     "id": "awal",
+     "type": "text",
+     "title": "Berawal dari kolam lele",
+     "text": "Kami memulai pada 2018 dengan budidaya lele bioflok, lalu beralih ke hidroponik. Sampai sekarang kami masih terus belajar, dan membuka kebun bagi siapa pun yang ingin belajar juga.",
+     "image": "",
+     "alt": ""
+    },
+    {
+     "id": "mitra",
+     "type": "cards",
+     "title": "Yang pernah bekerja bersama kami",
+     "text": "",
+     "items": [
+      {
+       "title": "Instansi dan perusahaan",
+       "text": "Indocement Tiga Roda dan PT Aurora Samudera Perdana, untuk pelatihan persiapan pensiun dan kelas private."
+      },
+      {
+       "title": "Pasokan sayur",
+       "text": "RSPI, Plaga, Hydro, Vita Veggie, dan BRR."
+      },
+      {
+       "title": "Sekolah dan kuliner lokal",
+       "text": "SMAN 1 Pelabuhan Ratu untuk sarana praktikum, serta Seblak Teh Ririn untuk pasokan sayur."
+      }
+     ]
+    },
+    {
+     "id": "ajakan",
+     "type": "cta",
+     "title": "Mari berkenalan",
+     "text": "Datang ke kebun, ikut pelatihan, atau mulai dari satu kemasan sayur.",
+     "primary": {
+      "label": "Hubungi kami",
+      "path": "/kontak"
+     },
+     "secondary": {
+      "label": "Belanja sayur",
+      "path": "/belanja"
+     }
+    }
+   ]
+  },
+  "contact": {
+   "title": "Kontak dan Lokasi PagiFarm Bogor",
+   "description": "Hubungi PagiFarm Bogor lewat WhatsApp untuk memesan sayur, mendaftar pelatihan, atau menanyakan pasokan. Lihat lokasi kebun di peta.",
+   "image": "/images/farm/fresh-greens-flatlay.webp",
+   "sections": [
+    {
+     "id": "kontak",
+     "type": "contact",
+     "title": "Hubungi kami",
+     "text": "Cara tercepat adalah WhatsApp. Tulis keperluan Anda dan pesan akan terisi otomatis.",
+     "address": "Jl. Babakan Kaum, RT.04/RW.16, Ciluar, Kec. Bogor Utara, Kota Bogor, Jawa Barat 16156",
+     "hours": "Senin sampai Jumat 08.00–16.00\nSabtu 08.00–12.00 dan 13.00–16.00\nMinggu tutup",
+     "mapsUrl": "https://maps.app.goo.gl/VdLJ9TncwaHzNdPY6"
+    },
+    {
+     "id": "tanya",
+     "type": "faq",
+     "title": "Yang sering ditanyakan",
+     "text": "",
+     "items": [
+      {
+       "q": "Bagaimana cara memesan sayur?",
+       "a": "Pilih sayur di halaman Belanja, atur jumlahnya di keranjang, lalu tekan tombol kirim. WhatsApp akan terbuka dengan daftar pesanan yang sudah terisi, dan tim PagiFarm mengonfirmasi stok, total, serta pengirimannya."
+      },
+      {
+       "q": "Apakah saya membayar lewat website?",
+       "a": "Tidak. Website hanya membantu menyusun pesanan. Pembayaran dibicarakan langsung dengan tim PagiFarm lewat WhatsApp setelah pesanan dikonfirmasi."
+      },
+      {
+       "q": "Bagaimana cara mendaftar pelatihan?",
+       "a": "Buka program yang Anda minati, isi tanggal dan perkiraan jumlah peserta, lalu kirim lewat WhatsApp. Jadwal dipastikan bersama tim PagiFarm."
+      },
+      {
+       "q": "Apakah pemula boleh ikut pelatihan?",
+       "a": "Boleh. Program pelatihan private disusun untuk perorangan dan pemula, mulai dari semai, pindah tanam, sampai panen."
+      },
+      {
+       "q": "Apakah semua pelatihan mendapat sertifikasi BNSP?",
+       "a": "Tidak. Sertifikasi kompetensi BNSP hanya ada pada program khusus sesuai skema dan lembaga penyelenggara resmi. Tanyakan dahulu bila Anda membutuhkannya."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "articles": [
+  {
+   "id": "cara-memilih-pakcoy-segar",
+   "data": {
+    "title": "Cara Memilih Pakcoy yang Segar",
+    "category": "Tips Belanja",
+    "summary": "Kenali pakcoy yang masih muda dan renyah dari batang, daun, ukuran, dan pangkalnya.",
+    "image": "/images/products/pakcoy.webp",
+    "sections": [
+     {
+      "heading": "Pilih yang seperti ini",
+      "body": "Batangnya pendek, padat, dan renyah. Daunnya hijau dan tegak. Ukurannya sedang, terasa berat saat dipegang, dan pangkalnya putih bersih. Pakcoy seperti ini beraroma segar dan rasanya lebih manis."
+     },
+     {
+      "heading": "Hindari yang seperti ini",
+      "body": "Batang yang panjang dan keras, daun kuning, layu, atau berbercak, serta ukuran yang terlalu besar. Pangkal yang hitam dan berlendir atau berbau asam menandakan sayur sudah tidak segar."
+     },
+     {
+      "heading": "Mengapa batang jadi petunjuk",
+      "body": "Batang yang pendek dan padat menandakan pakcoy masih muda dan baru dipanen. Semakin tua, batangnya semakin keras dan rasanya cenderung lebih pahit."
+     }
+    ],
+    "alt": "Ilustrasi Cara Memilih Pakcoy yang Segar",
+    "sort_order": 10,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mengenal-hidroponik-untuk-pemula",
+   "data": {
+    "title": "Mengenal Dasar Hidroponik untuk Pemula",
+    "category": "Dasar Hidroponik",
+    "summary": "Panduan singkat memahami sistem sumbu (Wick), NFT, dan peran nutrisi AB Mix.",
+    "image": "/images/farm/hero-greenhouse.webp",
+    "sections": [
+     {
+      "heading": "Apa itu hidroponik?",
+      "body": "Hidroponik adalah metode budidaya tanaman tanpa tanah yang mengandalkan air bernutrisi terkontrol dan media tanam inert seperti rockwool atau hydroton."
+     },
+     {
+      "heading": "Mulai dari sistem yang sesuai",
+      "body": "Untuk pemula di rumah atau balkon, sistem Wick tanpa listrik adalah titik awal yang sederhana sebelum beralih ke sistem sirkulasi seperti NFT."
+     }
+    ],
+    "alt": "Ilustrasi Mengenal Dasar Hidroponik untuk Pemula",
+    "sort_order": 20,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "merawat-sayur-segar-setelah-panen",
+   "data": {
+    "title": "Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
+    "category": "Dasar Hidroponik",
+    "summary": "Tips praktis menjaga kesegaran pakcoy, kangkung, bayam, dan selada di rumah.",
+    "image": "/images/kebun/selada-panen.webp",
+    "sections": [
+     {
+      "heading": "Simpan dalam kondisi kering",
+      "body": "Hindari mencuci sayur sebelum disimpan di kulkas karena kelembapan berlebih dapat mempercepat daun layu. Bilas ringan tepat saat akan diolah."
+     },
+     {
+      "heading": "Gunakan wadah tertutup",
+      "body": "Masukkan sayur ke wadah bersih atau kantong berlubang bersama selembar tisu dapur untuk menyerap uap air."
+     }
+    ],
+    "alt": "Ilustrasi Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
+    "sort_order": 30,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "nutrisi-ab-mix-dan-ppm",
+   "data": {
+    "title": "Memahami AB Mix, PPM, dan pH untuk Pemula",
+    "category": "Nutrisi",
+    "summary": "Dari mana angka 1.000–1.200 PPM berasal, kenapa pH 5,5–6,5 penting, dan apa yang terjadi kalau dua angka itu salah.",
+    "image": "/images/farm/training-table.webp",
+    "sections": [
+     {
+      "heading": "Apa itu AB Mix?",
+      "body": "AB Mix adalah pupuk hidroponik dua bagian. Bagian A berisi kalsium dan nitrat; bagian B berisi fosfat dan sulfat. Keduanya tidak boleh dicampur dalam bentuk pekat karena akan mengendap. Larutkan terpisah ke dalam air, baru digabungkan ke tandon nutrisi."
+     },
+     {
+      "heading": "Kenapa PPM penting?",
+      "body": "PPM (parts per million) mengukur kepekatan larutan. Tanaman sayuran daun umumnya tumbuh baik di rentang 1.000–1.200 PPM. Di bawah rentang itu, daun pucat dan pertumbuhan lambat. Di atasnya, akar kesulitan menyerap air karena larutan lebih pekat dari cairan dalam sel — daun justru terbakar di tepian."
+     },
+     {
+      "heading": "Kenapa pH 5,5–6,5?",
+      "body": "pH menentukan seberapa mudah tanaman menyerap nutrisi. Pada rentang 5,5–6,5, hampir semua unsur hara — besi, mangan, fosfor, kalsium — tersedia dalam bentuk yang bisa diserap akar. Di luar rentang itu, sebagian unsur mengendap dan tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi."
+     },
+     {
+      "heading": "Urutan yang benar saat mencampur",
+      "body": "Isi tandon dengan air terlebih dahulu. Larutkan AB Mix bagian A, aduk merata. Baru tambahkan bagian B, aduk lagi. Ukur PPM dan pH. Tambahkan larutan penyesuai pH sedikit demi sedikit — jangan menuang sekaligus."
+     },
+     {
+      "heading": "Kapan mengganti larutan?",
+      "body": "Larutan nutrisi tidak abadi. Komposisi berubah saat tanaman menyerap unsur tertentu lebih banyak dari yang lain. Sebagai panduan umum, ganti larutan setiap 7–14 hari, atau lebih cepat jika PPM tidak turun meski tanaman tumbuh aktif."
+     }
+    ],
+    "alt": "Ilustrasi Memahami AB Mix, PPM, dan pH untuk Pemula",
+    "sort_order": 40,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "wick-vs-nft",
+   "data": {
+    "title": "Wick vs NFT: Mana yang Cocok untuk Anda?",
+    "category": "Sistem",
+    "summary": "Dua sistem hidroponik paling umum untuk pemula, dibandingkan secara jujur — termasuk kelemahan yang jarang disebut.",
+    "image": "/images/farm/lettuce-duo.webp",
+    "sections": [
+     {
+      "heading": "Wick System — sederhana, tanpa listrik",
+      "body": "Wick System mengandalkan kain flanel atau sumbu untuk menarik larutan nutrisi dari tandon ke media tanam. Tidak ada pompa, tidak ada listrik, tidak ada bagian bergerak. Cocok untuk pemula yang ingin mulai di balkon atau teras dengan risiko kegagalan rendah."
+     },
+     {
+      "heading": "Kelemahan Wick yang jarang disebut",
+      "body": "Sumbu bisa tersumbat endapan mineral setelah beberapa minggu. Aliran nutrisi melambat tanpa tanda yang jelas. Tanaman berukuran besar — seperti caisim atau selada dewasa — mungkin tidak mendapat cukup nutrisi karena kapilaritas sumbu terbatas. Sumbu perlu diperiksa dan diganti secara berkala."
+     },
+     {
+      "heading": "NFT — aliran terus-menerus, butuh listrik",
+      "body": "Nutrient Film Technique mengalirkan lapisan tipis larutan nutrisi melewati akar tanaman secara terus-menerus. Akar mendapat oksigen dan nutrisi secara merata. NFT unggul untuk sayuran daun cepat tumbuh seperti caisim, selada, dan kangkung."
+     },
+     {
+      "heading": "Kapan memilih yang mana?",
+      "body": "Jika Anda baru mulai, tidak ingin berurusan dengan listrik, dan menanam dalam skala kecil — Wick adalah titik awal yang jujur. Jika Anda ingin produksi lebih konsisten, siap merawat pompa dan tandon, dan menanam dalam jumlah lebih banyak — NFT memberi hasil yang lebih seragam."
+     },
+     {
+      "heading": "Jangan terjebak mitos \"NFT selalu lebih baik\"",
+      "body": "NFT lebih baik untuk skala tertentu, bukan untuk semua orang. Kegagalan pompa di NFT bisa membuat tanaman layu dalam beberapa jam. Wick gagal lebih lambat. Pilih berdasarkan kondisi Anda, bukan berdasarkan label \"lebih modern\"."
+     }
+    ],
+    "alt": "Ilustrasi Wick vs NFT: Mana yang Cocok untuk Anda?",
+    "sort_order": 50,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "kesalahan-pemula",
+   "data": {
+    "title": "Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
+    "category": "Pemula",
+    "summary": "Tujuh hal yang paling sering terjadi pada tiga bulan pertama berkebun hidroponik — dan cara memperbaikinya tanpa mengganti seluruh sistem.",
+    "image": "/images/kebun/pindah-tanam.webp",
+    "sections": [
+     {
+      "heading": "1. Tidak memantau pH",
+      "body": "Larutan nutrisi yang \"sudah benar\" bisa berubah pH dalam beberapa hari. Tanpa pemantauan, tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi. Solusi: ukur pH setiap 2–3 hari, catat di buku atau aplikasi sederhana."
+     },
+     {
+      "heading": "2. Overfeeding",
+      "body": "Memberi nutrisi lebih banyak dari yang dibutuhkan tidak membuat tanaman tumbuh lebih cepat. Daun justru terbakar di tepian — gejala klasik overfeeding. Solusi: ikuti rentang PPM, jangan \"sedikit lebih\" karena merasa tanaman butuh lebih."
+     },
+     {
+      "heading": "3. Kurang aerasi akar",
+      "body": "Akar butuh oksigen. Pada sistem tanpa pompa, air yang tergenang membuat akar kekurangan oksigen dan membusuk. Solusi: pastikan ada ruang udara antara permukaan larutan dan media tanam, atau tambahkan pompa udara sederhana."
+     },
+     {
+      "heading": "4. Jarak tanam terlalu rapat",
+      "body": "Menempatkan bibit terlalu dekat membuat daun saling menutupi, sirkulasi udara buruk, dan penyakit jamur mudah menyebar. Solusi: ikuti jarak tanam sesuai jenis — pakcoy butuh ruang lebih lebar dari kangkung."
+     },
+     {
+      "heading": "5. Tidak mengganti larutan",
+      "body": "Larutan yang tidak diganti membuat komposisi tidak seimbang. Tanaman menyerap unsur tertentu lebih banyak, sisanya menumpuk. Solusi: ganti larutan setiap 7–14 hari, catat tanggalnya."
+     },
+     {
+      "heading": "6. Menanam terlalu banyak jenis sekaligus",
+      "body": "Setiap jenis punya kebutuhan nutrisi dan waktu panen berbeda. Mengelola banyak jenis sekaligus membuat perhatian terbagi dan satu jenis sering terabaikan. Solusi: mulai dengan satu jenis, kuasai siklusnya, baru tambah jenis lain."
+     },
+     {
+      "heading": "7. Menyerah setelah panen pertama gagal",
+      "body": "Kegagalan pertama adalah bagian dari belajar. Yang penting adalah mencatat apa yang terjadi — pH, PPM, tanggal tanam, gejala — supaya iterasi berikutnya lebih terarah."
+     }
+    ],
+    "alt": "Ilustrasi Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
+    "sort_order": 60,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "kalibrasi-tds-ph",
+   "data": {
+    "title": "Cara Kalibrasi TDS dan pH Meter — Panduan Praktis",
+    "category": "Alat Ukur",
+    "summary": "Alat ukur yang tidak dikalibrasi memberi angka palsu. Panduan langkah demi langkah untuk TDS dan pH meter, plus kapan harus mengulang.",
+    "image": "/images/farm/kit-studio.webp",
+    "sections": [
+     {
+      "heading": "Kenapa kalibrasi penting?",
+      "body": "TDS meter dan pH meter mengukur berdasarkan konduktivitas listrik atau potensial elektroda. Seiring waktu, elektroda mengendap dan pembacaan bergeser. Tanpa kalibrasi, Anda bisa memantau pH dengan angka yang salah — dan pengambilan keputusan jadi salah."
+     },
+     {
+      "heading": "Kapan harus kalibrasi?",
+      "body": "Kalibrasi TDS setiap 1–2 bulan, atau sebelum pengukuran penting. Kalibrasi pH meter setiap 2–4 minggu, atau jika pembacaan tidak stabil. Jika alat terbaca \"tidak masuk akal\" — misalnya pH air keran terbaca 4 — kalibrasi dulu sebelum menyimpulkan."
+     },
+     {
+      "heading": "Kalibrasi TDS dengan cairan 500 ppm",
+      "body": "Gunakan cairan kalibrasi 500 ppm (tanyakan ketersediaannya kepada PagiFarm). Bilas probe dengan air bersih, keringkan dengan tisu, celupkan ke cairan kalibrasi. Tunggu angka stabil, lalu sesuaikan dengan instruksi alat — beberapa model punya tombol \"CAL\", beberapa model tidak bisa dikalibrasi dan harus diganti jika bergeser jauh."
+     },
+     {
+      "heading": "Kalibrasi pH dengan larutan buffer",
+      "body": "pH meter umumnya butuh dua titik kalibrasi: pH 4 dan pH 7 (atau pH 7 dan pH 10). Celupkan ke larutan buffer pertama, tunggu stabil, sesuaikan. Bilas probe, lanjut ke buffer kedua. Beberapa alat punya mode kalibrasi otomatis; beberapa punya sekrup kalibrasi fisik."
+     },
+     {
+      "heading": "Penyimpanan yang benar",
+      "body": "Probe pH tidak boleh mengering. Simpan dalam larutan penyimpan (biasanya KCl) — bukan air murni, karena air murni justru merusak elektroda. Probe TDS boleh disimpan kering setelah dibilas."
+     },
+     {
+      "heading": "Jika alat tetap tidak stabil",
+      "body": "Elektroda bisa aus. Alat ukur bukan barang sekali beli untuk selamanya. Jika kalibrasi sudah dilakukan benar tapi pembacaan tetap melompat jauh, pertimbangkan penggantian probe atau alat."
+     }
+    ],
+    "alt": "Ilustrasi Cara Kalibrasi TDS dan pH Meter — Panduan Praktis",
+    "sort_order": 70,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "dari-semai-ke-panen",
+   "data": {
+    "title": "Dari Semai ke Panen dalam 30 Hari — Timeline Pakcoy",
+    "category": "Panduan Praktis",
+    "summary": "Empat tahap yang dilalui pakcoy dari benih hingga siap panen, dengan catatan apa yang harus diperhatikan di tiap tahap.",
+    "image": "/images/kebun/semai.webp",
+    "sections": [
+     {
+      "heading": "Hari 1–7: Semai di rockwool",
+      "body": "Benih disemai pada rockwool lembap di area teduh. Jaga kelembapan media — jangan terlalu basah, karena benih bisa membusuk sebelum berkecambah. Kecambah biasanya muncul pada hari 3–5."
+     },
+     {
+      "heading": "Hari 8–14: Bibit siap pindah tanam",
+      "body": "Ciri bibit siap pindah: 3–4 daun sejati, akar putih menembus rockwool, tinggi sekitar 3–5 cm. Pindahkan ke netpot dan masukkan ke jalur NFT. Mulai beri larutan nutrisi dengan PPM rendah — sekitar 800 — lalu naikkan bertahap."
+     },
+     {
+      "heading": "Hari 15–25: Pembesaran",
+      "body": "Ini fase tercepat pertumbuhan. PPM dijaga pada 1.000–1.200. pH 5,5–6,5. Periksa setiap 2–3 hari. Waspadai daun kuning (kekurangan nitrogen) atau tepi daun terbakar (overfeeding)."
+     },
+     {
+      "heading": "Hari 26–30: Panen",
+      "body": "Pakcoy siap panen saat daun lebar, batang tebal, dan tinggi sekitar 15–20 cm. Panen di pagi hari saat suhu masih sejuk. Potong bersih di pangkal batang, tanpa tanah atau lumpur karena media tumbuh bersih."
+     },
+     {
+      "heading": "Catatan jujur tentang angka 30 hari",
+      "body": "30 hari adalah estimasi pada kondisi cuaca normal. Cuaca panas bisa mempercepat, hujan terus-menerus bisa memperlambat. Angka ini adalah panduan, bukan janji. Catat tanggal semai Anda sendiri — dari situ pola akan muncul."
+     }
+    ],
+    "alt": "Ilustrasi Dari Semai ke Panen dalam 30 Hari — Timeline Pakcoy",
+    "sort_order": 80,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mengapa-pakcoy",
+   "data": {
+    "title": "Mengapa PagiFarm Memilih Pakcoy — dan Bukan Sepuluh Jenis Sayur",
+    "category": "Di Balik PagiFarm",
+    "summary": "Keputusan menyederhanakan varietas bukan keterbatasan. Ini alasan di balik pilihan PagiFarm, dan apa yang bisa dipelajari pemula darinya.",
+    "image": "/images/kebun/pakcoy.webp",
+    "sections": [
+     {
+      "heading": "Awalnya banyak jenis",
+      "body": "PagiFarm sempat menanam berbagai jenis sayuran daun sekaligus — kangkung, bayam, selada, caisim, pakcoy. Semua tumbuh, tapi tidak semua bisa dipasok secara konsisten. Ketika pembeli bertanya \"ada berapa kilo?\", jawabannya sering \"tergantung jenis\"."
+     },
+     {
+      "heading": "Keputusan menyederhanakan",
+      "body": "Pakcoy dipilih sebagai fokus karena siklusnya relatif cepat, permintaannya stabil, dan satu jenis memungkinkan pasokan yang lebih konsisten. Ini bukan keputusan yang membuat katalog menjadi \"kurang lengkap\" — ini keputusan yang membuat komitmen bisa ditepati."
+     },
+     {
+      "heading": "Apa artinya untuk pemula",
+      "body": "Jika Anda baru mulai berkebun hidroponik, pertimbangkan menanam satu jenis dulu. Kuasai siklusnya — dari semai hingga panen — sebelum menambah jenis. Ini persis yang PagiFarm lakukan, dalam skala lebih besar."
+     },
+     {
+      "heading": "Apakah ini berarti jenis lain tidak penting?",
+      "body": "Tidak. Fokus pakcoy adalah pilihan produksi, bukan pembatasan pilihan. Jenis sayur lain yang sedang tersedia bisa dilihat di halaman Belanja."
+     }
+    ],
+    "alt": "Ilustrasi Mengapa PagiFarm Memilih Pakcoy — dan Bukan Sepuluh Jenis Sayur",
+    "sort_order": 90,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "keunggulan-sayur-hidroponik",
+   "data": {
+    "title": "Apa yang Membuat Sayur Hidroponik Berbeda",
+    "category": "Edukasi",
+    "summary": "Bukan sekadar \"tanpa tanah\". Ada perbedaan nyata dalam hal kebersihan, penggunaan air, dan kontrol nutrisi — dan ada juga hal yang sama dengan sayur konvensional.",
+    "image": "/images/farm/fresh-greens-flatlay.webp",
+    "sections": [
+     {
+      "heading": "Bersih tanpa lumpur",
+      "body": "Sayur hidroponik tumbuh di media inert — rockwool, hydroton, atau air langsung. Tidak ada tanah yang menempel di akar atau batang. Ini mengurangi waktu persiapan masak dan membuat sayur lebih tahan disimpan."
+     },
+     {
+      "heading": "Penggunaan air lebih efisien",
+      "body": "Sistem NFT dan wick mengalirkan atau menyerap larutan nutrisi secara terkontrol. Air yang tidak diserap tanaman kembali ke tandon. Pada skala yang sama, hidroponik umumnya menggunakan air lebih sedikit dibanding budidaya tanah."
+     },
+     {
+      "heading": "Nutrisi terkontrol",
+      "body": "Dalam hidroponik, komposisi nutrisi bisa diukur dan disesuaikan dengan fase pertumbuhan. Ini memungkinkan konsistensi hasil dari satu siklus ke siklus berikutnya."
+     },
+     {
+      "heading": "Yang sama dengan sayur konvensional",
+      "body": "Sayur hidroponik bukan \"lebih bergizi\" secara otomatis. Kandungan gizi tergantung varietas, kematangan panen, dan kesegaran setelah panen. Yang membedakan hidroponik adalah proses budidayanya, bukan nilai gizinya secara ajaib."
+     },
+     {
+      "heading": "Jujur soal label \"organik\"",
+      "body": "Hidroponik dan organik adalah dua hal berbeda. Organik mengacu pada sumber input — tanpa pestisida sintetis, tanpa pupuk kimia. Hidroponik mengacu pada metode budidaya — tanpa tanah. Sayur hidroponik bisa atau tidak bisa organik, tergantung input yang digunakan. PagiFarm tidak mengklaim label organik jika tidak ada sertifikasinya."
+     }
+    ],
+    "alt": "Ilustrasi Apa yang Membuat Sayur Hidroponik Berbeda",
+    "sort_order": 100,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menghitung-kebutuhan-nutrisi",
+   "data": {
+    "title": "Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
+    "category": "Nutrisi",
+    "summary": "Cara sederhana menghitung berapa gram AB Mix A dan B yang dibutuhkan untuk tandon volume tertentu, dengan contoh perhitungan.",
+    "image": "/images/products/starter-kit.webp",
+    "sections": [
+     {
+      "heading": "Kenapa volume tandon penting",
+      "body": "Dosis AB Mix dihitung berdasarkan volume air, bukan jumlah tanaman. Tandon 20 liter dan tandon 100 liter membutuhkan jumlah A dan B yang berbeda meski jumlah tanamannya sama."
+     },
+     {
+      "heading": "Rumus dasar",
+      "body": "Dosis umum AB Mix sayuran daun: 5 ml A + 5 ml B per liter air, atau setara 5 gram A + 5 gram B per liter jika menggunakan bubuk. Untuk tandon 20 liter: 100 ml A + 100 ml B. Selalu larutkan A dan B terpisah sebelum dicampur ke tandon."
+     },
+     {
+      "heading": "Contoh perhitungan",
+      "body": "Tandon 60 liter, target PPM 1.000. Jika dosis standar 5 ml/L menghasilkan PPM sekitar 1.000 pada air sumber Anda, dosis yang dibutuhkan: 60 × 5 = 300 ml A dan 300 ml B. Ukur PPM setelah mencampur — jika meleset, sesuaikan bertahap."
+     },
+     {
+      "heading": "Air sumber memengaruhi hasil",
+      "body": "Air keran dengan PPM awal 150 dan air sumur dengan PPM awal 400 akan menghasilkan PPM akhir berbeda meski dosis AB Mix sama. Ukur PPM air sumber dulu, baru hitung selisih yang perlu ditambahkan."
+     },
+     {
+      "heading": "Jangan lupa pH",
+      "body": "Setelah AB Mix dicampur, ukur pH. AB Mix umumnya menurunkan pH. Tambahkan larutan pH up atau pH down sedikit demi sedikit hingga mencapai 5,5–6,5. Jangan menuang sekaligus — pH bergerak lebih cepat dari yang Anda kira."
+     }
+    ],
+    "alt": "Ilustrasi Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
+    "sort_order": 110,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mengelola-hama-hidroponik",
+   "data": {
+    "title": "Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
+    "category": "Perawatan",
+    "summary": "Hama tetap bisa datang ke kebun hidroponik. Panduan pengelolaan yang mengutamakan pencegahan dan intervensi ringan.",
+    "image": "/images/kebun/panen.webp",
+    "sections": [
+     {
+      "heading": "Hama yang umum di hidroponik",
+      "body": "Kutu daun (aphid), thrips, ulat kecil, dan siput adalah tamu yang paling sering. Serangga ini datang dari lingkungan sekitar — bukan dari media tanam. Greenhouse atau area yang tertutup jaring mengurangi risiko."
+     },
+     {
+      "heading": "Pencegahan lebih efektif dari pengobatan",
+      "body": "Periksa daun bagian bawah setiap 2–3 hari — di situlah kutu daun pertama kali muncul. Jaga sirkulasi udara. Jangan menanam terlalu rapat. Bersihkan area sekitar kebun dari gulma yang bisa jadi tempat persembunyian."
+     },
+     {
+      "heading": "Intervensi ringan untuk serangan ringan",
+      "body": "Semprot dengan air bertekanan rendah untuk melepaskan kutu daun. Gunakan larutan air sabun lunak (beberapa tetes sabun tanpa pewangi per liter) untuk thrips. Bilas setelah beberapa jam."
+     },
+     {
+      "heading": "Kapan perlu intervensi lebih",
+      "body": "Jika serangan sudah menyebar ke banyak tanaman atau berulang, pertimbangkan pestisida organik berbahan minyak nimba atau Bacillus thuringiensis untuk ulat. Tetap ikuti dosis dan interval yang dianjurkan."
+     },
+     {
+      "heading": "Yang tidak boleh dilakukan",
+      "body": "Jangan gunakan pestisida sintetis pada sayuran yang akan segera dipanen. Jangan menyemprot di bawah sinar matahari langsung — daun bisa terbakar. Jangan menutupi gejala dengan pestisida sebelum tahu hama apa yang dihadapi."
+     }
+    ],
+    "alt": "Ilustrasi Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
+    "sort_order": 120,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "memulai-kebun-skala-rumah",
+   "data": {
+    "title": "Memulai Kebun Hidroponik Skala Rumah — Panduan Jujur",
+    "category": "Pemula",
+    "summary": "Apa yang benar-benar dibutuhkan untuk mulai, berapa biayanya secara garis besar, dan jebakan yang sering membuat orang berhenti di tengah jalan.",
+    "image": "/images/farm/kit-studio.webp",
+    "sections": [
+     {
+      "heading": "Mulai dari yang paling sederhana",
+      "body": "Wick System dengan 6–12 lubang tanam adalah titik awal yang masuk akal. Tidak butuh listrik, tidak butuh pompa, tidak butuh tandon besar. Satu set wick system, satu botol AB Mix, satu slab rockwool, dan benih pakcoy — cukup untuk siklus pertama."
+     },
+     {
+      "heading": "Berapa biayanya?",
+      "body": "Biaya awal bervariasi tergantung sistem yang dipilih. Untuk skala rumah, komponen utama adalah wadah tandon, netpot, sumbu, media tanam, benih, dan AB Mix. Tanyakan langsung kepada PagiFarm untuk estimasi sesuai kebutuhan Anda."
+     },
+     {
+      "heading": "Jebakan pertama: terlalu banyak beli",
+      "body": "Banyak pemula membeli alat ukur, beberapa jenis benih, dan sistem besar sekaligus. Satu bulan kemudian, sebagian alat tidak terpakai karena kebunnya belum cukup besar untuk membutuhkannya. Mulai kecil, tambah saat sudah rutin."
+     },
+     {
+      "heading": "Jebakan kedua: tidak mencatat",
+      "body": "Tanpa catatan tanggal semai, PPM, pH, dan gejala, setiap siklus dimulai dari nol. Buku kecil atau catatan ponsel sudah cukup — yang penting konsisten. Catatan adalah aset paling berharga di kebun hidroponik."
+     },
+     {
+      "heading": "Jebakan ketiga: berharap panen sempurna",
+      "body": "Panen pertama sering tidak sesuai harapan. Itu normal. Yang penting adalah mencatat apa yang terjadi dan mencoba lagi dengan satu variabel diubah. Siklus kedua hampir selalu lebih baik dari siklus pertama — jika ada catatan."
+     }
+    ],
+    "alt": "Ilustrasi Memulai Kebun Hidroponik Skala Rumah — Panduan Jujur",
+    "sort_order": 130,
+    "status": "ready"
+   }
+  }
+ ]
+}

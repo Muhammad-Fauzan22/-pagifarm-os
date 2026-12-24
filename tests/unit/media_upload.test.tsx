@@ -1,32 +1,19 @@
 import {it,vi,expect,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
-import {WebsiteImageUpload} from '@/features/website/WebsiteImageUpload';
+import {UploadPhoto} from '@/features/website/Photo';
+import {SiteContext,type Site} from '@/features/website/context';
 import {useMediaUpload} from '@/features/website/uploadState';
 const upload=vi.hoisted(()=>vi.fn());
-vi.mock('@/repositories/cloud/client',()=>({cloudCommand:async()=>({url:'https://example.invalid/media',path:'test.jpg',token:'fixture'}),cloudClient:()=>({storage:{from:()=>({uploadToSignedUrl:upload})}})}));
+vi.mock('@/features/website/api',()=>({uploadPhoto:upload,SITE_URL:'https://example.invalid'}));
 afterEach(cleanup);
-it('prevents saving while an upload runs, preserves retry after failure and only attaches successful images',async()=>{
- const attach=vi.fn();
- function Form(){
- const uploading=useMediaUpload();
- return <fieldset disabled={uploading}><WebsiteImageUpload onUploaded={attach}/><button>Simpan draf</button></fieldset>;
- }
- let release!:()=>void;
- upload.mockImplementationOnce(()=>new Promise(resolve=>{release=()=>resolve({error:true});})).mockResolvedValueOnce({error:null});
- render(<Form/>);
- const pick=screen.getByLabelText(/Unggah gambar draf/);
- const file={name:'test.jpg',type:'image/jpeg',size:12,slice:()=>({arrayBuffer:async()=>new Uint8Array([255,216,255]).buffer})};
+it('unggahan yang berjalan terlihat aplikasi, kegagalan bisa diulang, dan hanya foto yang berhasil dipakai',async()=>{
+ const done=vi.fn(),shown=vi.fn();
+ function Busy(){return <output>{useMediaUpload()?'mengunggah':'selesai'}</output>;}
+ render(<SiteContext.Provider value={{addPreview:shown} as unknown as Site}><Busy/><UploadPhoto onDone={done}/></SiteContext.Provider>);
+ let stop!:(e:Error)=>void;upload.mockImplementationOnce(()=>new Promise((_,no)=>{stop=no;})).mockResolvedValueOnce({url:'https://example.invalid/foto',preview:'https://example.invalid/sementara'});
+ const pick=screen.getByLabelText(/Unggah foto/),file=new File(['x'],'a.jpg',{type:'image/jpeg'});
  fireEvent.change(pick,{target:{files:[file]}});
- fireEvent.click(screen.getByRole('checkbox'));
- const start=screen.getByRole('button',{name:/Unggah & gunakan/});
- const save=screen.getByText('Simpan draf');
- fireEvent.click(start);
- await waitFor(()=>expect(upload).toHaveBeenCalledTimes(1));
- expect(save.matches(':disabled')).toBe(true);
- release();await screen.findByText(/Gagal mengunggah/);
- expect(attach).not.toHaveBeenCalled();
- fireEvent.click(start);
- await screen.findByText(/Gambar telah diunggah/);
- expect(attach).toHaveBeenCalledWith('https://example.invalid/media');
- expect(save.matches(':disabled')).toBe(false);
+ await waitFor(()=>expect(screen.getByText('mengunggah')).toBeTruthy());expect((pick as HTMLInputElement).disabled).toBe(true);
+ stop(new Error('Foto gagal diunggah.'));await screen.findByText('Foto gagal diunggah.');expect(done).not.toHaveBeenCalled();expect(screen.getByText('selesai')).toBeTruthy();
+ fireEvent.change(pick,{target:{files:[file]}});await waitFor(()=>expect(done).toHaveBeenCalledWith('https://example.invalid/foto'));expect(shown).toHaveBeenCalledWith('https://example.invalid/foto','https://example.invalid/sementara');expect(screen.queryByText('Foto gagal diunggah.')).toBeNull();
 });
