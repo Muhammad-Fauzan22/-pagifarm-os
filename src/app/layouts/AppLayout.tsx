@@ -1,3 +1,4 @@
+import { claimDevice } from '@/features/notifications/phonePush';
 import {useMediaUpload} from '@/features/website/uploadState';
 import {readSync,subscribeSync} from '@/repositories/cloud/syncState';
 import { appEnv } from '@/lib/env';
@@ -156,6 +157,14 @@ export const AppLayout: React.FC = () => {
   const uploading=useMediaUpload();
   const sync=React.useSyncExternalStore(subscribeSync,readSync);
   const { dataMode, isOnline, currentUser, logout, can } = useApp();
+  const openLink = useNavigate();
+  useEffect(() => { void claimDevice().catch(() => undefined); }, [currentUser.id]);
+  useEffect(() => {
+    // Notifikasi HP yang diketuk saat aplikasi sudah terbuka.
+    const open = (e: MessageEvent) => { if (e.data?.type === 'PF_OPEN' && /^\/(?![/\\])/.test(e.data.link)) openLink(e.data.link); };
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, [openLink]);
   const navigate = useNavigate();
   const location = useLocation();
   // This shell stays mounted across lazy routes. Session-only preferences

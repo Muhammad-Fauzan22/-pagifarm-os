@@ -33,6 +33,24 @@ self.addEventListener('message', event => {
   })().catch(()=>port.postMessage({ok:false,reason:'activation'})));
 });
 
+// Setiap kiriman harus menampilkan notifikasi; peramban mencabut izin aplikasi yang diam saja.
+const localPath=v=>typeof v==='string'&&/^\/(?![\/\\])/.test(v)?v:'/notifikasi';
+self.addEventListener('push', event => {
+  let m={};try{m=event.data?.json()??{};}catch{/* isi rusak tetap ditampilkan sebagai pemberitahuan umum */}
+  event.waitUntil(self.registration.showNotification(String(m.title||'PagiFarm'),{
+    body:String(m.body||'Ada pemberitahuan baru.'),tag:m.tag?String(m.tag):undefined,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',lang:'id',data:{link:localPath(m.link)}
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const link=localPath(event.notification.data?.link);
+  event.waitUntil((async()=>{
+    const open=(await self.clients.matchAll({type:'window'})).find(c=>c.url.startsWith(self.registration.scope));
+    if(!open)return self.clients.openWindow(link);
+    await open.focus();open.postMessage({type:'PF_OPEN',link});
+  })());
+});
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;

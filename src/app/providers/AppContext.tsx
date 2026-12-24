@@ -1,3 +1,4 @@
+import { releaseDevice } from '@/features/notifications/phonePush';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { appEnv } from '@/lib/env';
 import { assertLocalModeOnly } from '@/lib/modeGuard';
@@ -178,7 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(async () => {
     if (appEnv.dataMode === 'supabase') {
-      try { await cloudLogout(); }
+      try { await releaseDevice(); await cloudLogout(); }
       catch (error) { notify(error instanceof Error ? error.message : 'Gagal mengakhiri sesi.', 'error'); }
       setCurrentUser(EMPTY_USER); setIsAuthenticated(false); return;
     }

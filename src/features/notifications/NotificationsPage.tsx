@@ -1,3 +1,4 @@
+import {PushCard} from './PushCard';
 import {useCanVisit} from '@/app/router/useVisit';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -54,6 +55,7 @@ export const NotificationsPage: React.FC = () => {
   };
   return <div className="space-y-4 max-w-4xl mx-auto">
     <PageHeader title="Pemberitahuan" subtitle="Arahan dan pengingat untuk Anda." actions={can('notifications.create')&&<Button onClick={()=>setCompose(!compose)}><Megaphone className="w-4 h-4"/> Tulis pemberitahuan</Button>}/>
+    <PushCard/>
     {compose&&can('notifications.create')&&<Card><form onSubmit={send} className="space-y-4">
       <Input label="Judul" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Contoh: Briefing panen besok" maxLength={120} required/>
       <Textarea label="Isi pemberitahuan" value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Tuliskan arahan dan informasi yang diperlukan penerima." maxLength={1000} required/>
