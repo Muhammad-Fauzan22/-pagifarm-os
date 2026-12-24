@@ -131,7 +131,7 @@ export const ReceivablesPage: React.FC = () => {
         },
         currentUser
       );
-      notify('Pembayaran tercatat. Sisa piutang dan buku kas diperbarui satu kali.');
+      notify('Pembayaran tersimpan. Sisa piutang dan kas sudah diperbarui.');
       setSelectedInv(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mencatat pembayaran.');
@@ -142,7 +142,7 @@ export const ReceivablesPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Piutang & Penagihan"
-        subtitle="Klik kanan tagihan untuk mencatat pembayaran, mengunduh invoice, atau membatalkannya."
+        subtitle="Klik kanan, atau tekan titik tiga di HP, untuk mencatat pembayaran serta mengunduh atau mengirim invoice."
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -210,8 +210,8 @@ export const ReceivablesPage: React.FC = () => {
                 {formatCurrency(calculateOutstandingReceivable(selectedInv))}
               </strong>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Tanggal Bayar Aktual" type="date" max={today} min={selectedInv.invoiceDate} value={payForm.paymentDate} onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })} required />
+            <div className="grid pf-pair grid-cols-2 gap-3">
+              <Input label="Tanggal Bayar" type="date" max={today} min={selectedInv.invoiceDate} value={payForm.paymentDate} onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })} required />
               <div><Input label="Nominal (Rp)" type="number" min="1" value={payForm.amountIdr} onChange={(e) => setPayForm({ ...payForm, amountIdr: e.target.value })} required /><button type="button" className="mt-1 min-h-[32px] text-xs font-medium text-forest underline" onClick={() => setPayForm({ ...payForm, amountIdr: String(calculateOutstandingReceivable(selectedInv)) })}>Isi sebesar sisa tagihan</button></div>
             </div>
             <div className="grid grid-cols-2 gap-3">

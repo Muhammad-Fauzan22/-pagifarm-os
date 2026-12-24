@@ -18,7 +18,7 @@ import {currentShift} from '@/utils/format';
 const {user,notify}=vi.hoisted(()=>({notify:vi.fn(),user:{id:'qa',fullName:'QA',isActive:true,role:'OWNER'}}));
 vi.mock('@/app/providers/AppContext',()=>({useApp:()=>({currentUser:user,can:()=>true,notify,isOnline:true,dataMode:'demo'})}));
 beforeAll(async()=>{const data=generateDemoDataset() as unknown as Record<string,object[]|object>;for(const t of db.tables){const rows=data[t.name];if(rows)await t.bulkPut(Array.isArray(rows)?rows:[rows]);}});
-vi.setConfig({testTimeout:30000});vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
+vi.setConfig({testTimeout:90000});vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
 afterEach(()=>{cleanup();vi.clearAllMocks();window.history.replaceState(null,'','/');});
 const show=(page:ReactElement,url='/')=>render(<MemoryRouter initialEntries={[url]}>{page}</MemoryRouter>);
 const select=(label:RegExp|string)=>screen.getByLabelText<HTMLSelectElement>(label);

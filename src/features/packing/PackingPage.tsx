@@ -112,7 +112,7 @@ export const PackingPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Sortasi & Pengemasan"
-        subtitle="Ketertelusuran pasca panen dari batch panen ke kemasan siap kirim."
+        subtitle="Kemas hasil panen menjadi pak siap kirim. Sisa tiap panen dihitung otomatis."
         actions={
           <Button
             onClick={openNew}

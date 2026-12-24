@@ -8,7 +8,7 @@ export const areaUrl=(id:string,origin=window.location.origin)=>(/^https:/.test(
 export async function areaLabelsPdf(areas:GrowingArea[]):Promise<Blob>{
  const [{jsPDF},qr]=await Promise.all([import('jspdf'),import('qrcode')]);
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),W=60,H=66,X=15,Y=16;
- areas.forEach((a,i)=>{
+ [...areas].sort((a,b)=>a.code.localeCompare(b.code,'id',{numeric:true})).forEach((a,i)=>{
   if(i&&i%12===0)doc.addPage();
   const x=X+(i%3)*W,y=Y+Math.floor(i%12/3)*H,{modules}=qr.create(areaUrl(a.id),{errorCorrectionLevel:'Q'}),side=42,s=side/modules.size,left=x+(W-side)/2;
   doc.setDrawColor(200);doc.setLineDashPattern([1,1],0);doc.rect(x,y,W,H);

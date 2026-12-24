@@ -245,7 +245,7 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Manajemen Pengguna & Hak Akses"
-        subtitle="Kelola akun tim kebun, peran dasar, kuasa kewenangan, data yang boleh dilihat per akun, serta reset kata sandi."
+        subtitle="Akun tim, peran, dan apa saja yang boleh dibuka masing-masing."
         actions={
           <Button size="sm" onClick={() => setShowCreate((v) => !v)}>
             <UserPlus className="w-4 h-4" /> Tambah Akun

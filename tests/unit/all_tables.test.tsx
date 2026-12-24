@@ -9,6 +9,7 @@ import {db} from '@/repositories/local/db';
 import {AuditPage} from '@/features/audit/AuditPage';
 import {CropsPage} from '@/features/crops/CropsPage';
 import {CustomersPage} from '@/features/customers/CustomersPage';
+import {FinancialAccountsPanel} from '@/features/finance/FinancialAccountsPanel';
 import {FinancePage} from '@/features/finance/FinancePage';
 import {ForecastingPage} from '@/features/forecasting/ForecastingPage';
 import {GrowingAreasPage} from '@/features/growing-areas/GrowingAreasPage';
@@ -54,7 +55,8 @@ const pages:[string,ReactElement,string[]][]=[
  ['Pelanggan',<CustomersPage/>,['Nama Pelanggan','Kategori','Kontak','Alamat','Termin (hari)']],
  ['Piutang',<ReceivablesPage/>,[]],
  ['Pelatihan',<TrainingPage/>,['Tanggal','Program & Silabus','Peserta','Pendapatan','Total Biaya','Bagi Hasil']],
- ['Arus kas dan akun kas',<FinancePage view="cashflow"/>,['Nama akun','Jenis','Saldo awal','Status']],
+ ['Arus kas',<FinancePage view="cashflow"/>,[]],
+ ['Akun kas',<FinancialAccountsPanel/>,['Nama akun','Jenis','Saldo awal','Status']],
  ['Komoditas',<CropsPage/>,['Varietas','Kategori','Semai (hr)','Panen (hr)','Target Bobot','Daya Hidup','Susut','Status Parameter']],
  ['Meja tanam',<GrowingAreasPage/>,['Kode','Nama','Zona','Instalasi','Kapasitas','Verifikasi']],
  ['Prakiraan panen',<ForecastingPage/>,[]],

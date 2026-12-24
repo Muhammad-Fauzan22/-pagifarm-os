@@ -1,7 +1,7 @@
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import { useRowTools } from '@/components/ui/useRowTools';
-import { ALL_DATES, cashSummaryForRange, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
+import { cashSummaryForRange, inDateRange, rangeFromUrl, type DateRange, monthToDate } from '@/domain/dateRange';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -37,8 +37,8 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
   const accounts = useLiveQuery(() => db.financialAccounts.toArray(), []);
   const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
 
-  const [subTab, setSubTab] = useState<'LEDGER' | 'FIXED' | 'PAYROLL'>('LEDGER');
-  const [period,setPeriod]=useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
+  const [subTab, setSubTab] = useState<'LEDGER' | 'FIXED' | 'PAYROLL' | 'ACCOUNTS'>('LEDGER');
+  const [period,setPeriod]=useState<DateRange>(()=>rangeFromUrl()??monthToDate());
   const [ledgerPage,setLedgerPage]=useState(0);
   const [accountFilter, setAccountFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -87,8 +87,8 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     duplicate:manage?t=>{setError('');setOwnCategory(false);setForm({requestId:generateId(),transactionDate:getJakartaToday(),type:t.type==='KOREKSI'?'PENGELUARAN':t.type,category:t.category,description:t.description,amountIdr:String(t.amountIdr),accountId:t.accountId,destinationAccountId:t.destinationAccountId??'',paymentMethod:t.paymentMethod});setModalOpen(true);}:undefined,
     locked:()=>'Buku kas tidak diketik ulang supaya saldonya selalu cocok. Klik kanan, pilih Batalkan, lalu Duplikat baris untuk mencatat yang benar.',
     remove:manage?{
-      verb:'Batalkan',note:'Dibuat transaksi pembalik sehingga saldo kembali seperti semula. Catatan asli tetap ada di buku kas.',
-      blocked:t=>t.isReversal?'Ini transaksi pembalik.':t.reversalTransactionId?'Sudah dibalikkan.':t.approvalStatus!=='DISETUJUI'?'Transaksi belum disetujui atau sudah dibatalkan.':t.invoiceId?{text:'Uang ini berasal dari pembayaran invoice. Batalkan pembayarannya di Piutang, kasnya ikut kembali.',to:'/piutang',toLabel:'Buka Piutang'}:t.purchaseId?{text:'Uang ini dipakai untuk pembelian. Batalkan pembayarannya di Pembelian, kasnya ikut kembali.',to:'/pembelian',toLabel:'Buka Pembelian'}:t.trainingSaleId?'Berasal dari penjualan sayur pelatihan. Koreksi lewat menu Pelatihan.':undefined,
+      verb:'Batalkan',note:'Saldo kembali seperti semula lewat satu transaksi pembatalan. Catatan asli tetap ada di buku kas.',
+      blocked:t=>t.isReversal?'Ini transaksi pembatalan.':t.reversalTransactionId?'Sudah dibatalkan.':t.approvalStatus!=='DISETUJUI'?'Transaksi belum disetujui atau sudah dibatalkan.':t.invoiceId?{text:'Uang ini berasal dari pembayaran invoice. Batalkan pembayarannya di Piutang, kasnya ikut kembali.',to:'/piutang',toLabel:'Buka Piutang'}:t.purchaseId?{text:'Uang ini dipakai untuk pembelian. Batalkan pembayarannya di Pembelian, kasnya ikut kembali.',to:'/pembelian',toLabel:'Buka Pembelian'}:t.trainingSaleId?'Berasal dari penjualan sayur pelatihan. Koreksi lewat menu Pelatihan.':undefined,
       run:(t,reason)=>reverseCashTransactionTx(t.id,reason,currentUser),
     }:undefined,
   });
@@ -109,7 +109,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     const summary=cashSummaryForRange(allAccounts,allTx,range,accountId),transfer=summary.netInternalTransfersIdr;
     return <><KpiCard label="Saldo Awal" value={formatCurrency(summary.openingBalanceIdr)}/>
       <KpiCard label="Total Kas Masuk" value={formatCurrency(summary.cashInflowIdr)} sublabel={`Modal: ${formatCurrency(summary.ownerContributionsIdr)}`} tone="success"/>
-      <KpiCard label="Total Kas Keluar" value={formatCurrency(summary.cashOutflowIdr)} sublabel={`Prive: ${formatCurrency(summary.ownerWithdrawalsIdr)}`} tone="danger"/>
+      <KpiCard label="Total Kas Keluar" value={formatCurrency(summary.cashOutflowIdr)} sublabel={`Penarikan pemilik: ${formatCurrency(summary.ownerWithdrawalsIdr)}`} tone="danger"/>
       <KpiCard label="Saldo Kas Akhir" value={formatCurrency(summary.closingBalanceIdr)} sublabel={accountId?`Transfer antar akun: ${formatCurrency(transfer)}`:'Transfer antar akun tidak mengubah total'} tone="info"/></>;
   };
 
@@ -118,7 +118,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     const v=cashV2Schema.safeParse({...form,amountIdr:Number(form.amountIdr),destinationAccountId:form.type==='TRANSFER_INTERNAL'?form.destinationAccountId:null});
     if(!v.success){setError(v.error.issues[0]?.message??'Validasi gagal.');return;}
     setBusy(true);
-    try{await createCashV2Tx(v.data,currentUser);notify('Transaksi kas tercatat satu kali.');setModalOpen(false);setForm(f=>({...f,requestId:generateId(),amountIdr:'',description:'',accountId:'',destinationAccountId:''}));}
+    try{await createCashV2Tx(v.data,currentUser);notify('Transaksi tersimpan.');setModalOpen(false);setForm(f=>({...f,requestId:generateId(),amountIdr:'',description:'',accountId:'',destinationAccountId:''}));}
     catch(err){setError(err instanceof Error?err.message:'Gagal mencatat kas.');}finally{setBusy(false);}
   };
 
@@ -141,8 +141,9 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       <div className="flex flex-wrap gap-1.5">
         {([
           { k: 'LEDGER', l: 'Transaksi Kas' },
-          { k: 'FIXED', l: 'Beban Tetap / Bulan' },
+          { k: 'FIXED', l: 'Biaya Tetap Bulanan' },
           { k: 'PAYROLL', l: 'Gaji Mingguan' },
+          { k: 'ACCOUNTS', l: 'Akun Kas' },
         ] as const).map((t) => (
           <button
             key={t.k}
@@ -160,24 +161,26 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       {subTab === 'FIXED' && <WorktablePanel key="fixed" group="fixed"/>}
       {subTab === 'PAYROLL' && <WorktablePanel key="payroll" group="payroll"/>}
 
+      {subTab === 'ACCOUNTS' && <FinancialAccountsPanel/>}
+
       {subTab === 'LEDGER' && (
       <>
-      <FinancialAccountsPanel/>
+      {!accounts.length && <Card className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Belum ada akun kas. Buat dulu, misalnya Kas Tunai atau rekening bank, supaya transaksi bisa dicatat.</span><Button size="sm" onClick={() => setSubTab('ACCOUNTS')}>Buat akun kas</Button></Card>}
       <div className="w-full sm:w-72"><Select
               label="Akun kas"
               value={accountFilter}
               onChange={(e) => setAccountFilter(e.target.value)}
               options={[
-                { value: 'ALL', label: 'Semua Akun (Konsolidasi)' },
+                { value: 'ALL', label: 'Semua akun' },
                 ...accounts.map((a) => ({ value: a.id, label: a.name })),
               ]}
             /></div>
-      <Dated title="Ringkasan kas" initial={ALL_DATES}>{range=><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{cards(range)}</div>}</Dated>
-      <p className="text-xs text-ink-secondary">Jurnal kas historis diimpor dari transaksi Transfer di Excel. Saldo pembuka buku belum direkonsiliasi ke saldo bank; saldo akhir adalah saldo tercatat, bukan saldo rekening terverifikasi.</p>
+      <Dated title="Ringkasan kas">{range=><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{cards(range)}</div>}</Dated>
+      {allTx.some(t=>t.sourceRef)&&<p className="text-xs text-ink-secondary">Sebagian transaksi berasal dari Excel lama. Saldo di sini adalah saldo menurut catatan, jadi cocokkan dengan rekening bank.</p>}
 
       {view === 'analytics' && (
         <Card>
-          <Dated title="Distribusi Pengeluaran Operasional per Kategori" initial={ALL_DATES}>{range=>{const expChart=expensesIn(range);return expChart.length?
+          <Dated title="Distribusi Pengeluaran Operasional per Kategori" >{range=>{const expChart=expensesIn(range);return expChart.length?
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={expChart} margin={{ top: 8, right: 16, left: 10, bottom: 24 }}>
@@ -239,7 +242,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
                 </td>
                 <td className="px-4 py-2.5">
                   <Badge tone={t.approvalStatus === 'DIBATALKAN' ? 'neutral' : 'forest'}>
-                    {t.reversalTransactionId?'SUDAH DIBALIKKAN':t.isReversal?'PEMBALIKAN':t.approvalStatus}
+                    {t.reversalTransactionId?'Dibatalkan':t.isReversal?'Pembatalan':({DISETUJUI:'Tercatat',DIBATALKAN:'Dibatalkan'} as Record<string,string>)[t.approvalStatus]??'Menunggu persetujuan'}
                   </Badge>
                 </td>
                 {tools.menuCell(t)}

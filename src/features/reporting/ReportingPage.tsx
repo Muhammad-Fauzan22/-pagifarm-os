@@ -174,7 +174,7 @@ export const ReportingPage: React.FC = () => {
             reject: h.rejectedWeightGrams / 1000,
             loss: h.lossWeightGrams / 1000,
             grade: harvestGradeLabel(h),
-            a: h.gradeWeights?.A, b: h.gradeWeights?.B, off: h.gradeWeights?.OFF, rompesan: h.gradeWeights?.ROMPESAN, stock: h.inventoryPosted ? 'Diposting' : 'Belum diposting',
+            a: h.gradeWeights?.A, b: h.gradeWeights?.B, off: h.gradeWeights?.OFF, rompesan: h.gradeWeights?.ROMPESAN, stock: h.inventoryPosted ? 'Sudah masuk stok' : 'Belum masuk stok',
           })),
         }),
       onPdf: () =>
@@ -212,7 +212,7 @@ export const ReportingPage: React.FC = () => {
             h.saleableWeightGrams / 1000,
             h.rejectedWeightGrams / 1000,
             h.lossWeightGrams / 1000,
-            harvestGradeLabel(h),h.gradeWeights?.A,h.gradeWeights?.B,h.gradeWeights?.OFF,h.gradeWeights?.ROMPESAN,h.inventoryPosted?'Diposting':'Belum diposting',
+            harvestGradeLabel(h),h.gradeWeights?.A,h.gradeWeights?.B,h.gradeWeights?.OFF,h.gradeWeights?.ROMPESAN,h.inventoryPosted?'Sudah masuk stok':'Belum masuk stok',
           ])
         );
         downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `pagifarm-panen-${filenameRange}.csv`);
@@ -400,7 +400,7 @@ export const ReportingPage: React.FC = () => {
         filename: `realisasi-panen-${filenameRange}.csv`,
         content: buildCsv(
           ['Kode', 'Tanggal', 'Bruto (kg)', 'Layak Jual (kg)', 'Reject (kg)', 'Susut (kg)','A (g)','B (g)','Off (g)','Rompesan (g)','Status stok'],
-          harvests.map((h) => [h.harvestCode, h.harvestDate, h.grossWeightGrams / 1000, h.saleableWeightGrams / 1000, h.rejectedWeightGrams / 1000, h.lossWeightGrams / 1000,h.gradeWeights?.A,h.gradeWeights?.B,h.gradeWeights?.OFF,h.gradeWeights?.ROMPESAN,h.inventoryPosted?'Diposting':'Belum diposting']),
+          harvests.map((h) => [h.harvestCode, h.harvestDate, h.grossWeightGrams / 1000, h.saleableWeightGrams / 1000, h.rejectedWeightGrams / 1000, h.lossWeightGrams / 1000,h.gradeWeights?.A,h.gradeWeights?.B,h.gradeWeights?.OFF,h.gradeWeights?.ROMPESAN,h.inventoryPosted?'Sudah masuk stok':'Belum masuk stok']),
         ),
       },
       {
@@ -493,7 +493,7 @@ export const ReportingPage: React.FC = () => {
 
         <MonitoringAnalyticsPanel/>
 
-        <Card><Dated title="Distribusi Temuan per Risiko" desc="Jumlah insiden operasional berdasarkan tingkat risiko.">{(period) => { const incidentChartData = incidentChart(period); return (
+        <Card><Dated title="Distribusi Temuan per Risiko" desc="Jumlah masalah menurut tingkat risikonya.">{(period) => { const incidentChartData = incidentChart(period); return (
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={incidentChartData}>
@@ -512,7 +512,7 @@ export const ReportingPage: React.FC = () => {
           ); }}</Dated></Card>
 
         {canFinance && (
-          <Card><Dated title="Arus Kas per Kategori (IDR)" desc="Perbandingan pemasukan dan pengeluaran terverifikasi per kategori.">{(period) => { const financeChartData = financeChart(period); return (
+          <Card><Dated title="Arus Kas per Kategori (IDR)" desc="Uang masuk dan keluar per kategori.">{(period) => { const financeChartData = financeChart(period); return (
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={financeChartData}>

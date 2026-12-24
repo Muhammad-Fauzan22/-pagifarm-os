@@ -192,10 +192,10 @@ export const MonitoringPage: React.FC = () => {
 
       {view === 'catatan' && tools.overlay}
       {editing&&<MonitoringRowEditor key={editing.id} log={editing} areas={areas} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi monitoring disimpan.')}/>}
-      <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Input Monitoring Cepat">
+      <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Catat monitoring">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div ref={errorRef} tabIndex={-1}><ErrorBanner message={error} /></div>}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid pf-pair grid-cols-2 gap-3">
             <Input label="Tanggal" type="date" value={form.inspectionDate} onChange={(e) => setForm({ ...form, inspectionDate: e.target.value })} required />
             <Select
               label="Shift"
@@ -215,7 +215,7 @@ export const MonitoringPage: React.FC = () => {
           />
           <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
           <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid pf-pair grid-cols-2 gap-3">
             <Select
               label="Kondisi Pompa"
               value={form.pumpCondition}

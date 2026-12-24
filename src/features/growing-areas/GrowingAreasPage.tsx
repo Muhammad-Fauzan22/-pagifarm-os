@@ -139,7 +139,7 @@ export const GrowingAreasPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Data Area Tanam"
-        subtitle="Kelola kapasitas lubang, tipe instalasi, dan status verifikasi fisik tiap meja."
+        subtitle="Kapasitas lubang dan jenis instalasi tiap meja. Label QR-nya bisa dicetak dari sini."
         actions={
           can('areas.manage') && (
             <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void printLabels(tools.selected.length ? tools.selected : tools.view)}>

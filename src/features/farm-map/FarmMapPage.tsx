@@ -403,7 +403,7 @@ export const FarmMapPage: React.FC = () => {
       {!activeAreas.length&&<Card>Denah referensi. Belum ada master aktif. Tanda ? menunjukkan posisi yang perlu diperiksa.</Card>}
       <PageHeader
         title="Peta Kebun Interaktif"
-        subtitle="Denah fasilitas hidroponik PagiFarm Bogor. Data meja terhubung langsung dengan basis data aplikasi."
+        subtitle="Ketuk satu meja untuk melihat tanaman, monitoring, dan tugasnya."
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             {(
