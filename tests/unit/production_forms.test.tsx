@@ -14,7 +14,7 @@ it('manual date, end actions, source selection before census and automatic linke
  await db.crops.put({id:'qa',isActive:true,varietyName:'QA tanaman'} as CropVariety);
  await db.areas.put({id:'n',code:'B7',areaFunction:'nursery',verificationStatus:'verified'} as GrowingArea);
  await db.nurseryBatches.put({id:'batch',recordingVersion:2,batchCode:'SEM-QA',trayCount:24,cropVarietyId:'qa',nurseryAreaId:'n',sowingDate:'2025-03-01',successfulSeedlings:null,transplantedSeedlings:null,rejectedSeedlings:null,updatedAt:'2025-03-01T12:00:00Z'} as NurseryBatch);
- const page=render(<NurseryPage/>);
+ const page=render(<MemoryRouter><NurseryPage/></MemoryRouter>);
  fireEvent.click(await screen.findByRole('button',{name:'Tambah Semai'}));
  expect(screen.getByLabelText(/Tanggal Semai/)).toHaveValue('');
  expect(screen.queryByText('Sensus Bibit')).toBeNull();

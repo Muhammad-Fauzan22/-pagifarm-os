@@ -23,7 +23,14 @@ import {
 import { db } from '@/repositories/local/db';
 import { createTaskTx, updateAreaVerificationTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
-import { AREA_STATUS_COLORS, AREA_STATUS_LABELS } from '@/domain/constants';
+import { AREA_STATUS_LABELS } from '@/domain/constants';
+import { CONDITIONS, areaConditions, type ConditionKey } from '@/domain/areaCondition';
+import { cycleFlow } from '@/domain/cropFlow';
+import { usePhone } from '@/components/ui/usePhone';
+import { serverReady } from '@/app/serverReady';
+import { ConditionBadge, ConditionDetail } from '@/features/area-detail/AreaConditionBadge';
+import { WaterAdvice } from '@/features/monitoring/WaterAdvice';
+import { FlowSteps } from '@/features/planting/CropFlow';
 import {
   BOGOR_BED_COORDS,
   BOGOR_FACILITIES,
@@ -37,7 +44,7 @@ import {
 } from '@/domain/farmLayout';
 import { calculateAreaUtilization } from '@/domain/calculations';
 import { emptyMeasurementForm, emptyMonitoringConditions, parseMeasurementForm } from '@/domain/monitoringMeasurements';
-import { cropsOnArea, lastReading, sharedLimits } from '@/domain/waterLimits';
+import { cropsOnArea, lastReading, sharedLimits, waterNumber, FRESH_DAYS } from '@/domain/waterLimits';
 import { MonitoringMeasurementFields } from '@/features/monitoring/MonitoringMeasurementFields';
 import { MonitoringMeasurementSummary } from '@/features/monitoring/MonitoringMeasurementSummary';
 import {
@@ -61,6 +68,7 @@ export const FarmMapPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, isOnline, can, notify } = useApp();
   const today = getJakartaToday();
+  const phone = usePhone();
   const mapScrollRef = useRef<HTMLDivElement>(null);
 
   const areas = useLiveQuery(() => db.areas.toArray(), []);
@@ -117,18 +125,23 @@ export const FarmMapPage: React.FC = () => {
     return areas.filter((a) => !a.isArchived);
   }, [areas]);
 
+  const conditions = useMemo(
+    () => areaConditions({ areas: activeAreas, cycles: cycles ?? [], logs: monitoring ?? [], incidents: incidents ?? [], crops: serverReady ? crops : undefined }, today),
+    [activeAreas, cycles, monitoring, incidents, crops, today]
+  );
+
   const filteredAreas = useMemo(() => {
     if (zoneFilter === 'FAC') return [];
     return activeAreas.filter((a) => {
       if (zoneFilter !== 'ALL' && a.zone !== zoneFilter) return false;
-      if (statusFilter !== 'ALL' && a.operationalStatus !== statusFilter) return false;
+      if (statusFilter !== 'ALL' && conditions.get(a.id)?.key !== statusFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (!`${a.code} ${a.name}`.toLowerCase().includes(q)) return false;
       }
       return true;
     });
-  }, [activeAreas, zoneFilter, statusFilter, search]);
+  }, [activeAreas, zoneFilter, statusFilter, search, conditions]);
 
   const filteredFacilities = useMemo(() => {
     if (zoneFilter !== 'ALL' && zoneFilter !== 'FAC') return [];
@@ -176,6 +189,14 @@ export const FarmMapPage: React.FC = () => {
     ? incidents.filter((i) => i.areaId === selectedArea.id && i.status !== 'SELESAI')
     : [];
 
+  const waterText = (areaId: string) => {
+    const r = lastReading(monitoring, areaId, today);
+    return r ? [r.ph !== null && 'pH ' + waterNumber(r.ph, 'ph'), r.ppm !== null && 'PPM ' + waterNumber(r.ppm, 'ppm')].filter(Boolean).join(' · ') : '—';
+  };
+  // Langkah hanya ditampilkan untuk pembacaan yang masih menggambarkan keadaan meja.
+  const recent = selectedArea && serverReady ? lastReading(monitoring, selectedArea.id, today) : null;
+  const adviceFor = recent && selectedArea && diffCalendarDays(recent.log.inspectionDate, today) <= FRESH_DAYS
+    ? { ph: recent.ph, ppm: recent.ppm, limits: sharedLimits(cropsOnArea(selectedArea.id, cycles, crops ?? [])) } : null;
   const staffById = new Map(staff.map((s) => [s.id, s]));
   const assignees = [{ value: '', label: 'Pilih petugas' }, ...staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))];
   const visibleAreaIds = new Set(filteredAreas.map((a) => a.id));
@@ -397,7 +418,7 @@ export const FarmMapPage: React.FC = () => {
     if (viewMode === 'capacity' && area.capacityHoles !== null) {
       return { fill: '#cce6c9', stroke: '#2d7a4f', text: '#164b35', dashed: false };
     }
-    const c = AREA_STATUS_COLORS[area.operationalStatus];
+    const c = CONDITIONS[conditions.get(area.id)?.key ?? 'kosong'];
     return { fill: c.fill, stroke: c.stroke, text: c.text, dashed: false };
   };
 
@@ -411,7 +432,7 @@ export const FarmMapPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                ['status', 'Status', MapIcon],
+                ['status', 'Keadaan', MapIcon],
                 ['capacity', 'Kapasitas', Layers],
                 ['raw', 'Denah asli', ImageIcon],
                 ['list', 'Daftar', List],
@@ -488,15 +509,15 @@ export const FarmMapPage: React.FC = () => {
           </div>
           <div className="sm:col-span-3">
             <Select
-              aria-label="Filter status area"
+              aria-label="Filter keadaan meja"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               disabled={zoneFilter === 'FAC'}
               options={[
-                { value: 'ALL', label: 'Semua status' },
-                ...(Object.keys(AREA_STATUS_LABELS) as AreaOperationalStatus[]).map((s) => ({
+                { value: 'ALL', label: 'Semua keadaan' },
+                ...(Object.keys(CONDITIONS) as ConditionKey[]).map((s) => ({
                   value: s,
-                  label: AREA_STATUS_LABELS[s],
+                  label: CONDITIONS[s].label,
                 })),
               ]}
             />
@@ -554,9 +575,10 @@ export const FarmMapPage: React.FC = () => {
           </span>
         ) : (
           <>
-            {(Object.keys(AREA_STATUS_LABELS) as AreaOperationalStatus[]).map((st) => {
-              const c = AREA_STATUS_COLORS[st];
-              const isUnv = st === 'unverified';
+            {/* Hanya keadaan yang sedang terjadi, supaya keterangannya pendek. */}
+            {[...(Object.keys(CONDITIONS) as ConditionKey[]).filter((k) => activeAreas.some((a) => a.verificationStatus === 'verified' && conditions.get(a.id)?.key === k)), ...(positionCheckCount ? ['cek_posisi' as const] : [])].map((st) => {
+              const isUnv = st === 'cek_posisi';
+              const c = isUnv ? { fill: '#e2d8f1', stroke: '#7c5db5', label: 'Cek posisi' } : CONDITIONS[st];
               return (
                 <span
                   key={st}
@@ -565,12 +587,12 @@ export const FarmMapPage: React.FC = () => {
                   <span
                     className="w-3 h-3 rounded-sm border"
                     style={{
-                      backgroundColor: isUnv ? '#e2d8f1' : c.fill,
-                      borderColor: isUnv ? '#7c5db5' : c.stroke,
+                      backgroundColor: c.fill,
+                      borderColor: c.stroke,
                       borderStyle: isUnv ? 'dashed' : 'solid',
                     }}
                   />
-                  {isUnv ? 'Cek posisi' : AREA_STATUS_LABELS[st]}
+                  {c.label}
                 </span>
               );
             })}
@@ -591,7 +613,7 @@ export const FarmMapPage: React.FC = () => {
                   className="relative mx-auto rounded-lg border border-line overflow-hidden select-none"
                   style={{
                     width: `${Math.max(100, zoom * 100)}%`,
-                    minWidth: '720px',
+                    minWidth: phone ? '1350px' : '720px',
                     aspectRatio: `${MAP_CANVAS_WIDTH} / ${canvasHeight}`,
                     backgroundColor: isRaw ? '#e7e2d5' : '#f4f7f2',
                   }}
@@ -689,8 +711,8 @@ export const FarmMapPage: React.FC = () => {
                         data-map-id={area.code}
                         onClick={() => selectBed(area)}
                         disabled={!matched}
-                        title={`${area.code} · ${AREA_STATUS_LABELS[area.operationalStatus]} · ${capText}`}
-                        aria-label={`Area ${area.code}, ${AREA_STATUS_LABELS[area.operationalStatus]}, kapasitas ${capText}`}
+                        title={`${area.code} · ${CONDITIONS[conditions.get(area.id)?.key ?? 'kosong'].label} · ${conditions.get(area.id)?.reasons[0] ?? ''}`}
+                        aria-label={`Area ${area.code}, ${CONDITIONS[conditions.get(area.id)?.key ?? 'kosong'].label}, kapasitas ${capText}`}
                         className={`absolute flex flex-col items-center justify-center rounded border transition-all focus:outline-none focus:ring-2 focus:ring-forest leading-none ${
                           isPicked ? 'ring-2 ring-forest ring-offset-1 z-20' : 'z-10'
                         } ${!matched ? 'opacity-20 pointer-events-none' : 'cursor-pointer hover:brightness-95'}`}
@@ -757,7 +779,9 @@ export const FarmMapPage: React.FC = () => {
                     <th className="text-left px-4 py-3 font-medium">Fungsi / Tipe</th>
                     <th className="text-right px-4 py-3 font-medium">Kapasitas</th>
                     <th className="text-right px-4 py-3 font-medium">Terisi</th>
-                    <th className="text-left px-4 py-3 font-medium">Status</th>{tools.menuHead}
+                    <th className="text-left px-4 py-3 font-medium">Keadaan</th>
+                    <th className="text-left px-4 py-3 font-medium">Alasan</th>
+                    <th className="text-left px-4 py-3 font-medium">pH dan PPM terakhir</th>{tools.menuHead}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -778,20 +802,10 @@ export const FarmMapPage: React.FC = () => {
                         {formatNumber(a.occupiedHoles)}
                       </td>
                       <td className="px-4 py-2.5">
-                        <Badge
-                          tone={
-                            a.operationalStatus === 'overdue'
-                              ? 'danger'
-                              : a.verificationStatus !== 'verified'
-                              ? 'warning'
-                              : 'forest'
-                          }
-                        >
-                          {a.verificationStatus !== 'verified'
-                            ? 'Cek posisi'
-                            : AREA_STATUS_LABELS[a.operationalStatus]}
-                        </Badge>
-                      </td>{tools.menuCell(a)}
+                        {a.verificationStatus !== 'verified' ? <Badge tone="warning">Cek posisi</Badge> : conditions.get(a.id) && <ConditionBadge value={conditions.get(a.id)!} />}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-ink-secondary">{conditions.get(a.id)?.reasons[0]}</td>
+                      <td className="px-4 py-2.5 text-xs whitespace-nowrap tabular-nums">{waterText(a.id)}</td>{tools.menuCell(a)}
                     </tr>
                   ))}
                   {filteredFacilities.map((f) => (
@@ -809,7 +823,7 @@ export const FarmMapPage: React.FC = () => {
                       <td className="px-4 py-2.5 text-right text-ink-muted">—</td>
                       <td className="px-4 py-2.5">
                         <Badge tone="neutral">Pendukung</Badge>
-                      </td><td/>
+                      </td><td/><td/><td/>
                     </tr>
                   ))}
                 </tbody>
@@ -903,17 +917,15 @@ export const FarmMapPage: React.FC = () => {
                     Zona {selectedArea.zone} · {selectedArea.installationType}
                   </div>
                   <h2 className="text-lg font-semibold text-ink">{selectedArea.name}</h2>
-                  <p className="text-xs text-ink-secondary">
-                    Status:{' '}
-                    {selectedArea.verificationStatus !== 'verified'
-                      ? 'Cek posisi (kode sementara)'
-                      : AREA_STATUS_LABELS[selectedArea.operationalStatus]}
-                  </p>
+                  {selectedArea.verificationStatus !== 'verified' && <p className="text-xs text-ink-secondary">Cek posisi (kode sementara)</p>}
                 </div>
                 <Badge tone={selectedArea.verificationStatus === 'verified' ? 'success' : 'warning'}>
                   {selectedArea.verificationStatus === 'verified' ? 'Terverifikasi' : 'Cek Posisi'}
                 </Badge>
               </div>
+
+              {drawerMode === 'detail' && conditions.get(selectedArea.id) && <ConditionDetail value={conditions.get(selectedArea.id)!} />}
+              {drawerMode === 'detail' && adviceFor && <WaterAdvice areaId={selectedArea.id} ph={adviceFor.ph} ppm={adviceFor.ppm} limits={adviceFor.limits} logs={monitoring} />}
 
               {selectedArea.notes && (
                 <div className="flex items-start gap-2 rounded-input bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-900">
@@ -1174,6 +1186,7 @@ export const FarmMapPage: React.FC = () => {
                     <div className="font-semibold text-ink">Siklus Tanam Aktif</div>
                     {activeCycle ? (
                       <div className="text-xs space-y-1 text-ink-secondary">
+                        <div className="py-1.5"><FlowSteps flow={cycleFlow(activeCycle, harvestsForForecast ?? [], today)} /></div>
                         <div>
                           Batch: <strong className="text-ink">{activeCycle.batchCode}</strong>
                         </div>

@@ -83,6 +83,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
  .pf-app input:not([type=checkbox]):not([type=radio]), .pf-app select, .pf-app textarea,
  .pf-auth input { font-size:16px!important; min-height:48px; }
  .pf-app button[aria-label] { min-width:44px; min-height:44px; }
+ .pf-app button[data-map-id][aria-label] { min-width:0; min-height:0; }
  .pf-app main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
  .pf-app header [role="button"] { min-height:44px; }
  [role="dialog"] { padding-bottom:env(safe-area-inset-bottom); }

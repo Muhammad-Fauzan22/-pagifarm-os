@@ -63,7 +63,7 @@ export const DashboardPage: React.FC = () => {
   // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
   const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
   const visit = useVisit();
-  const { can } = useApp();
+  const { can, currentUser } = useApp();
   const today = getJakartaToday();
 
   const areas = useLiveQuery(() => db.areas.toArray(), []);
@@ -213,6 +213,61 @@ export const DashboardPage: React.FC = () => {
     return { cashSummary, totalReceivables, expenseChartData: expenseChartData.slice(0, 6), expenseCategories: expenseChartData.length };
   };
 
+  const moneyFirst = currentUser.role === 'FINANCE';
+  const finance = canSeeFinance && (
+        <section className="space-y-4" aria-label="Ringkasan keuangan">
+          <Dated to="/arus-kas" title="Ringkasan Arus Kas" desc="Piutang adalah posisi pada tanggal akhir.">{range => { const { cashSummary, totalReceivables } = financeFor(range); return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <KpiCard
+              label="Kas Masuk"
+              value={formatCurrency(cashSummary.cashInflowIdr)}
+              sublabel="Termasuk setoran modal jika ada"
+              tone="success"
+              icon={<Wallet className="w-4 h-4" />}
+            />
+            <KpiCard
+              label="Kas Keluar"
+              value={formatCurrency(cashSummary.cashOutflowIdr)}
+              sublabel="Termasuk penarikan pemilik jika ada"
+              tone="danger"
+            />
+            <KpiCard
+              label="Pergerakan Kas Bersih"
+              value={formatCurrency(cashSummary.netCashMovementIdr)}
+              sublabel="Bukan laba akuntansi"
+              tone={cashSummary.netCashMovementIdr >= 0 ? 'success' : 'warning'}
+            />
+            <KpiCard
+              label="Piutang Belum Tertagih"
+              value={totalReceivables === null ? '—' : formatCurrency(totalReceivables)}
+              sublabel={totalReceivables === null ? 'Riwayat sebagian invoice tidak lengkap' : 'Seluruh invoice yang belum lunas'}
+              tone={totalReceivables === null || totalReceivables > 0 ? 'warning' : 'success'}
+              onClick={visit('/piutang')}
+            />
+          </div>
+          ); }}</Dated>
+
+          <Card><Dated to="/pengeluaran" title="Pengeluaran Terbesar" level={3}>{range => { const { expenseChartData, expenseCategories } = financeFor(range); return expenseChartData.length ? (<>
+              {expenseCategories > 6 && <p className="text-xs text-ink-secondary mb-2">6 terbesar dari {expenseCategories} kategori. Klik judul untuk semuanya.</p>}
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={expenseChartData} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: '#53675C' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} width={95} />
+                    <Tooltip formatter={(v: number) => formatCurrency(v)} />
+                    <Bar dataKey="value" name="Pengeluaran" fill="#164B35" radius={[0, 4, 4, 0]}>
+                      {expenseChartData.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>) : <p className="py-8 text-center text-sm text-ink-muted">Belum ada pengeluaran pada periode ini.</p>; }}</Dated></Card>
+        </section>
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -222,9 +277,12 @@ export const DashboardPage: React.FC = () => {
 
       <OwnerAnnouncementCard />
 
-      <TodayWork today={today} alerts={alerts} areas={areas} cycles={cycles} logs={monitoring} tasks={tasks} />
+      <TodayWork today={today} alerts={alerts} areas={areas} cycles={cycles} logs={monitoring} tasks={tasks} incidents={incidents} crops={serverReady ? crops : undefined} />
 
-      <TodayCards today={today} areas={areas} logs={monitoring} />
+      <TodayCards today={today} areas={areas} logs={monitoring} tasks={tasks} />
+
+      {/* Bagian keuangan melihat angka uang lebih dulu; peran lain melihatnya di bawah. */}
+      {moneyFirst && finance}
 
       <DashboardCalendarWidget />
 
@@ -444,59 +502,7 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Section F — Financial Summary (RBAC gated) */}
-      {canSeeFinance && (
-        <section className="space-y-4" aria-label="Ringkasan keuangan">
-          <Dated to="/arus-kas" title="Ringkasan Arus Kas" desc="Piutang adalah posisi pada tanggal akhir.">{range => { const { cashSummary, totalReceivables } = financeFor(range); return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <KpiCard
-              label="Kas Masuk"
-              value={formatCurrency(cashSummary.cashInflowIdr)}
-              sublabel="Termasuk setoran modal jika ada"
-              tone="success"
-              icon={<Wallet className="w-4 h-4" />}
-            />
-            <KpiCard
-              label="Kas Keluar"
-              value={formatCurrency(cashSummary.cashOutflowIdr)}
-              sublabel="Termasuk penarikan pemilik jika ada"
-              tone="danger"
-            />
-            <KpiCard
-              label="Pergerakan Kas Bersih"
-              value={formatCurrency(cashSummary.netCashMovementIdr)}
-              sublabel="Bukan laba akuntansi"
-              tone={cashSummary.netCashMovementIdr >= 0 ? 'success' : 'warning'}
-            />
-            <KpiCard
-              label="Piutang Belum Tertagih"
-              value={totalReceivables === null ? '—' : formatCurrency(totalReceivables)}
-              sublabel={totalReceivables === null ? 'Riwayat sebagian invoice tidak lengkap' : 'Seluruh invoice yang belum lunas'}
-              tone={totalReceivables === null || totalReceivables > 0 ? 'warning' : 'success'}
-              onClick={visit('/piutang')}
-            />
-          </div>
-          ); }}</Dated>
-
-          <Card><Dated to="/pengeluaran" title="Pengeluaran Terbesar" level={3}>{range => { const { expenseChartData, expenseCategories } = financeFor(range); return expenseChartData.length ? (<>
-              {expenseCategories > 6 && <p className="text-xs text-ink-secondary mb-2">6 terbesar dari {expenseCategories} kategori. Klik judul untuk semuanya.</p>}
-              <div className="h-[220px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={expenseChartData} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E0E7E2" />
-                    <XAxis type="number" tick={{ fontSize: 11, fill: '#53675C' }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#53675C' }} width={95} />
-                    <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                    <Bar dataKey="value" name="Pengeluaran" fill="#164B35" radius={[0, 4, 4, 0]}>
-                      {expenseChartData.map((_, i) => (
-                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </>) : <p className="py-8 text-center text-sm text-ink-muted">Belum ada pengeluaran pada periode ini.</p>; }}</Dated></Card>
-        </section>
-      )}
+      {!moneyFirst && finance}
 
       {/* Section E — Recent Activity */}
       <Card>

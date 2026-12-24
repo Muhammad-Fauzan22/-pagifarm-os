@@ -8,6 +8,7 @@ import { useRowTools } from '@/components/ui/useRowTools';
 import { ReasonField } from '@/components/ui/ReasonField';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { createNurseryBatchV2Tx, editNurseryTx, removeProductionTx } from '@/repositories/local/store';
@@ -20,7 +21,7 @@ import { generateId } from '@/utils/id';
 
 const newForm = () => ({requestId:generateId(),sowingDate:'',cropVarietyId:'',nurseryAreaId:'',trayCount:'',seedLot:'',notes:''});
 export const NurseryPage: React.FC = () => {
-  const { currentUser, can, notify } = useApp();
+  const { currentUser, can, notify } = useApp(), navigate = useNavigate();
   const batches = useLiveQuery(() => db.nurseryBatches.toArray(), []);
   const crops = useLiveQuery(() => db.crops.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
@@ -74,7 +75,7 @@ export const NurseryPage: React.FC = () => {
     finally{setBusy(false);}
   };
   return <div className="space-y-5">
-    <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={can('nursery.manage')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Tambah Semai</Button>}/>
+    <PageHeader title="Persemaian & Pembibitan" subtitle="Catat jumlah baki semai aktual. Angka bibit yang belum diukur tetap kosong." actions={<>{can('planting.view')&&<Button variant="outline" onClick={()=>navigate('/penanaman?tampilan=alur')}>Alur sampai panen</Button>}{can('nursery.manage')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Tambah Semai</Button>}</>}/>
     <Card padding="none" className="overflow-x-auto">
       {tools.bar}<table className="w-full text-sm whitespace-nowrap">
         <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal Semai','Komoditas','Meja Semai','Baki','Benih','Berhasil','Daya Kecambah','Dipindah','Sisa Bibit','Est. Pindah','Lot Benih','Catatan'].map(h=><th key={h} className="text-left px-4 py-3 font-medium">{h}</th>)}{tools.menuHead}</tr></thead>

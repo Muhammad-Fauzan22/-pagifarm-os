@@ -8,15 +8,15 @@ import {useCanVisit} from '@/app/router/useVisit';
 import {usePending} from '@/features/monitoring/outbox';
 import {todayWork} from '@/domain/todayWork';
 import type {IntelligenceAlert} from '@/domain/intelligence';
-import type {FarmTask,GrowingArea,MonitoringLog,PlantingCycle} from '@/types/entities';
+import type {CropVariety,FarmTask,GrowingArea,Incident,MonitoringLog,PlantingCycle} from '@/types/entities';
 import {currentShift} from '@/utils/format';
 import {Button,Card} from '@/components/ui';
 
 const SHOWN=6,DOT={danger:'bg-status-danger',warning:'bg-status-warning',info:'bg-forest'},WORD={danger:'Mendesak',warning:'Hari ini',info:'Info'};
-export function TodayWork({today,alerts,areas,cycles,logs,tasks}:{today:string;alerts:IntelligenceAlert[];areas:GrowingArea[];cycles:PlantingCycle[];logs:MonitoringLog[];tasks:FarmTask[]}){
+export function TodayWork({today,alerts,areas,cycles,logs,tasks,incidents,crops}:{today:string;alerts:IntelligenceAlert[];areas:GrowingArea[];cycles:PlantingCycle[];logs:MonitoringLog[];tasks:FarmTask[];incidents:Incident[];crops?:CropVariety[]}){
  const {currentUser,can}=useApp(),allowed=useCanVisit(),[all,setAll]=useState(false),pending=usePending(currentUser.id);
  const orders=useLiveQuery(()=>db.salesOrders.toArray(),[]),customers=useLiveQuery(()=>db.customers.toArray(),[]),agenda=useLiveQuery(()=>db.agendaEvents.where('date').equals(today).toArray(),[today]);
- const items=todayWork({today,shift:currentShift(),userId:currentUser.id,alerts,areas,cycles,tasks,logs:[...logs,...pending.map(p=>p.input)],allTasks:can('tasks.manage'),orders:orders??[],customers:customers??[],agenda:agenda??[]},allowed);
+ const items=todayWork({today,incidents,crops,readings:logs,shift:currentShift(),userId:currentUser.id,alerts,areas,cycles,tasks,logs:[...logs,...pending.map(p=>p.input)],allTasks:can('tasks.manage'),orders:orders??[],customers:customers??[],agenda:agenda??[]},allowed);
  return <Card padding="none"><section id="peringatan" aria-label="Kerjakan sekarang" className="scroll-mt-24">
   <h2 className="px-4 pb-2 pt-4 text-base font-semibold text-ink">Kerjakan sekarang{items.length>0&&<span className="font-normal text-ink-secondary"> · {items.length}</span>}</h2>
   {!items.length?<p className="flex items-center gap-2 px-4 pb-4 text-sm text-ink-secondary"><CheckCircle2 className="h-5 w-5 text-status-success"/> Semua pekerjaan hari ini sudah beres.</p>

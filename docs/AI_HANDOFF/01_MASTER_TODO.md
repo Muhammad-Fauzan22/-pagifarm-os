@@ -55,3 +55,4 @@
 ## Catatan 23 Des (Claude)
 - [x] Rekening, kontak, dan penanda tangan invoice di Pengaturan; nomor invoice PF-YYMMDD-001 (di kode, belum tayang).
 - [x] Rekap monitoring semua meja; tabel dengan klik kanan dan edit dobel klik (di kode, belum tayang).
+- [x] 25 Des, semua "Pelajaran untuk PagiFarm" dikerjakan. [ ] Tayangkan, Pemilik mengisi langkah pH/PPM, putuskan salinan data kebun di HP, pasang stiker QR.

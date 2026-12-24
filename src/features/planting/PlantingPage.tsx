@@ -22,6 +22,8 @@ import { formatDateShort, formatKg, formatNumber, getJakartaToday } from '@/util
 import type { PlantingStatus } from '@/types/entities';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
 
+import {cropFlows} from '@/domain/cropFlow';
+import {CropFlowBoard} from './CropFlow';
 export const PlantingPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
   const [editing,setEditing]=useState<OperationalRow|null>(null);
@@ -34,6 +36,7 @@ export const PlantingPage: React.FC = () => {
   const staff = useLiveQuery(() => db.staff.toArray(), []);
 
   const [statusFilter, setStatusFilter] = useState('ACTIVE');
+  const [view,setView]=useState<'tabel'|'alur'>(()=>searchParams.get('tampilan')==='alur'?'alur':'tabel');
   const [target,setTarget]=useState<PlantingCycle|null>(null);
   const [reason,setReason]=useState('');
   const [error,setError]=useState('');
@@ -53,19 +56,20 @@ export const PlantingPage: React.FC = () => {
   });
 
   useEffect(() => {
-    if (searchParams.get('action') === 'new' && crops && areas && staff && can('planting.manage')) {
+    if (searchParams.get('action') === 'new' && crops && areas && staff && nursery && can('planting.manage')) {
+      const batch=nursery.find(b=>b.id===searchParams.get('semai'));
       setForm({
-        requestId:generateId(),nurseryBatchId:'',sourceUpdatedAt:'',cropVarietyId:'',
+        requestId:generateId(),nurseryBatchId:batch?.id??'',sourceUpdatedAt:batch?.updatedAt??'',cropVarietyId:batch?.cropVarietyId??'',
         areaId: searchParams.get('area') ?? '',
-        sowingDate: '',transplantDate:'',occupiedHoles:'',transplantedPlants:'',
+        sowingDate: batch?.sowingDate??'',transplantDate:'',occupiedHoles:'',transplantedPlants:'',
         responsibleId: currentUser.id,
         notes: '',
       });
       setTarget(null);setFormError('');setModalOpen(true);
-      searchParams.delete('action');
+      searchParams.delete('action');searchParams.delete('semai');
       setSearchParams(searchParams, { replace: true });
     }
-  }, [searchParams, setSearchParams, crops, areas, staff, currentUser.id, can]);
+  }, [searchParams, setSearchParams, crops, areas, staff, nursery, currentUser.id, can]);
 
   const filtered = useMemo(() => {
   if (!cycles) return [];
@@ -159,6 +163,9 @@ export const PlantingPage: React.FC = () => {
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setCensus(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan Sensus'}</Button></div>
       </form>}
     </Modal>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan penanaman">{([['tabel','Tabel'],['alur','Alur semai sampai panen']] as const).map(([key,text])=><Button key={key} variant={view===key?'primary':'outline'} aria-pressed={view===key} onClick={()=>setView(key)}>{text}</Button>)}</div>
+      {view==='alur'&&<CropFlowBoard flows={cropFlows(nursery,cycles,forecastHarvests??[],getJakartaToday())} cropName={id=>crops.find(c=>c.id===id)?.varietyName??'Tanaman'} areaCode={id=>areaById.get(id)?.code??'—'} mayPlant={can('planting.manage')} mayHarvest={can('harvest.record')}/>}
+      {view==='tabel'&&<>
       {can('nursery.manage')&&nursery.length>0&&<Select label="Hitung bibit per batch (opsional)" value="" onChange={e=>{const batch=nursery.find(x=>x.id===e.target.value);if(batch)openCensus(batch);}} options={[{value:'',label:'Pilih batch untuk mencatat hasil penghitungan'},...sources]}/>}
       <Card padding="sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -243,7 +250,7 @@ export const PlantingPage: React.FC = () => {
         </table>
       </Card>
 
-      {tools.overlay}
+      {tools.overlay}</>}
       {editing&&<OperationalRowEditor key={editing.row.id} selected={editing} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi berhasil disimpan.')}/>}
       <Modal open={modalOpen} onClose={() => {if(!busy)setModalOpen(false);}} title={target?'Edit '+target.batchCode:'Catat Pindah Tanam'} maxWidth="md">
         <form onSubmit={handleCreate} className="space-y-4">

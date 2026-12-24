@@ -32,7 +32,8 @@ import { ROLE_LABELS } from '@/domain/constants';
 import { NAV_GROUPS, QUICK_ACTIONS, type NavItem } from './navigation';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
 import { guideKeyFor } from '@/domain/pageGuides';
-import { formatDateLong, getJakartaToday } from '@/utils/format';
+import { formatDateLong, formatDateShort, getJakartaTime, getJakartaToday } from '@/utils/format';
+import { lastSyncedAt } from '@/repositories/cloud/client';
 import { AccountSecurityModal } from '@/features/auth/AccountSecurityModal';
 import { SkipLink, ThemeToggle, GlassOverlay } from '@/design-system/primitives';
 
@@ -218,7 +219,7 @@ export const AppLayout: React.FC = () => {
         {!isOnline && (
           <div className="bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 flex items-center gap-2 no-print">
             <WifiOff className="w-4 h-4 shrink-0" />
-            <span>{serverReady ? 'Sedang offline. Catatan monitoring tetap bisa disimpan dan terkirim sendiri nanti; perubahan lain menunggu internet.' : 'Sedang offline. Perubahan belum bisa disimpan sampai internet tersambung.'}</span>
+            <span>{dataMode === 'supabase' && lastSyncedAt() ? 'Data terakhir diperbarui ' + formatDateShort(getJakartaToday(new Date(lastSyncedAt()!))) + ' pukul ' + getJakartaTime(new Date(lastSyncedAt()!)).slice(0, 5).replace(':', '.') + '. ' : ''}{serverReady ? 'Sedang offline. Catatan monitoring tetap bisa disimpan dan terkirim sendiri nanti; perubahan lain menunggu internet.' : 'Sedang offline. Perubahan belum bisa disimpan sampai internet tersambung.'}</span>
           </div>
         )}
 
