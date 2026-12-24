@@ -128,8 +128,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
  .pf-page-heading {gap:.35rem}
  .pf-page-heading h1 {font-size:1.1rem}
  .pf-page-heading>div:first-child>p {font-size:.8rem}
- .pf-page-heading>div:nth-child(2){flex-wrap:nowrap;overflow-x:auto;max-width:100%}
- .pf-page-heading>div:nth-child(2)>* {flex:none}
+ .pf-page-heading>div:nth-child(2){max-width:100%}
+ .pf-page-heading>div:nth-child(2) button{padding-inline:.7rem}
  .pf-strip button {padding-inline:.8rem;font-size:.875rem}
  }
  @media(max-height:680px){
@@ -174,3 +174,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-app main .pf-grid-bar~table>thead{top:var(--pf-grid-bar,0px)}
 @media(max-width:639px){:where(.pf-app main button:not(table *):not([role="switch"])){min-height:40px}}
 .pf-app main .pf-cards~table{display:none}
+
+/* Layar laptop kecil: rapatkan sel supaya kolom status di kanan terbaca tanpa menggeser. */
+@media(min-width:640px) and (max-width:1535px){.pf-app main table[data-grid] :is(th,td):not(.pf-select-cell):not(.pf-row-actions){padding-inline:.6rem}}

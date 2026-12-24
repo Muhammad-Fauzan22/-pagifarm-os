@@ -1,18 +1,19 @@
 import {IncidentPhotos,PhotoPicker} from './IncidentPhotos';
 import {addPhotos,photosAvailable,removeAllPhotos} from './photos';
-import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
+import {RowMenu} from '@/components/ui/RowMenu';
+import {MoreFields} from '@/components/ui/MoreFields';
 import {selectableRow} from '@/components/ui/selectableRow';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
 import { correctIncidentTx, writeAuditLog } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { INCIDENT_CATEGORY_LABELS, INCIDENT_STATUS_LABELS, RISK_LEVEL_LABELS } from '@/domain/constants';
 import { incidentSchema } from '@/domain/validation';
-import { agoText, formatDateShort } from '@/utils/format';
+import { agoText, formatDateShort, getJakartaToday } from '@/utils/format';
 import { generateCode, generateId } from '@/utils/id';
 import type { Incident, IncidentCategory, IncidentStatus, RiskLevel } from '@/types/entities';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
@@ -149,8 +150,8 @@ export const IncidentsPage: React.FC = () => {
     e.preventDefault();
     if (!selectedInc||busy||!can('incidents.manage')) return;
     setBusy(true);setError('');
-    try{await correctIncidentTx({id:selectedInc.id,expectedUpdatedAt:selectedInc.updatedAt,reason:statusNote,fields:editForm},currentUser);
-    notify(`Koreksi temuan ${selectedInc.incidentCode} disimpan.`);
+    try{await correctIncidentTx({id:selectedInc.id,expectedUpdatedAt:selectedInc.updatedAt,reason:statusNote,fields:{...editForm,correctiveAction:editForm.status==='SELESAI'&&!editForm.correctiveAction.trim()?statusNote:editForm.correctiveAction}},currentUser);
+    notify(editForm.status!==selectedInc.status?`${selectedInc.incidentCode}: ${INCIDENT_STATUS_LABELS[editForm.status]}.`:`Perubahan ${selectedInc.incidentCode} disimpan.`);
     setSelectedInc(null);setStatusNote('');}
     catch(err){setError(err instanceof Error?err.message:'Gagal menyimpan koreksi.');}finally{setBusy(false);}
   };
@@ -190,7 +191,7 @@ export const IncidentsPage: React.FC = () => {
       <Card padding="sm">
         <div className="flex flex-wrap items-center gap-2">
           <DateMenu name="temuan" value={period} onChange={setPeriod} />
-          <Select
+          <div className="min-w-0 flex-[1_1_10rem] sm:max-w-xs"><Select
             aria-label="Filter status temuan"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -202,7 +203,7 @@ export const IncidentsPage: React.FC = () => {
                 label: INCIDENT_STATUS_LABELS[s],
               })),
             ]}
-          />
+          /></div>
         </div>
       </Card>
 
@@ -223,22 +224,17 @@ export const IncidentsPage: React.FC = () => {
               </div>
               <p className="text-xs text-ink-secondary mt-2">{inc.description}</p>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-line">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <Badge tone={inc.status === 'SELESAI' ? 'success' : 'info'}>
                   {INCIDENT_STATUS_LABELS[inc.status]}
                 </Badge>
                 <span className="text-xs text-ink-muted">
-                  PIC: {staffById.get(inc.responsibleId)?.fullName.split(' ')[0] ?? '—'} · diperbarui {agoText(inc.updatedAt || inc.detectedAt)}
+                  {staffById.get(inc.responsibleId)?.fullName ?? '—'} · diperbarui {agoText(inc.updatedAt || inc.detectedAt)}
                 </span>
+                {inc.deadlineDate && inc.status !== 'SELESAI' && <span className={'text-xs ' + (inc.deadlineDate < getJakartaToday() ? 'font-semibold text-status-danger' : 'text-ink-muted')}>{inc.deadlineDate < getJakartaToday() ? 'Lewat tenggat ' : 'Tenggat '}{formatDateShort(inc.deadlineDate)}</span>}
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={()=>openIncident(inc)}
-              >
-                Edit / Detail
-              </Button>{can("incidents.manage")&&<ManagedRemoveButton kind="incident" id={inc.id} expectedUpdatedAt={inc.updatedAt??inc.createdAt} label={inc.incidentCode} onRemoved={photosAvailable?()=>removeAllPhotos(inc.id):undefined} />}
+              <RowMenu label={inc.incidentCode} items={[{ text: can('incidents.manage') ? 'Buka dan tindak lanjuti' : 'Buka', icon: <Pencil size={16} />, run: () => openIncident(inc) }]} remove={can('incidents.manage') ? { kind: 'incident', id: inc.id, expectedUpdatedAt: inc.updatedAt ?? inc.createdAt, onRemoved: photosAvailable ? () => removeAllPhotos(inc.id) : undefined } : undefined} />
             </div>
           </Card></div>
         ))}
@@ -306,6 +302,11 @@ export const IncidentsPage: React.FC = () => {
             {photosAvailable && <IncidentPhotos key={selectedInc.id} incidentId={selectedInc.id} canAdd={can('incidents.manage') || [selectedInc.reporterId, selectedInc.responsibleId].includes(currentUser.id)} />}
             {can('incidents.manage')&&<form onSubmit={handleUpdateStatus} className="space-y-3 border-t border-line pt-3">
               {error&&<ErrorBanner message={error}/>}
+              <fieldset disabled={busy} className="space-y-2"><legend className="text-sm font-semibold text-ink">Sampai mana sekarang?</legend>
+                <div className="flex flex-wrap gap-2">{(Object.keys(INCIDENT_STATUS_LABELS) as IncidentStatus[]).filter(k=>k!=='BARU_DILAPORKAN'||selectedInc.status===k).map(k=><Button key={k} type="button" size="sm" variant={editForm.status===k?'primary':'outline'} aria-pressed={editForm.status===k} onClick={()=>setEditForm({...editForm,status:k})}>{INCIDENT_STATUS_LABELS[k]}</Button>)}</div>
+              </fieldset>
+              <Textarea label={editForm.status==='SELESAI'?'Apa yang dilakukan sampai beres?':'Apa yang sudah dilakukan?'} placeholder="Contoh: saringan pompa dibersihkan, aliran kembali lancar" value={statusNote} onChange={e=>setStatusNote(e.target.value)} required minLength={5} maxLength={500} disabled={busy}/>
+              <MoreFields key={selectedInc.id} title="Ubah data temuan" summary="Judul, area, risiko, penanggung jawab, tenggat, dan penyebab">
               <Input label="Judul temuan" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} disabled={busy} required/>
               <Textarea label="Deskripsi" value={editForm.description} onChange={e=>setEditForm({...editForm,description:e.target.value})} disabled={busy} required/>
               <Select label="Area" value={editForm.areaId} onChange={e=>setEditForm({...editForm,areaId:e.target.value})} disabled={busy} options={areas.filter(a=>!a.isArchived||a.id===selectedInc.areaId).map(a=>({value:a.id,label:a.code+' — '+a.name}))}/>
@@ -316,9 +317,8 @@ export const IncidentsPage: React.FC = () => {
               <Input label="Tenggat" type="date" value={editForm.deadlineDate} onChange={e=>setEditForm({...editForm,deadlineDate:e.target.value})} disabled={busy}/>
               <Textarea label="Dugaan penyebab" value={editForm.suspectedCause} onChange={e=>setEditForm({...editForm,suspectedCause:e.target.value})} disabled={busy}/>
               <Textarea label="Tindakan korektif" value={editForm.correctiveAction} onChange={e=>setEditForm({...editForm,correctiveAction:e.target.value})} disabled={busy}/>
-              <Select label="Perbarui Status" value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value as IncidentStatus})} disabled={busy} options={Object.entries(INCIDENT_STATUS_LABELS).map(([value,label])=>({value,label}))}/>
-              <Textarea label="Alasan koreksi / catatan tindakan" value={statusNote} onChange={e=>setStatusNote(e.target.value)} required minLength={5} maxLength={500} disabled={busy}/>
-              <div className="flex justify-end"><Button type="submit" size="sm" disabled={busy}>{busy?'Menyimpan…':'Simpan Koreksi Temuan'}</Button></div>
+              </MoreFields>
+              <div className="flex justify-end"><Button type="submit" size="sm" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
             </form>}
             <div className="border-t border-line pt-3">
               <div className="text-xs font-semibold text-ink-secondary mb-2">Riwayat Perubahan Status</div>

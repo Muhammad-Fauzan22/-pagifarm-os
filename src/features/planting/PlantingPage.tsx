@@ -189,7 +189,7 @@ export const PlantingPage: React.FC = () => {
       </Card>
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards((c) => ({ title: `${areas.find((a) => a.id === c.areaId)?.code ?? '—'} · ${c.varietyNameSnapshot}`, amount: formatNumber(c.transplantedPlants) + ' tanaman', detail: <>{c.batchCode} · tanam {formatDateShort(c.transplantDate)}<br />Perkiraan panen {formatDateShort(c.originalEstimatedHarvestDate)}</>, badges: <Badge tone={c.status === 'GAGAL' ? 'danger' : c.status === 'SELESAI' ? 'neutral' : 'forest'}>{PLANTING_STATUS_LABELS[c.status]}</Badge> }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Batch</th>

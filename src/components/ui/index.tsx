@@ -62,7 +62,9 @@ export const KpiCard: React.FC<{
   tone?: 'default' | 'success' | 'warning' | 'danger' | 'info';
   onClick?: () => void;
   icon?: React.ReactNode;
-}> = ({ label, value, sublabel, tone = 'default', onClick, icon }) => {
+  /** Kartu yang menyaring daftar di bawahnya. Tekan lagi untuk menampilkan semua. */
+  active?: boolean;
+}> = ({ label, value, sublabel, tone = 'default', onClick, icon, active }) => {
   const toneBorder = {
     default: 'border-line',
     success: 'border-l-4 border-l-status-success border-line',
@@ -75,9 +77,11 @@ export const KpiCard: React.FC<{
     <Wrapper
       type={onClick ? 'button' : undefined}
       onClick={onClick}
+      aria-pressed={onClick ? active : undefined}
       className={clsx(
-        'w-full text-left bg-surface border rounded-card shadow-card p-4 transition-colors',
+        'w-full text-left bg-surface border rounded-card shadow-card p-3 sm:p-4 transition-colors',
         toneBorder[tone],
+        active && 'ring-2 ring-forest',
         onClick && 'hover:bg-forest-surface/40 cursor-pointer'
       )}
     >
@@ -85,7 +89,7 @@ export const KpiCard: React.FC<{
         <span className="text-xs font-medium text-ink-secondary leading-snug">{label}</span>
         {icon && <span className="text-forest-secondary shrink-0">{icon}</span>}
       </div>
-      <div className="mt-2 text-[22px] sm:text-[26px] font-semibold text-ink tabular-nums leading-tight">
+      <div className={clsx('mt-2 font-semibold text-ink tabular-nums leading-tight sm:text-[26px]', value.length > 11 ? 'text-[17px]' : 'text-[20px]', value.length > 11 && 'whitespace-nowrap')}>
         {value}
       </div>
       {sublabel && (

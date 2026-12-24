@@ -202,7 +202,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       )}
 
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards((t) => ({ title: t.description || t.category, amount: <span className={['PEMASUKAN', 'SETORAN_MODAL'].includes(t.type) ? 'text-status-success' : ['TRANSFER_INTERNAL', 'KOREKSI'].includes(t.type) ? '' : 'text-status-danger'}>{formatCurrency(t.isReversal && t.reversalVersion === 2 ? -t.amountIdr : t.amountIdr)}</span>, detail: `${formatDateShort(t.transactionDate)} · ${TRANSACTION_TYPE_LABELS[t.type]} · ${t.category}` }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Kode</th>

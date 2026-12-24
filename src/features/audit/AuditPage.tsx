@@ -29,7 +29,7 @@ export const AuditPage: React.FC = () => {
         subtitle={`Paling banyak ${LIMIT} perubahan terbaru pada tanggal yang dipilih: siapa, kapan, dan apa yang diubah.`}
       />
       <Card padding="none" className="overflow-x-auto">
-        {tools.bar}<table className="w-full text-sm">
+        {tools.bar}{tools.cards(l=>({title:auditText(l),detail:`${l.actorName} · ${ROLE_LABELS[l.actorRole]} · ${formatDateShort(l.createdAt)}`}))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{tools.head}
               <th className="text-left px-4 py-3 font-medium">Waktu</th>

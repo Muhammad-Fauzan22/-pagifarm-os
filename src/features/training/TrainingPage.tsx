@@ -187,7 +187,7 @@ export const TrainingPage: React.FC = () => {
       </div>
 
       <Card className="p-0 overflow-x-auto">
-        {doneTools.bar}<table className="w-full text-sm">
+        {doneTools.bar}{doneTools.cards(raw=>{const {totalCost,summary}=summaries.find(s=>s.raw.id===raw.id)!;return {title:raw.title,amount:formatCurrency(summary.revenueIdr),detail:<>{formatDateShort(raw.eventDate)} · {summary.participants} peserta<br/>Biaya {formatCurrency(totalCost)}</>};})}<table className="w-full text-sm">
           <thead className="bg-canvas text-ink-secondary text-xs">
             <tr>{doneTools.head}
               <th className="text-left px-4 py-3 font-medium">Tanggal</th>
@@ -244,14 +244,14 @@ export const TrainingPage: React.FC = () => {
 
       <Card className="space-y-3">
         <div><h2 className="font-semibold">Riwayat Pelatihan Terlaksana ({history.length})</h2><p className="text-xs text-ink-secondary">Catatan dokumentasi dari sumber yang disahkan, bukan transaksi pendapatan atau jadwal baru. Nama instansi tetap internal.</p></div>
-        {!history.length?<p className="text-sm text-ink-muted">Belum ada riwayat.</p>:<div className="overflow-x-auto">{historyTools.bar}<table className="w-full text-sm"><thead className="text-xs text-ink-secondary bg-canvas"><tr>{historyTools.head}{["Tanggal","Program","Instansi / klien","Peserta"].map(h=><th key={h} className="text-left p-2">{h}</th>)}{historyTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{historyTools.view.map(ev=><tr key={ev.id} {...historyTools.rowProps(ev)}>{historyTools.cell(ev)}<td className="p-2"><InlineEditableCell label={"Tanggal "+ev.title} value={ev.eventDate} kind="date" editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"eventDate",v)}>{formatDateShort(ev.eventDate)}</InlineEditableCell></td><td className="p-2"><InlineEditableCell label={"Program "+ev.id} value={ev.title} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"title",v)}/></td><td className="p-2">{ev.historicalReference?.organization||"—"}</td><td className="p-2"><InlineEditableCell label={"Peserta "+ev.id} value={ev.participants} kind="number" min={0} max={100000} step={1} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"participants",v)}/></td>{historyTools.menuCell(ev)}</tr>)}</tbody></table></div>}
+        {!history.length?<p className="text-sm text-ink-muted">Belum ada riwayat.</p>:<div className="overflow-x-auto">{historyTools.bar}{historyTools.cards(ev=>({title:ev.title,amount:ev.participants+' peserta',detail:formatDateShort(ev.eventDate)+' · '+(ev.historicalReference?.organization||'—')}))}<table className="w-full text-sm"><thead className="text-xs text-ink-secondary bg-canvas"><tr>{historyTools.head}{["Tanggal","Program","Instansi / klien","Peserta"].map(h=><th key={h} className="text-left p-2">{h}</th>)}{historyTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{historyTools.view.map(ev=><tr key={ev.id} {...historyTools.rowProps(ev)}>{historyTools.cell(ev)}<td className="p-2"><InlineEditableCell label={"Tanggal "+ev.title} value={ev.eventDate} kind="date" editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"eventDate",v)}>{formatDateShort(ev.eventDate)}</InlineEditableCell></td><td className="p-2"><InlineEditableCell label={"Program "+ev.id} value={ev.title} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"title",v)}/></td><td className="p-2">{ev.historicalReference?.organization||"—"}</td><td className="p-2"><InlineEditableCell label={"Peserta "+ev.id} value={ev.participants} kind="number" min={0} max={100000} step={1} editable={can("training.manage")} onSave={v=>saveHistoryCell(ev,"participants",v)}/></td>{historyTools.menuCell(ev)}</tr>)}</tbody></table></div>}
       </Card>
       </>}
       <TrainingProducePanel/>
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editId ? 'Ubah Pelatihan' : 'Tambah Pelatihan'}>
         <form onSubmit={handleSave} className="space-y-3.5">
           {editingHistory?<p className="text-xs text-ink-secondary">Riwayat selesai; biaya dan pendapatan tidak dipulihkan.</p>:<Select
-            label="Paket (diatur di Master Paket Pelatihan)"
+            label="Paket (diatur di Paket pelatihan)"
             value={form.packageName}
             onChange={(e) => applyTemplate(e.target.value)}
             options={packageOptions.map((v) => ({ value: v, label: v }))}

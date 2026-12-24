@@ -30,7 +30,8 @@ export const InventoryPage: React.FC = () => {
   const [use, setUse] = useState<{ kind: UseKind; itemIds?: string[] } | null>(null);
   const [counting, setCounting] = useState(false);
   const [tab, setTab] = useState<'STOCK' | 'HISTORY' | 'REQUESTS' | 'OFFICE' | 'FARM' | 'ELECTRIC'>('STOCK');
-  const [search, setSearch] = useState('');
+  const [lowOnly, setLowOnly] = useState(false);
+  const isLowStock = (i: InventoryItem) => !i.stockInitializationPending && i.currentStock <= i.minStock;
   const [itemOpen, setItemOpen] = useState(false);
   const [newItem, setNewItem] = useState({sku:'',name:'',category:'BENIH',unit:'pcs',minStock:'0',storageLocation:'',expiryDate:''});
   const [edit,setEdit]=useState<{item:InventoryItem;sku:string;name:string;minimum:string;location:string;notes:string;stock:string;expiry:string;reason:string;requestId:string}|null>(null);
@@ -51,9 +52,7 @@ export const InventoryPage: React.FC = () => {
   const [savingItem, setSavingItem] = useState(false);
   const [error, setError] = useState('');
   const manage = can('inventory.manage');
-  const filtered = (items ?? []).filter((i) =>
-    i.isActive && `${i.sku} ${i.name} ${i.category}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = (items ?? []).filter((i) => i.isActive && (!lowOnly || isLowStock(i)));
   const tools = useRowTools<InventoryItem>({name:'Persediaan',
     rows: filtered, id: (i) => i.id, label: (i) => i.name,
     open: manage ? openEdit : undefined,
@@ -72,7 +71,7 @@ export const InventoryPage: React.FC = () => {
   });
   if (!items) return <LoadingState />;
   const pendingCount = items.filter(i=>i.isActive&&i.stockInitializationPending).length;
-  const lowStockCount = items.filter((i) => i.isActive && !i.stockInitializationPending && i.currentStock <= i.minStock).length;
+  const lowStockCount = items.filter((i) => i.isActive && isLowStock(i)).length;
 
   return (
     <div className="space-y-5">
@@ -119,21 +118,16 @@ export const InventoryPage: React.FC = () => {
       {tab === 'STOCK' && (
       <>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <KpiCard label="Total SKU Aktif" value={formatNumber(items.filter((i) => i.isActive).length)} />
-        <KpiCard label="Stok Di Bawah Minimum" value={formatNumber(lowStockCount)} tone={lowStockCount > 0 ? 'warning' : 'success'} />
+        <KpiCard label="Jenis barang" value={formatNumber(items.filter((i) => i.isActive).length)} />
+        <KpiCard label="Stok hampir habis" value={formatNumber(lowStockCount)} tone={lowStockCount > 0 ? 'warning' : 'success'} active={lowOnly} onClick={() => setLowOnly(!lowOnly)} />
         <KpiCard label="Belum dihitung fisik" value={formatNumber(pendingCount)} tone={pendingCount>0?"warning":"success"} />
       </div>
 
       {manage && <StockFromWork items={items} movements={movements} logs={monitoring} />}
       {pendingCount>0&&<Card className="text-sm text-ink-secondary"><strong>Saldo awal belum diverifikasi.</strong> Master barang telah dipulihkan, bukan jumlah stok lama. Tekan Hitung Stok untuk mencatat jumlah yang ada di gudang (tulis 0 bila benar-benar kosong).</Card>}
       <Card padding="none">
-        <div className="p-4 border-b border-line">
-          <div className="max-w-xs">
-            <Input placeholder="Cari SKU atau nama barang..." value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-        </div>
         <div className="overflow-x-auto">
-          {tools.bar}<table className="w-full text-sm">
+          {tools.bar}{tools.cards(i=>({title:i.name,amount:i.stockInitializationPending?'—':formatNumber(i.currentStock,['kg','liter','ml'].includes(i.unit)?3:0)+' '+i.unit,detail:<>{i.sku} · minimum {formatNumber(i.minStock)} {i.unit}{expiryReady&&i.expiryDate&&<><br/>Kedaluwarsa {formatDateShort(i.expiryDate)}</>}</>,badges:i.stockInitializationPending?<Badge tone="neutral">Belum dihitung</Badge>:i.currentStock<=i.minStock?<Badge tone="warning">Stok rendah</Badge>:undefined}))}<table className="w-full text-sm">
             <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
               <tr>{tools.head}
                 <th className="text-left px-4 py-3 font-medium">SKU</th>

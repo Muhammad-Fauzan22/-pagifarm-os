@@ -1,10 +1,10 @@
 import { serverReady } from '@/app/serverReady';
 import { REPEAT_LABELS, stepsFromText, type RepeatEvery } from '@/domain/taskRepeat';
-import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
+import {RowMenu} from '@/components/ui/RowMenu';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, CheckCircle2 } from 'lucide-react';
+import { Plus, CheckCircle2, Pencil } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { createTaskTx, editTaskRowTx, setTaskStatusTx, setTaskStepTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -153,7 +153,7 @@ export const TasksPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleDone(t.id, t.status)}
-                  className={`mt-0.5 p-1 rounded-full border ${
+                  className={`mt-0.5 inline-flex shrink-0 items-center justify-center p-1 rounded-full border ${
                     t.status === 'SELESAI'
                       ? 'bg-forest border-forest text-white'
                       : 'border-line text-ink-muted hover:border-forest'
@@ -167,7 +167,7 @@ export const TasksPage: React.FC = () => {
                     {t.title}
                   </div>
                   <div className="text-xs text-ink-muted mt-0.5">
-                    {t.taskCode} · Tenggat {formatDateShort(t.dueDate)}{t.dueTime?' · '+t.dueTime+' WIB':''} · PIC: {staffById.get(t.assignedToId)?.fullName ?? '—'}{t.repeat?' · '+REPEAT_LABELS[t.repeat.every]:''}{t.steps?.length?` · ${t.steps.filter(s=>s.done).length} dari ${t.steps.length} langkah`:''}
+                    {t.taskCode} · Tenggat {formatDateShort(t.dueDate)}{t.dueTime?' · '+t.dueTime+' WIB':''} · {staffById.get(t.assignedToId)?.fullName ?? '—'}{t.repeat?' · '+REPEAT_LABELS[t.repeat.every]:''}{t.steps?.length?` · ${t.steps.filter(s=>s.done).length} dari ${t.steps.length} langkah`:''}
                   </div>
                 </div>
               </div>
@@ -175,10 +175,10 @@ export const TasksPage: React.FC = () => {
                 <Badge tone={t.priority === 'TINGGI' ? 'danger' : t.priority === 'SEDANG' ? 'warning' : 'neutral'}>
                   {TASK_PRIORITY_LABELS[t.priority]}
                 </Badge>
-                <Button size="sm" variant="outline" onClick={()=>openTask(t)}>Edit / Detail</Button>{can("tasks.manage")&&<ManagedRemoveButton kind="task" id={t.id} expectedUpdatedAt={t.updatedAt??t.createdAt} label={t.taskCode} blocked={t.status==="SELESAI"?"Tugas selesai merupakan riwayat.":undefined}/>}
-                <Badge tone={t.status === 'SELESAI' ? 'success' : 'info'}>
-                  {TASK_STATUS_LABELS[t.status]}
+                <Badge tone={t.status === 'SELESAI' ? 'success' : isTaskOverdue(t) ? 'danger' : 'info'}>
+                  {t.status !== 'SELESAI' && isTaskOverdue(t) ? 'Terlambat' : TASK_STATUS_LABELS[t.status]}
                 </Badge>
+                <span className="ml-auto"><RowMenu label={t.taskCode} items={[{text:'Buka dan ubah',icon:<Pencil size={16}/>,run:()=>openTask(t)},{text:t.status==='SELESAI'?'Buka kembali':'Tandai selesai',icon:<CheckCircle2 size={16}/>,run:()=>void toggleDone(t.id,t.status)}]} remove={can('tasks.manage')?{kind:'task',id:t.id,expectedUpdatedAt:t.updatedAt??t.createdAt,blocked:t.status==='SELESAI'?'Tugas selesai merupakan riwayat.':undefined}:undefined}/></span>
               </div>
             </div>
           ))
