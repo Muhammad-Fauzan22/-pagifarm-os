@@ -84,6 +84,10 @@ try{
  await req('correctMonitoringTx',[correction]);await req('correctMonitoringTx',[correction]);
  assert.equal(payload.monitoringLogs.length,1);assert.equal(payload.monitoringLogs[0].phAfter,6.6);assert.equal(payload.monitoringLogs[0].correctionHistory.length,1);
  await req('correctMonitoringTx',[{...correction,requestId:randomUUID(),fields:{phAfter:6.8}}],'qa-owner',version,409);
+ const late=new Date();late.setHours(late.getHours()-2);const none='TIDAK_TERCATAT',sent={requestId:randomUUID(),recordedAt:late.toISOString(),inspectionDate:today,shift:'SORE',areaId:'qa-area',phBefore:null,ppmBefore:null,nutrientAddedMl:null,phUpAddedMl:null,phDownAddedMl:null,phAfter:6.2,ppmAfter:null,pumpCondition:none,waterCirculation:none,gullyCleanliness:none,areaCleanliness:none,plantCondition:none};
+ await req('createMonitoringLogV2Tx',[sent],'qa-op');await req('createMonitoringLogV2Tx',[sent],'qa-op');assert.equal(payload.monitoringLogs.filter(l=>l.id===sent.requestId).length,1);
+ await req('createMonitoringLogV2Tx',[{...sent,requestId:randomUUID()}],'qa-op',version,400);payload.monitoringLogs=payload.monitoringLogs.filter(l=>l.id!==sent.requestId);
+ console.log('PASS compiled Edge delayed monitoring record is stored once');
  console.log('PASS compiled Edge monitoring row authorization, correction, replay and stale revision');
  const draftPurchase={...purchase,requestId:randomUUID()};const pd=(await req('createPurchaseV2Tx',[draftPurchase])).result;
  const pc={id:pd.id,expectedUpdatedAt:pd.createdAt,reason:'QA unit price correction',data:{...draftPurchase,requestId:randomUUID(),items:[{...draftPurchase.items[0],unitPriceIdr:12000}]}};

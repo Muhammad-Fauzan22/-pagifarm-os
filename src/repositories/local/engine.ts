@@ -873,9 +873,14 @@ export async function createMonitoringLogV2Tx(
   actor: Pick<StaffProfile, 'id' | 'fullName' | 'role'>,
   isOffline = false
 ): Promise<MonitoringLog> {
-  const v = monitoringV2Schema.parse(input);
-  const stamp = new Date();
+  const { requestId, recordedAt, ...v } = monitoringV2Schema.parse(input);
+  const stamp = new Date(), taken = recordedAt && Date.parse(recordedAt) <= stamp.getTime() + 300000 ? new Date(recordedAt) : stamp;
   return db.transaction('rw', db.areas, db.monitoringLogs, db.auditLogs, async () => {
+    const sent = requestId ? await db.monitoringLogs.get(requestId) : undefined;
+    if (sent) {
+      if (sent.employeeId !== actor.id || sent.areaId !== v.areaId) throw new Error('Nomor catatan sudah dipakai.');
+      return sent;
+    }
     const area = await db.areas.get(v.areaId);
     if (!area || area.isArchived || area.verificationStatus === 'provisional') {
       throw new Error('Area tidak tersedia atau posisi meja perlu diverifikasi.');
@@ -885,9 +890,9 @@ export async function createMonitoringLogV2Tx(
     }
     const log: MonitoringLog = {
       ...v, measurementVersion: 2, employeeId: actor.id,
-      inspectionTime: v.inspectionDate === getJakartaToday(stamp) ? getJakartaTime(stamp) : '',
+      inspectionTime: v.inspectionDate === getJakartaToday(taken) ? getJakartaTime(taken) : '',
       ph: null, ppm: null, ec: null, waterTempC: v.waterTempC ?? null, ambientTempC: null, humidityPct: null, waterLevel: null,
-      id: generateId(), syncStatus: isOffline ? 'PENDING_SYNC' : 'LOCAL_SAVED',
+      id: requestId ?? generateId(), syncStatus: isOffline ? 'PENDING_SYNC' : 'LOCAL_SAVED',
       createdAt: stamp.toISOString(), updatedAt: stamp.toISOString(),
     };
     await db.monitoringLogs.add(log);

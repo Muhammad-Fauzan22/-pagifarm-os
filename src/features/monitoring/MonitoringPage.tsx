@@ -1,3 +1,5 @@
+import { saveMonitoring, usePending } from './outbox';
+import { PendingMonitoringCard } from './PendingMonitoring';
 import { serverReady } from '@/app/serverReady';
 import { parseIndonesianNumber } from '@/utils/format';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
@@ -13,7 +15,7 @@ import { Plus } from 'lucide-react';
 import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
 import { ALL_DATES, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import { db } from '@/repositories/local/db';
-import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } from '@/repositories/local/store';
+import { correctMonitoringTx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
@@ -34,6 +36,7 @@ const amount = (label: string, text: string) => { if (!text.trim()) return null;
 export const MonitoringPage: React.FC = () => {
   const { currentUser, isOnline, notify, can } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
+  const pending = usePending(currentUser.id);
   const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
 
@@ -96,7 +99,7 @@ export const MonitoringPage: React.FC = () => {
   });
   if (!logs || !areas) return <LoadingState />;
 
-  const round = monitoringRound(areas, logs, form.inspectionDate, form.shift, form.areaId);
+  const round = monitoringRound(areas, [...logs, ...pending.map(p => p.input)], form.inspectionDate, form.shift, form.areaId);
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const onward = (e.nativeEvent as SubmitEvent).submitter?.dataset.next === '1' ? round.next : undefined;
@@ -106,16 +109,16 @@ export const MonitoringPage: React.FC = () => {
     try {
       const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements), ...(serverReady ? { waterTempC: amount('Suhu air', around.waterTempC), waterAddedL: amount('Air ditambah', around.waterAddedL), weather: around.weather || null } : {})});
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
-      await createMonitoringLogV2Tx(parsed.data, currentUser, !isOnline);
+      const waiting = await saveMonitoring(parsed.data, currentUser, !isOnline) === 'ditunda';
       setMeasurements(emptyMeasurementForm());
       // Cuaca sama untuk semua meja di putaran yang sama; suhu dan air berbeda tiap meja.
       setAround(a => ({ waterTempC: '', waterAddedL: '', weather: onward ? a.weather : '' }));
       if (onward) {
-        notify((areaById.get(form.areaId)?.code ?? 'Meja') + ' tersimpan.');
+        notify((areaById.get(form.areaId)?.code ?? 'Meja') + (waiting ? ' disimpan di perangkat ini.' : ' tersimpan.'));
         setForm({ ...freshForm(onward.id), inspectionDate: form.inspectionDate, shift: form.shift });
         requestAnimationFrame(() => document.getElementById('measurement-phBefore')?.focus());
       } else {
-        notify('Catatan monitoring berhasil disimpan.');
+        notify(waiting ? 'Disimpan di perangkat ini. Terkirim sendiri saat internet kembali.' : 'Catatan monitoring berhasil disimpan.');
         setModalOpen(false);
       }
     } catch (err) {
@@ -139,6 +142,7 @@ export const MonitoringPage: React.FC = () => {
         }
       />
 
+      <PendingMonitoringCard areas={areas} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
       <div className="w-full sm:w-56"><Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} /></div>
       {view === 'rekap' && <MonitoringRecapPanel areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}

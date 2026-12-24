@@ -49,6 +49,10 @@ export const surroundingFields = {
   weather: z.enum(['CERAH', 'BERAWAN', 'HUJAN']).nullable().optional(),
 };
 export const monitoringV2Schema = measurementSchema.extend({
+  /** Diisi HP saat mencatat, supaya catatan yang terkirim dua kali tetap tersimpan satu kali. */
+  requestId: z.uuid().optional(),
+  /** Jam pencatatan yang sebenarnya, bila catatan baru terkirim belakangan. */
+  recordedAt: z.iso.datetime().optional(),
   ...surroundingFields,
   inspectionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal tidak valid.').refine(d => {
     const ms = Date.parse(d);

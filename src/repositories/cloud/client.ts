@@ -18,6 +18,8 @@ function isSignoutPending() { try { return sessionStorage.getItem(SIGNOUT_PENDIN
 function setSignoutPending(pending: boolean) { try { if (pending) sessionStorage.setItem(SIGNOUT_PENDING,'1'); else sessionStorage.removeItem(SIGNOUT_PENDING); } catch { /* restricted storage */ } }
 let sequence = Promise.resolve();
 let userListener: ((u: StaffProfile | null) => void) | undefined;
+/** Server sudah menjawab dan menolak. Kesalahan lain berarti hasilnya belum diketahui. */
+export class ServerRejected extends Error { constructor(message: string, readonly status: number) { super(message); } }
 const sessionChanged = () => new Error('Sesi berubah. Silakan masuk kembali atau ulangi setelah data akun dimuat.');
 
 export function onCloudUser(listener: (u: StaffProfile | null) => void) {
@@ -94,7 +96,7 @@ async function request(command: string, args: unknown[] = []): Promise<CloudResp
     await invalidateAndClear();
   }
   if (response.status === 426) void checkForUpdate(true);
-  if (!response.ok) throw new Error(payload.error || 'Permintaan gagal. Silakan coba lagi.');
+  if (!response.ok) throw new ServerRejected(payload.error || 'Permintaan gagal. Silakan coba lagi.', response.status);
   if (payload.user?.id !== userId || !payload.user.isActive || !Number.isSafeInteger(payload.version) ||
       (version === -1 && !payload.data)) {
     await invalidateAndClear();

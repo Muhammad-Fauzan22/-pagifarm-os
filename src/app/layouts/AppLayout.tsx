@@ -1,3 +1,5 @@
+import { serverReady } from '@/app/serverReady';
+import { PendingMonitoringSender } from '@/features/monitoring/PendingMonitoring';
 import { claimDevice } from '@/features/notifications/phonePush';
 import {useMediaUpload} from '@/features/website/uploadState';
 import {readSync,subscribeSync} from '@/repositories/cloud/syncState';
@@ -316,10 +318,11 @@ export const AppLayout: React.FC = () => {
         )}
 
         {/* Offline Banner */}
+        <PendingMonitoringSender />
         {!isOnline && (
           <div className="bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 flex items-center gap-2 no-print">
             <WifiOff className="w-4 h-4 shrink-0" />
-            <span>Sedang offline — perubahan cloud tidak dapat disimpan. Sambungkan internet untuk melanjutkan.</span>
+            <span>{serverReady ? 'Sedang offline. Catatan monitoring tetap bisa disimpan dan terkirim sendiri nanti; perubahan lain menunggu internet.' : 'Sedang offline. Perubahan belum bisa disimpan sampai internet tersambung.'}</span>
           </div>
         )}
 

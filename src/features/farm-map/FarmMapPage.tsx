@@ -1,3 +1,4 @@
+import { saveMonitoring } from '@/features/monitoring/outbox';
 import {forecastRemaining} from '@/domain/trainingProduce';
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -20,7 +21,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { db } from '@/repositories/local/db';
-import { createMonitoringLogV2Tx, createTaskTx, updateAreaVerificationTx } from '@/repositories/local/store';
+import { createTaskTx, updateAreaVerificationTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { AREA_STATUS_COLORS, AREA_STATUS_LABELS } from '@/domain/constants';
 import {
@@ -314,13 +315,13 @@ export const FarmMapPage: React.FC = () => {
     if (!selectedArea || saving || !can('monitoring.record')) return;
     setSaving(true);
     try {
-      await createMonitoringLogV2Tx(
+      const saved = await saveMonitoring(
         { inspectionDate: getJakartaToday(), shift: monShift, areaId: selectedArea.id,
           ...parseMeasurementForm(monMeasurements), ...emptyMonitoringConditions() },
         currentUser, !isOnline
       );
       setMonMeasurements(emptyMeasurementForm());
-      notify(`Monitoring ${selectedArea.code} (${monShift}) berhasil disimpan.`);
+      notify(saved === 'ditunda' ? `Monitoring ${selectedArea.code} disimpan di perangkat ini. Terkirim sendiri saat internet kembali.` : `Monitoring ${selectedArea.code} (${monShift}) berhasil disimpan.`);
       setDrawerMode('detail');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyimpan monitoring.', 'error');
