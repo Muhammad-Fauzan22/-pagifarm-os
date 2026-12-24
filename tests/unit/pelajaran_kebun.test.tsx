@@ -40,10 +40,10 @@ describe('langkah kebun',()=>{
   expect(lastHandled(logs,'a','phTinggi',limits)).toBe('Terakhir begini, 10 Des 2026: ditambah pH Down 15 mL, pH dari 7,1 menjadi 6,2.');expect(lastHandled(logs,'a','phRendah',limits)).toBeNull();
  });
  it('Pemilik mengisi langkah, lalu petugas melihatnya; petugas tidak bisa mengubah',async()=>{
-  const first=render(<WaterSopEditor/>);fireEvent.click(await screen.findByRole('button',{name:'Isi langkah'}));fireEvent.change(screen.getByLabelText(/pH di atas/),{target:{value:'Ikuti lembar A'}});fireEvent.click(screen.getByRole('button',{name:'Simpan langkah'}));
+  const first=render(<WaterSopEditor/>);fireEvent.click(await screen.findByRole('button',{name:'Ubah langkah'}));fireEvent.change(screen.getByLabelText(/pH di atas/),{target:{value:'Ikuti lembar A'}});fireEvent.click(screen.getByRole('button',{name:'Simpan langkah'}));
   await waitFor(()=>expect(state.notify).toHaveBeenCalledWith('Langkah kebun disimpan.'));first.unmount();state.user.role='OPERATOR';
   render(<><WaterSopEditor/><WaterAdvice areaId="a" ph={7} ppm={1300} limits={limits} logs={[]}/></>);const box=await screen.findByRole('region',{name:'Yang perlu dilakukan'});
-  await within(box).findByText('Ikuti lembar A');expect(within(box).getByText(/belum diisi Pemilik/)).toBeTruthy();expect(screen.queryByRole('button')).toBeNull();
+  await within(box).findByText('Ikuti lembar A');expect(within(box).getByText(/^Langkah sementara dari riset/)).toBeTruthy();expect(screen.queryByRole('button')).toBeNull();
  });
 });
 

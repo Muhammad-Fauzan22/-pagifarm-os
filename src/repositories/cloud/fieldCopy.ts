@@ -1,5 +1,6 @@
 import Dexie, {type Table} from 'dexie';
 import {hasPermission,type Permission} from '@/domain/policies';
+import {SCALE_KEY} from '@/domain/researchLimits';
 import {SOP_KEY} from '@/domain/waterSop';
 import type {StaffProfile} from '@/types/entities';
 import {addCalendarDays,getJakartaToday} from '@/utils/format';
@@ -33,8 +34,8 @@ export function buildFieldCopy(user:StaffProfile,snapshot:Record<string,unknown[
   if(table==='plantingCycles')rows=rows.filter(c=>!c.isArchived&&c.status!=='SELESAI'&&c.status!=='GAGAL');
   data[table]=rows.map(r=>pick(r,keys));
  }
- const settings=(snapshot.settings?.[0]??{}) as {id?:string;farmName?:string;pageGuides?:Record<string,unknown>},sop=settings.pageGuides?.[SOP_KEY];
- if(settings.id)data.settings=[{id:settings.id,farmName:settings.farmName,...(sop?{pageGuides:{[SOP_KEY]:sop}}:{})}];
+ const settings=(snapshot.settings?.[0]??{}) as {id?:string;farmName?:string;pageGuides?:Record<string,unknown>},guides=Object.fromEntries([SOP_KEY,SCALE_KEY].flatMap(k=>settings.pageGuides?.[k]?[[k,settings.pageGuides[k]]]:[]));
+ if(settings.id)data.settings=[{id:settings.id,farmName:settings.farmName,...(Object.keys(guides).length?{pageGuides:guides}:{})}];
  const profile={email:'',...pick(user as unknown as Row,PROFILE)} as unknown as StaffProfile;
  data.staff=[profile as unknown as Row];
  return {id:'salinan',user:user.id,at,profile,data};

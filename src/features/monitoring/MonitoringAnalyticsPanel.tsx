@@ -1,5 +1,6 @@
 import {useMemo,useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
+import { cropsWithLimits } from '@/repositories/cropLimits';
 import {db} from '@/repositories/local/db';
 import {monitoringAnalytics,monitoringTotals} from '@/domain/monitoringAnalytics';
 import {Card,Select,Button} from '@/components/ui';
@@ -16,7 +17,7 @@ import {SharedTable} from '@/components/ui/SharedTable';
 import {Dated} from '@/components/ui/DateMenu';
 import {ALL_DATES,inDateRange,monthToDate,rangeLabel,type DateRange} from '@/domain/dateRange';
 export function MonitoringAnalyticsPanel({areaFilter='',initialArea=''}:{areaFilter?:string;initialArea?:string}){
- const logs=useLiveQuery(()=>db.monitoringLogs.toArray(),[]),cycles=useLiveQuery(()=>db.plantingCycles.toArray(),[]),harvests=useLiveQuery(()=>db.harvestRecords.toArray(),[]),areas=useLiveQuery(()=>db.areas.toArray(),[]),crops=useLiveQuery(()=>db.crops.toArray(),[]);
+ const logs=useLiveQuery(()=>db.monitoringLogs.toArray(),[]),cycles=useLiveQuery(()=>db.plantingCycles.toArray(),[]),harvests=useLiveQuery(()=>db.harvestRecords.toArray(),[]),areas=useLiveQuery(()=>db.areas.toArray(),[]),crops=useLiveQuery(()=>cropsWithLimits(),[]);
  const [area,setArea]=useState(initialArea),[cycle,setCycle]=useState(''),[range,setRange]=useState<DateRange>(()=>monthToDate()),[busy,setBusy]=useState(false);const {notify}=useApp();
  const all=useMemo(()=>monitoringAnalytics(logs??[],cycles??[],harvests??[]),[logs,cycles,harvests]);
  const areaId=areaFilter||area||areas?.find(a=>all.some(r=>r.areaId===a.id))?.id||'',cycleId=cycle&&cycles?.some(c=>c.id===cycle&&c.areaId===areaId)?cycle:'';

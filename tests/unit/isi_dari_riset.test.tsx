@@ -1,32 +1,45 @@
 import 'fake-indexeddb/auto';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {useLiveQuery} from 'dexie-react-hooks';
 import {db} from '@/repositories/local/db';
 import {SafeLimits} from '@/features/monitoring/SafeLimits';
 import {WaterSopEditor} from '@/features/monitoring/WaterSopEditor';
-import {RESEARCH_SOP,researchFor,stillResearch} from '@/domain/researchLimits';
+import {RESEARCH_SOP,readScale,researchFor,scaleEntry,withResearch} from '@/domain/researchLimits';
 import {SOP_MAX,readSop} from '@/domain/waterSop';
-import {cropLimitsSchema} from '@/domain/validation';
-import type {CropVariety} from '@/types/entities';
+import {limitsText,sharedLimits,waterProblems} from '@/domain/waterLimits';
+import {cropsWithLimits} from '@/repositories/cropLimits';
+import {buildFieldCopy} from '@/repositories/cloud/fieldCopy';
+import type {CropVariety,GrowingArea,MonitoringLog,PlantingCycle,StaffProfile} from '@/types/entities';
 const app=vi.hoisted(()=>({currentUser:{id:'o',role:'OWNER',isActive:true},can:()=>true,notify:vi.fn()}));
 vi.mock('@/app/providers/AppContext',()=>({useApp:()=>app}));
 const crop=(o:object={})=>({id:'c',cropName:'Selada',varietyName:'Romaine',phMin:null,phMax:null,ppmMin:null,ppmMax:null,updatedAt:'x',...o}) as CropVariety;
 beforeEach(async()=>{for(const t of db.tables)await t.clear();});afterEach(()=>{cleanup();vi.clearAllMocks();});
-it('angka mengikuti skala alat, dan kale serta mint tidak ditebak',()=>{
- expect(researchFor(crop(),500)!.limits).toEqual({phMin:5.5,phMax:6.5,ppmMin:600,ppmMax:900});expect(researchFor(crop(),700)!.limits).toMatchObject({ppmMin:840,ppmMax:1260});expect(researchFor(crop(),null)!.limits).toMatchObject({ppmMin:null,ppmMax:null});
- for(const n of ['Pakcoy','Pak Choy','Pakchoy','Bok Choy'])expect(researchFor(crop({cropName:n,varietyName:n}),500)?.limits).toEqual({phMin:5.5,phMax:7,ppmMin:750,ppmMax:1250});
- for(const n of ['Bayam','Kangkung','Basil'])for(const s of [500,700] as const)expect(cropLimitsSchema.safeParse(researchFor(crop({cropName:n,varietyName:n}),s)!.limits).success).toBe(true);
- for(const n of ['Kale','Mint','Sawi'])expect(researchFor(crop({cropName:n,varietyName:n}),500)).toBeNull();
- expect([crop(),crop({phMin:5.5,phMax:6.5}),crop({phMin:5.5,phMax:6.5,ppmMin:840,ppmMax:1260}),crop({phMin:5.6,phMax:6.5})].map(stillResearch)).toEqual([false,true,true,false]);
+const lim=(c:CropVariety,s:500|700=500)=>{const [x]=withResearch([c],s);return [x.phMin,x.phMax,x.ppmMin,x.ppmMax];};
+it('riset jadi bawaan sementara, angka kebun selalu menang, dan kale serta mint tidak ditebak',()=>{
+ expect([lim(crop()),lim(crop(),700)]).toEqual([[5.5,6.5,600,900],[5.5,6.5,840,1260]]);
+ for(const n of ['Pakcoy','Pak Choy','Pakchoy','Bok Choy'])expect(lim(crop({cropName:n,varietyName:n}))).toEqual([5.5,7,750,1250]);
+ expect(lim(crop({varietyName:'Bayam Merah'}))).toEqual([6,7,900,1250]);expect(lim(crop({cropName:'Kangkung',varietyName:'Bangkok'}))).toEqual([5.5,6.5,750,1000]);expect(lim(crop({cropName:'Basil',varietyName:'Basil'}))).toEqual([5.5,6,500,800]);
+ for(const n of ['Kale','Mint','Sawi']){expect(researchFor(crop({cropName:n,varietyName:n}),500)).toBeNull();expect(lim(crop({cropName:n,varietyName:n}))).toEqual([null,null,null,null]);}
+ expect(lim(crop({phMin:5.8}))).toEqual([5.8,null,600,900]);const own=crop({phMin:5,phMax:6,ppmMin:1,ppmMax:2});expect(withResearch([own],500)[0]).toBe(own);
+ expect(limitsText(sharedLimits(withResearch([crop({phMin:5,phMax:6})],500)).ph,'ph')).toBe('5,0 sampai 6,0');expect(limitsText(sharedLimits(withResearch([crop()],500)).ppm,'ppm')).toBe('600 sampai 900 (sementara, dari riset)');
  expect(Object.values(RESEARCH_SOP).every(t=>t.length<=SOP_MAX&&!/\d+ ?ml/i.test(t))).toBe(true);
 });
-it('hanya kotak kosong yang terisi, dan baru tersimpan setelah ditekan Simpan',async()=>{
- await db.crops.add(crop({phMin:5.8}));render(<SafeLimits crops={[crop({phMin:5.8})]}/>);fireEvent.click(screen.getByRole('button',{name:/batas aman/}));fireEvent.click(screen.getByRole('button',{name:'Skala 700'}));
- const box=(l:string)=>(screen.getByLabelText(l) as HTMLInputElement).value;expect([box('pH terendah'),box('pH tertinggi'),box('PPM terendah'),box('PPM tertinggi')]).toEqual(['5,8','6,5','840','1260']);expect(screen.getByRole('status').textContent).toMatch(/sementara dari riset/);
- expect((await db.crops.get('c'))!.phMax).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Simpan batas'}));await waitFor(async()=>expect(await db.crops.get('c')).toMatchObject({phMin:5.8,phMax:6.5,ppmMin:840,ppmMax:1260}));
+it('peringatan dari angka riset ditandai, dan skala tersimpan ikut ke salinan luring',()=>{
+ const d={areas:[{id:'m',code:'A1'}] as GrowingArea[],cycles:[{areaId:'m',cropVarietyId:'c',status:'TUMBUH'}] as unknown as PlantingCycle[],logs:[{id:'l',areaId:'m',inspectionDate:'2026-12-25',inspectionTime:'07:00',shift:'PAGI',measurementVersion:2,phBefore:7.2,ppmBefore:700}] as unknown as MonitoringLog[]};
+ expect(waterProblems({...d,crops:withResearch([crop()],500)},'2026-12-25').map(x=>x.text)).toEqual(['pH 7,2, di atas 6,5 (sementara, dari riset)']);
+ expect([readScale(undefined),readScale({'skala-ppm':scaleEntry(700)}),readScale({'skala-ppm':scaleEntry(500)})]).toEqual([{scale:500,chosen:false},{scale:700,chosen:true},{scale:500,chosen:true}]);
+ const copy=buildFieldCopy({...app.currentUser,fullName:'O'} as unknown as StaffProfile,{settings:[{id:'s',pageGuides:{'skala-ppm':scaleEntry(700),lain:{}}}]},'2026-12-25T00:00:00Z');expect((copy!.data.settings[0] as {pageGuides:object}).pageGuides).toEqual({'skala-ppm':scaleEntry(700)});
 });
-it('langkah kebun yang sudah ditulis tidak ditimpa langkah dari riset',async()=>{
- await db.settings.add({id:'s',pageGuides:{'langkah-air':{pageKey:'langkah-air',title:'x',summary:'',fieldTips:['phTinggi: Panggil Pak Budi']}}} as never);render(<WaterSopEditor/>);
- fireEvent.click(await screen.findByRole('button',{name:'Ubah langkah'}));fireEvent.click(screen.getByRole('button',{name:'Isi dari riset'}));fireEvent.click(screen.getByRole('button',{name:'Simpan langkah'}));
- await waitFor(async()=>expect(readSop((await db.settings.get('s'))!.pageGuides)).toEqual({...RESEARCH_SOP,phTinggi:'Panggil Pak Budi'}));expect(await screen.findAllByText('(sementara, dari riset)')).toHaveLength(3);
+it('Pemilik memilih skala 700, lalu hanya angka yang ia ketik yang menjadi angka kebun',async()=>{
+ await db.crops.add(crop());await db.settings.add({id:'s'} as never);const Live=()=>{const c=useLiveQuery(cropsWithLimits,[]);return c?<SafeLimits crops={c}/>:null;};render(<Live/>);
+ expect(await screen.findByText(/PPM 600 sampai 900 \(sementara, dari riset\)/)).toBeTruthy();expect(await screen.findByText(/EC 1,2 sampai 1,8 mS\/cm. PPM memakai skala 500 \(sementara\)/)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Skala 700'}));expect(await screen.findByText(/PPM 840 sampai 1.260/)).toBeTruthy();expect(screen.getByText(/EC 1,2 sampai 1,8 mS\/cm. PPM memakai skala 700\./)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Ubah batas aman'}));expect((screen.getByLabelText('PPM terendah') as HTMLInputElement).value).toBe('');fireEvent.change(screen.getByLabelText('pH terendah'),{target:{value:'5,8'}});fireEvent.change(screen.getByLabelText('pH tertinggi'),{target:{value:'6,2'}});fireEvent.click(screen.getByRole('button',{name:'Simpan batas'}));
+ await waitFor(async()=>expect(await db.crops.get('c')).toMatchObject({phMin:5.8,phMax:6.2,ppmMin:null,ppmMax:null}));expect(await screen.findByText(/pH 5,8 sampai 6,2 · PPM 840 sampai 1.260 \(sementara/)).toBeTruthy();
+});
+it('langkah kebun menggantikan langkah riset satu per satu',async()=>{
+ await db.settings.add({id:'s'} as never);render(<WaterSopEditor/>);expect(await screen.findAllByText(/\(sementara, dari riset\)/)).toHaveLength(4);
+ fireEvent.click(screen.getByRole('button',{name:'Ubah langkah'}));fireEvent.change(screen.getByLabelText('pH di atas batas aman'),{target:{value:'Panggil Pak Budi'}});fireEvent.click(screen.getByRole('button',{name:'Simpan langkah'}));
+ await waitFor(()=>expect(screen.queryByRole('button',{name:'Simpan langkah'})).toBeNull());expect(screen.getByText('Panggil Pak Budi')).toBeTruthy();expect(screen.getAllByText(/\(sementara, dari riset\)/)).toHaveLength(3);expect(readSop((await db.settings.get('s'))!.pageGuides)).toEqual({phTinggi:'Panggil Pak Budi',phRendah:'',ppmTinggi:'',ppmRendah:''});
 });

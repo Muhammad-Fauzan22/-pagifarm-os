@@ -14,6 +14,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
 import { ALL_DATES, rangeFromUrl, type DateRange } from '@/domain/dateRange';
+import { cropsWithLimits } from '@/repositories/cropLimits';
 import { db } from '@/repositories/local/db';
 import { correctMonitoringTx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -46,7 +47,7 @@ export const MonitoringPage: React.FC = () => {
   const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []) ?? [];
-  const crops = useLiveQuery(() => db.crops.toArray(), []) ?? [];
+  const crops = useLiveQuery(() => cropsWithLimits(), []) ?? [];
 
   const [range, setRange] = useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [areaFilter, setAreaFilter] = useState('');

@@ -20,6 +20,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { cropsWithLimits } from '@/repositories/cropLimits';
 import { db } from '@/repositories/local/db';
 import { createTaskTx, updateAreaVerificationTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -75,7 +76,7 @@ export const FarmMapPage: React.FC = () => {
   const harvestsForForecast = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
   const monitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
-  const crops = useLiveQuery(() => db.crops.toArray(), []);
+  const crops = useLiveQuery(() => cropsWithLimits(), []);
   const incidents = useLiveQuery(() => db.incidents.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
 
