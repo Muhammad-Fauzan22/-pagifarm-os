@@ -138,7 +138,7 @@ export const PlantingPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Manajemen Penanaman"
+        title="Penanaman"
         subtitle="Daftar tanaman di setiap meja, dari pindah tanam sampai perkiraan panen."
         actions={
           can('planting.manage') && (

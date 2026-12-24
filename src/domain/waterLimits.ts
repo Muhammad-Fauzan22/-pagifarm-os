@@ -18,3 +18,36 @@ export function waterProblems(d:{areas:GrowingArea[];cycles:PlantingCycle[];crop
   return found.size?[{areaId:a.id,code:a.code,text:[...found].join('; ')}]:[];
  }).sort((a,b)=>a.code.localeCompare(b.code,'id',{numeric:true}));
 }
+
+export interface Limits {min:number|null;max:number|null}
+export type Metric='ph'|'ppm';
+export interface WaterStandard {ph:Limits;ppm:Limits}
+const living=(c:PlantingCycle)=>!c.isArchived&&c.status!=='SELESAI'&&c.status!=='GAGAL';
+/** Sayuran yang sedang tumbuh di meja, atau sayuran pada satu siklus tertentu. */
+export function cropsOnArea(areaId:string,cycles:PlantingCycle[],crops:CropVariety[],cycleId?:string):CropVariety[]{
+ const ids=new Set(cycles.filter(c=>cycleId?c.id===cycleId:c.areaId===areaId&&living(c)).map(c=>c.cropVarietyId));
+ return crops.filter(c=>ids.has(c.id));
+}
+/** Batas yang aman untuk semua sayuran di meja itu. Bila batasnya saling bertentangan, tidak ada pita yang bisa ditampilkan. */
+export function sharedLimits(crops:CropVariety[]):WaterStandard{
+ const join=(lo:'phMin'|'ppmMin',hi:'phMax'|'ppmMax'):Limits=>{
+  const mins=crops.flatMap(c=>c[lo]??[]),maxs=crops.flatMap(c=>c[hi]??[]),min=mins.length?Math.max(...mins):null,max=maxs.length?Math.min(...maxs):null;
+  return min!==null&&max!==null&&min>=max?{min:null,max:null}:{min,max};
+ };
+ return {ph:join('phMin','phMax'),ppm:join('ppmMin','ppmMax')};
+}
+/** pH ditulis sampai dua angka di belakang koma bila memang ada, PPM selalu bulat. */
+export const waterNumber=(v:number,metric:Metric)=>new Intl.NumberFormat('id-ID',{minimumFractionDigits:metric==='ph'?1:0,maximumFractionDigits:metric==='ph'?2:0}).format(v);
+export function limitsText({min,max}:Limits,metric:Metric):string|null{
+ const n=(v:number)=>waterNumber(v,metric);
+ return min!==null&&max!==null?`${n(min)} sampai ${n(max)}`:min!==null?`mulai ${n(min)}`:max!==null?`paling tinggi ${n(max)}`:null;
+}
+export const limitState=(value:number,{min,max}:Limits):'aman'|'rendah'|'tinggi'|null=>min===null&&max===null?null:min!==null&&value<min?'rendah':max!==null&&value>max?'tinggi':'aman';
+/** Catatan terakhir meja sampai tanggal dan shift yang sedang diisi. */
+export function lastReading(logs:MonitoringLog[],areaId:string,until:string):{log:MonitoringLog;ph:number|null;ppm:number|null}|null{
+ let last:MonitoringLog|null=null;const when=(l:MonitoringLog)=>l.inspectionDate+(l.shift==='SORE'?'2':'1')+(l.inspectionTime??'');
+ let found:{ph:number|null;ppm:number|null}|null=null;
+ for(const l of logs){if(l.areaId!==areaId||l.inspectionDate>until||(last&&when(l)<=when(last)))continue;
+  const r=monitoringReadings(l),ph=r.phAfter??r.phBefore,ppm=r.ppmAfter??r.ppmBefore;if(ph===null&&ppm===null)continue;last=l;found={ph,ppm};}
+ return last&&found?{log:last,...found}:null;
+}

@@ -30,6 +30,7 @@ import { z } from 'zod';
 import { parseCmsMutation } from '../src/domain/websiteCms.ts';
 import { cmsRpcError } from '../src/domain/catalogMapping.ts';
 import { monitoringV2Schema } from '../src/domain/monitoringMeasurements.ts';
+import { mayRunConcurrently, SAVE_ATTEMPTS } from '../src/domain/concurrentSave.ts';
 import { checkRequest } from '../src/domain/purchaseRequests.ts';
 import { parseWorkrow, updateWorktable, visibleWorktables, worktableDefinition } from '../src/domain/worktables.ts';
 import { projectStaff, projectSharedSettings, readCommandEnvelope } from '../src/domain/cloudBoundary.ts';
@@ -369,6 +370,22 @@ async function handle(req){
    const snapshotAt=now(),last=typeof body.snapshotAt==='string'?Date.parse(body.snapshotAt):NaN;
    const clockChanged=!Number.isFinite(last)||(state.notifications||[]).some(n=>n.scheduledAt&&Date.parse(n.scheduledAt)>last&&Date.parse(n.scheduledAt)<=Date.parse(snapshotAt));
    return reply({user:publicUser(actor),version:ver,snapshotAt,data:body.version===ver&&!clockChanged?undefined:await filterSnapshot(state,actor)});
+  }
+  if(mayRunConcurrently(command,args)){
+   // Bila orang lain menyimpan di sela-sela, seluruh perintah diulang di atas data terbaru, bukan ditimpa.
+   let base=ver,current=state,by=actor;
+   for(let attempt=1;;attempt++){
+    const result=await run(admin,by,command,args),next=await serialize();
+    if(JSON.stringify(next).length>6000000)fail('Batas data pilot tercapai. Hubungi administrator untuk pengarsipan.',507);
+    const saved=await admin.from('pf_runtime_state').update({payload:{...current,...next},version:base+1,updated_at:now()}).eq('id',1).eq('version',base).select('version').maybeSingle();
+    if(saved.error)fail('Gagal menyimpan perubahan.',503);
+    if(saved.data){const updated=await db.staff.get(by.id);return reply({user:publicUser(updated),version:base+1,snapshotAt:now(),result,data:await filterSnapshot(next,updated)});}
+    if(attempt>=SAVE_ATTEMPTS)fail('Banyak yang menyimpan bersamaan. Coba simpan lagi.',409);
+    await new Promise(done=>setTimeout(done,40*attempt+Math.random()*80));
+    const fresh=await admin.from('pf_runtime_state').select('version,payload').eq('id',1).single();if(fresh.error)fail('Database belum siap.',503);
+    base=fresh.data.version;current=fresh.data.payload;await hydrate(current);
+    by=await db.staff.get(identity.id);if(!by?.isActive)fail('Akun tidak memiliki akses ke PagiFarm.',403);
+   }
   }
   if(body.version!==ver)fail('Data telah berubah. Perbarui halaman dan coba kembali.',409);
   const result=await run(admin,actor,command,args);

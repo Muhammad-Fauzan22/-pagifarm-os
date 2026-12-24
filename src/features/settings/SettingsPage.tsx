@@ -61,7 +61,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-3xl">
       <PageHeader
-        title="Pengaturan Sistem"
+        title="Pengaturan"
         subtitle="Profil akun, cadangan data, dan isi pilihan di formulir."
       />
 

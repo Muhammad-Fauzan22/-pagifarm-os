@@ -61,6 +61,17 @@ export const IncidentsPage: React.FC = () => {
       setSearchParams(searchParams, { replace: true });
     }
   }, [searchParams, setSearchParams, areas, staff, currentUser.id]);
+  // Dibuka langsung dari pencarian.
+  const wanted = searchParams.get('buka');
+  useEffect(() => {
+    if (!wanted || !incidents) return;
+    const found = incidents.find((i) => i.id === wanted);
+    if (found) openIncident(found);
+    const next = new URLSearchParams(searchParams);
+    next.delete('buka');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, incidents]);
 
   if (!incidents || !areas || !staff || !historyAll) return <LoadingState />;
 
@@ -216,7 +227,7 @@ export const IncidentsPage: React.FC = () => {
                 <Badge tone={inc.status === 'SELESAI' ? 'success' : 'info'}>
                   {INCIDENT_STATUS_LABELS[inc.status]}
                 </Badge>
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-xs text-ink-muted">
                   PIC: {staffById.get(inc.responsibleId)?.fullName.split(' ')[0] ?? '—'}
                 </span>
               </div>

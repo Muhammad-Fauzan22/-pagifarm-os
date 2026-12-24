@@ -18,6 +18,7 @@ import { db } from '@/repositories/local/db';
 import { correctMonitoringTx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
 import { measurementKeys, measurementLabels, monitoringReadings, emptyMeasurementForm, emptyMonitoringConditions, monitoringV2Schema, parseMeasurementForm, type MonitoringV2Input } from '@/domain/monitoringMeasurements';
+import { cropsOnArea, lastReading, sharedLimits } from '@/domain/waterLimits';
 import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
@@ -39,6 +40,8 @@ export const MonitoringPage: React.FC = () => {
   const pending = usePending(currentUser.id);
   const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
+  const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []) ?? [];
+  const crops = useLiveQuery(() => db.crops.toArray(), []) ?? [];
 
   const [range, setRange] = useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [areaFilter, setAreaFilter] = useState('');
@@ -99,6 +102,7 @@ export const MonitoringPage: React.FC = () => {
   });
   if (!logs || !areas) return <LoadingState />;
 
+  const guideFor = (areaId: string) => ({ last: lastReading(logs, areaId, form.inspectionDate), limits: sharedLimits(cropsOnArea(areaId, cycles, crops)) });
   const round = monitoringRound(areas, [...logs, ...pending.map(p => p.input)], form.inspectionDate, form.shift, form.areaId);
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,7 +229,7 @@ export const MonitoringPage: React.FC = () => {
             options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').sort((a, b) => a.code.localeCompare(b.code, 'id', { numeric: true })).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
           />
           <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
-          <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} />
+          <MonitoringMeasurementFields value={measurements} onChange={setMeasurements} disabled={saving} guide={guideFor(form.areaId)} />
           <div className="grid pf-pair grid-cols-2 gap-3">
             <Select
               label="Kondisi Pompa"

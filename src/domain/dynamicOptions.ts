@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_GUIDES } from './pageGuides';
 /**
  * PagiFarm OS V3 — Batch 1: Dynamic Master Options, Panduan Kontekstual & Waktu Submit Otomatis
  * Disimpan sebagai key opsional di state aplikasi / pf_runtime_state.payload
@@ -81,63 +82,6 @@ export const DEFAULT_DYNAMIC_OPTIONS: DynamicMasterOptions = {
     { id: 'grade-off', label: 'Off Grade', active: true },
     { id: 'grade-rompesan', label: 'Rompesan', active: true },
   ],
-};
-
-export const DEFAULT_PAGE_GUIDES: Record<string, PageGuideEntry> = {
-  dashboard: {
-    pageKey: 'dashboard',
-    title: 'Panduan Ringkasan',
-    summary: 'Pantau KPI kebun, arahan Owner, dan performa periode berdasarkan rentang tanggal yang dipilih.',
-    fieldTips: [
-      'Gunakan filter tanggal Dari–Sampai agar semua grafik mengikuti periode yang sama.',
-      'Angka uang memakai Rupiah bulat (IDR), berat panen ditampilkan dalam kg.',
-    ],
-  },
-  nursery: {
-    pageKey: 'nursery',
-    title: 'Panduan Persemaian',
-    summary: 'Catat penyemaian menggunakan jumlah baki agar lebih ringkas di lapangan.',
-    fieldTips: ['Jumlah Baki menggantikan input meja semai.', 'Waktu pencatatan diambil otomatis saat tombol Simpan ditekan.'],
-  },
-  planting: {
-    pageKey: 'planting',
-    title: 'Panduan Penanaman',
-    summary: 'Catat aktivitas tanam baru secara fleksibel tanpa harus mengisi field opsional yang belum tersedia.',
-    fieldTips: ['Kode siklus tanam bersifat opsional di tahap awal.'],
-  },
-  harvest: {
-    pageKey: 'harvest',
-    title: 'Panduan Realisasi Panen',
-    summary: 'Masukkan bobot per grade dalam satuan kilogram (kg). Total Bruto dihitung otomatis.',
-    fieldTips: [
-      'Bruto = Grade A (Layak Jual) + Grade B + Off Grade + Rompesan.',
-      'Jam panen tercatat otomatis dari waktu Submit (WIB).',
-    ],
-  },
-  monitoring: {
-    pageKey: 'monitoring',
-    title: 'Panduan Monitoring & Pestisida',
-    summary: 'Catat pH, PPM, kondisi tanaman, dan lampiran foto/PDF/dokumen pendukung.',
-    fieldTips: ['Panduan dosis pestisida/AB Mix bersifat tentatif dan dapat diperbarui Owner kapan saja.'],
-  },
-  inventory: {
-    pageKey: 'inventory',
-    title: 'Panduan Persediaan',
-    summary: 'Ubah stok langsung di baris tabel. Rumus kekurangan = max(kebutuhan per bulan − saldo saat ini, 0).',
-    fieldTips: ['Delta bertanda negatif berarti stok kurang dari kebutuhan bulanan.'],
-  },
-  finance: {
-    pageKey: 'finance',
-    title: 'Panduan Keuangan & Reimburse',
-    summary: 'Pembelian yang dibayar otomatis masuk pengeluaran sekali saja. Gunakan kategori Uang Pribadi untuk reimburse.',
-    fieldTips: ['Gaji dan biaya operasional rutin dapat diinput langsung beserta bukti transfer.'],
-  },
-  settings: {
-    pageKey: 'settings',
-    title: 'Panduan Opsi Dinamis & Pengaturan',
-    summary: 'Owner dapat menambah atau mengubah label dropdown (peran, tipe instalasi, kategori, satuan) langsung dari aplikasi.',
-    fieldTips: ['Perubahan langsung tersimpan dan berlaku sebagai pilihan aktif di modul terkait.'],
-  },
 };
 
 export function addDynamicOption(

@@ -26,7 +26,6 @@ import {
   Wallet,
   TrendingUp,
   ArrowRight,
-  CheckCircle2,
 } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { useApp } from '@/app/providers/AppContext';
@@ -48,6 +47,7 @@ import { Badge, Button, Card, KpiCard, LoadingState, PageHeader } from '@/compon
 
 import { OwnerAnnouncementCard } from '@/features/dashboard/OwnerAnnouncementCard';
 import { DashboardAnalytics } from '@/features/dashboard/DashboardAnalytics';
+import { TodayWork } from '@/features/dashboard/TodayWork';
 import { TodayCards } from '@/features/dashboard/TodayCards';
 import { useVisit } from '@/app/router/useVisit';
 import { DashboardCalendarWidget } from '@/features/dashboard/DashboardCalendarWidget';
@@ -61,7 +61,6 @@ const NO_HISTORY = 'Riwayat meja tidak tersimpan untuk tanggal ini';
 
 export const DashboardPage: React.FC = () => {
   // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
-  const [allAlerts, setAllAlerts] = useState(false);
   const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
   const visit = useVisit();
   const { can } = useApp();
@@ -83,7 +82,7 @@ export const DashboardPage: React.FC = () => {
   const auditLogs = useLiveQuery(() => db.auditLogs.orderBy('createdAt').reverse().limit(3).toArray(), []);
 
   if (!areas || !cycles || !harvests || !monitoring || !incidents || !tasks || !inventory || !invoices || !payments || !accounts || !transactions || !staff) {
-    return <LoadingState label="Menghitung ringkasan dashboard..." />;
+    return <LoadingState label="Menyiapkan Beranda..." />;
   }
 
   const activeCycles = cycles.filter(
@@ -160,7 +159,7 @@ export const DashboardPage: React.FC = () => {
     // Chart 4: Quality / Reject breakdown
     const qualityPie = [
       { name: 'Layak Jual', value: Number(((periodGross - periodRejected - periodLoss) / 1000).toFixed(1)) },
-      { name: 'Reject', value: Number((periodRejected / 1000).toFixed(1)) },
+      { name: 'Tidak layak', value: Number((periodRejected / 1000).toFixed(1)) },
       { name: 'Susut', value: Number((periodLoss / 1000).toFixed(1)) },
     ].filter((x) => x.value > 0);
     return { estVsActualData, trendData, qualityPie };
@@ -217,13 +216,15 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        subtitle="Keadaan kebun hari ini, lalu ringkasannya."
+        title="Beranda"
+        subtitle="Pekerjaan hari ini, lalu keadaan kebun."
       />
 
       <OwnerAnnouncementCard />
 
-      <TodayCards today={today} problems={alerts.filter((a) => a.severity !== 'info').length} />
+      <TodayWork today={today} alerts={alerts} areas={areas} cycles={cycles} logs={monitoring} tasks={tasks} />
+
+      <TodayCards today={today} areas={areas} logs={monitoring} />
 
       <DashboardCalendarWidget />
 
@@ -308,7 +309,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </>); }}</Dated></Card>}
 
-        {can('harvest.view') && <Card><Dated to="/realisasi-panen" title="Tren Hasil Panen Periode" desc="Berat layak jual dibandingkan reject & susut (kg)">{range => { const { trendData } = harvestCharts(range); return (<>
+        {can('harvest.view') && <Card><Dated to="/realisasi-panen" title="Tren Hasil Panen Periode" desc="Berat layak jual dibandingkan tidak layak & susut (kg)">{range => { const { trendData } = harvestCharts(range); return (<>
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
@@ -318,7 +319,7 @@ export const DashboardPage: React.FC = () => {
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line type="monotone" dataKey="layakKg" name="Layak Jual (kg)" stroke="#164B35" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="rejectKg" name="Reject & Susut (kg)" stroke="#C43D3D" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="rejectKg" name="Tidak Layak & Susut (kg)" stroke="#C43D3D" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -375,8 +376,8 @@ export const DashboardPage: React.FC = () => {
         {charts === 0 ? 'Tampilkan grafik' : charts === 1 ? 'Tampilkan grafik lainnya' : 'Sembunyikan grafik'}
       </Button>
 
-      {/* Section C & D — Harvest Agenda + Operational Health */}
-      <section id="peringatan" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Section C — Harvest agenda */}
+      {can('forecast.view') && (
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-semibold text-ink">Agenda Panen Terdekat</h2>
@@ -393,9 +394,9 @@ export const DashboardPage: React.FC = () => {
               Tidak ada jadwal panen mendesak dalam 3 hari ke depan.
             </p>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="grid lg:grid-cols-2 lg:gap-x-8">
               {agendaCycles.map(({ cycle, readiness }) => (
-                <div key={cycle.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div key={cycle.id} className="border-t border-line py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm text-ink">
@@ -431,7 +432,7 @@ export const DashboardPage: React.FC = () => {
                         ? formatKg((forecastRemaining(cycle,harvests)??0) / 1000)
                         : 'Belum lengkap'}
                     </div>
-                    <div className="text-[11px] text-ink-muted tabular-nums">
+                    <div className="text-xs text-ink-muted tabular-nums">
                       {formatNumber(cycle.transplantedPlants)} tan. saat pindah
                     </div>
                   </div>
@@ -440,51 +441,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-ink">Kesehatan Operasional & Peringatan</h2>
-            <Badge tone="neutral">{alerts.length} aktif</Badge>
-          </div>
-          {alerts.length === 0 ? (
-            <div className="py-8 text-center text-sm text-status-success flex flex-col items-center gap-2">
-              <CheckCircle2 className="w-6 h-6" />
-              <span>Seluruh indikator operasional berada dalam kondisi baik.</span>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {(allAlerts ? alerts : alerts.slice(0, 6)).map((alert) => (
-                <button
-                  key={alert.id}
-                  type="button"
-                  onClick={visit(alert.linkPath)}
-                  className="w-full text-left p-3 rounded-input border border-line hover:bg-canvas transition-colors flex items-start justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        tone={
-                          alert.severity === 'danger'
-                            ? 'danger'
-                            : alert.severity === 'warning'
-                            ? 'warning'
-                            : 'info'
-                        }
-                      >
-                        {alert.category}
-                      </Badge>
-                      <span className="text-sm font-medium text-ink">{alert.title}</span>
-                    </div>
-                    <p className="text-xs text-ink-secondary mt-1">{alert.detail}</p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-ink-muted shrink-0 mt-1" />
-                </button>
-              ))}
-              {alerts.length > 6 && <Button variant="outline" size="sm" aria-expanded={allAlerts} onClick={() => setAllAlerts(!allAlerts)}>{allAlerts ? 'Ringkas' : `Lihat semua (${alerts.length})`}</Button>}
-            </div>
-          )}
-        </Card>
-      </section>
+      )}
 
       {/* Section F — Financial Summary (RBAC gated) */}
       {canSeeFinance && (

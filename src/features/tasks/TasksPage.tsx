@@ -1,7 +1,8 @@
 import { serverReady } from '@/app/serverReady';
 import { REPEAT_LABELS, stepsFromText, type RepeatEvery } from '@/domain/taskRepeat';
 import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, CheckCircle2 } from 'lucide-react';
 import { db } from '@/repositories/local/db';
@@ -41,6 +42,14 @@ export const TasksPage: React.FC = () => {
   });
 
   const openTask=(t:FarmTask)=>{setEditing(t);setReason('');setError('');setForm({title:t.title,description:t.description??'',assignedToId:t.assignedToId,dueDate:t.dueDate,dueTime:t.dueTime??'',reminder:t.reminderAt?new Date(Date.parse(t.reminderAt)+7*3600000).toISOString().slice(0,16):'',priority:t.priority,repeat:t.repeat?.every??'',steps:(t.steps??[]).map(s=>s.text).join('\n')});setModalOpen(true);};
+  // Dibuka langsung dari pencarian.
+  const [params,setParams]=useSearchParams(),wanted=params.get('buka');
+  useEffect(()=>{
+    if(!wanted||!tasks)return;
+    const t=tasks.find(x=>x.id===wanted&&x.status!=='DIBATALKAN'&&(can('tasks.manage')||x.assignedToId===currentUser.id));if(t)openTask(t);
+    const next=new URLSearchParams(params);next.delete('buka');setParams(next,{replace:true});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[wanted,tasks]);
   const editable=!editing||(can('tasks.manage')&&!['SELESAI','DIBATALKAN'].includes(editing.status));
   if (!tasks || !staff) return <LoadingState />;
 

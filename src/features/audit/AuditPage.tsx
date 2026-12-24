@@ -45,7 +45,7 @@ export const AuditPage: React.FC = () => {
                 <td className="px-4 py-2.5 text-xs whitespace-nowrap">{formatDateShort(l.createdAt)}</td>
                 <td className="px-4 py-2.5">
                   <div className="font-medium text-xs">{l.actorName}</div>
-                  <div className="text-[11px] text-ink-muted">{ROLE_LABELS[l.actorRole]}</div>
+                  <div className="text-xs text-ink-muted">{ROLE_LABELS[l.actorRole]}</div>
                 </td>
                 <td className="px-4 py-2.5 text-xs [overflow-wrap:anywhere]"><div className="pf-cell-long">{auditText(l)}</div></td>
                 <td className="px-4 py-2.5"><Badge tone="neutral">{l.action}</Badge></td>

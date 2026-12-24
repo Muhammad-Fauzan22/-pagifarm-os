@@ -167,7 +167,7 @@ export const TrainingPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Pelatihan & Bisdev"
+        title="Pelatihan"
         subtitle="Booking yang akan datang, invoice-nya, dan pelatihan yang sudah terlaksana."
         actions={section==="history"&&
           <Button disabled={!can('training.manage')} onClick={openNew}>
@@ -213,13 +213,13 @@ export const TrainingPage: React.FC = () => {
                   <td className="px-4 py-2.5 whitespace-nowrap"><InlineEditableCell label={'Tanggal '+raw.title} kind="date" value={raw.eventDate} editable={canEdit(raw)} onSave={v=>saveCell(raw,{eventDate:v})}>{formatDateShort(raw.eventDate)}</InlineEditableCell></td>
                   <td className="px-4 py-2.5">
                     <div className="font-medium"><InlineEditableCell label={'Program '+raw.title}  value={raw.title} editable={canEdit(raw)} onSave={v=>saveCell(raw,{title:v})}>{raw.title}</InlineEditableCell></div>
-                    <div className="text-[11px] text-ink-secondary"><InlineEditableCell label={'Silabus '+raw.title} required={false} value={raw.syllabus??''} editable={canEdit(raw)} onSave={v=>saveCell(raw,{syllabus:v})}>{raw.syllabus||'—'}</InlineEditableCell></div>
+                    <div className="text-xs text-ink-secondary"><InlineEditableCell label={'Silabus '+raw.title} required={false} value={raw.syllabus??''} editable={canEdit(raw)} onSave={v=>saveCell(raw,{syllabus:v})}>{raw.syllabus||'—'}</InlineEditableCell></div>
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Peserta '+raw.title} kind="number" min={0} step={1} value={raw.participants} editable={canEdit(raw)} onSave={v=>saveCell(raw,{participants:Number(v)})}>{summary.participants}</InlineEditableCell></td>
                   <td className="px-4 py-2.5 text-right tabular-nums"><InlineEditableCell label={'Pendapatan '+raw.title} kind="number" min={0} step={1} value={raw.revenueIdr} editable={canEdit(raw)} onSave={v=>saveCell(raw,{revenueIdr:Number(v)})}>{formatCurrency(summary.revenueIdr)}</InlineEditableCell></td>
                   <td className="px-4 py-2.5 text-right tabular-nums">
                     <div>{formatCurrency(totalCost)}</div>
-                    <div className="text-[10px] text-ink-secondary">
+                    <div className="text-xs text-ink-secondary">
                       <InlineEditableCell label={'Biaya operasional '+raw.title} kind="number" min={0} step={1} value={raw.expenseIdr} editable={canEdit(raw)} onSave={v=>saveCell(raw,{expenseIdr:Number(v)})}>Operasional {formatCurrency(raw.expenseIdr)}</InlineEditableCell>
                       <InlineEditableCell label={'Fee tim '+raw.title} kind="number" min={0} step={1} value={raw.teamFeeIdr??0} editable={canEdit(raw)} onSave={v=>saveCell(raw,{teamFeeIdr:Number(v)})}>Fee {formatCurrency(raw.teamFeeIdr ?? 0)}</InlineEditableCell>
                       <InlineEditableCell label={'Marketing '+raw.title} kind="number" min={0} step={1} value={raw.marketingBudgetIdr??0} editable={canEdit(raw)} onSave={v=>saveCell(raw,{marketingBudgetIdr:Number(v)})}>Mkt {formatCurrency(raw.marketingBudgetIdr ?? 0)}</InlineEditableCell>

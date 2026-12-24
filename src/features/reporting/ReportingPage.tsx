@@ -159,7 +159,7 @@ export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) =>
             { header: 'Tanaman', key: 'plants', width: 12 },
             { header: 'Bruto (kg)', key: 'gross', width: 14, numFmt: '0.0' },
             { header: 'Layak Jual (kg)', key: 'saleable', width: 16, numFmt: '0.0' },
-            { header: 'Reject (kg)', key: 'reject', width: 14, numFmt: '0.0' },
+            { header: 'Tidak Layak (kg)', key: 'reject', width: 14, numFmt: '0.0' },
             { header: 'Susut (kg)', key: 'loss', width: 14, numFmt: '0.0' },
             { header: 'Grade', key: 'grade', width: 22 },
             ...[['A','a'],['B','b'],['Off','off'],['Rompesan','rompesan']].map(([label,key])=>({header:label+' (g)',key,width:14})),
@@ -182,7 +182,7 @@ export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) =>
           filename: `pagifarm-realisasi-panen-${filenameRange}.pdf`,
           title: 'Laporan Realisasi Panen',
           periodLabel: rangeLabel,
-          headers: ['Kode', 'Tanggal', 'Tanaman', 'Bruto', 'Layak Jual', 'Reject', 'Grade'],
+          headers: ['Kode', 'Tanggal', 'Tanaman', 'Bruto', 'Layak Jual', 'Tidak Layak', 'Grade'],
           rows: harvests.map((h) => [
             h.harvestCode,
             formatDateShort(h.harvestDate),
@@ -399,7 +399,7 @@ export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) =>
       {
         filename: `realisasi-panen-${filenameRange}.csv`,
         content: buildCsv(
-          ['Kode', 'Tanggal', 'Bruto (kg)', 'Layak Jual (kg)', 'Reject (kg)', 'Susut (kg)','A (g)','B (g)','Off (g)','Rompesan (g)','Status stok'],
+          ['Kode', 'Tanggal', 'Bruto (kg)', 'Layak Jual (kg)', 'Tidak Layak (kg)', 'Susut (kg)','A (g)','B (g)','Off (g)','Rompesan (g)','Status stok'],
           harvests.map((h) => [h.harvestCode, h.harvestDate, h.grossWeightGrams / 1000, h.saleableWeightGrams / 1000, h.rejectedWeightGrams / 1000, h.lossWeightGrams / 1000,h.gradeWeights?.A,h.gradeWeights?.B,h.gradeWeights?.OFF,h.gradeWeights?.ROMPESAN,h.inventoryPosted?'Sudah masuk stok':'Belum masuk stok']),
         ),
       },
@@ -482,7 +482,7 @@ export const ReportingPage: React.FC<{ embedded?: boolean }> = ({ embedded }) =>
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="brutoKg" name="Bruto (kg)" fill="#64748b" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="layakJualKg" name="Layak Jual (kg)" fill="#166534" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="rejectKg" name="Reject (kg)" fill="#dc2626" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rejectKg" name="Tidak Layak (kg)" fill="#dc2626" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

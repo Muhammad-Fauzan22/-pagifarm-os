@@ -11,30 +11,6 @@ import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'r
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Map,
-  Sprout,
-  Flower2,
-  CalendarClock,
-  Scissors,
-  Activity,
-  AlertTriangle,
-  CheckSquare,
-  Warehouse,
-  ShoppingCart,
-  ShoppingBag,
-  Users,
-  Receipt,
-  GraduationCap,
-  Wallet,
-  ArrowDownLeft,
-  ArrowUpRight,
-  LineChart,
-  FileBarChart2,
-  History,
-  Grid,
-  BookOpen,
-  UserCog,
-  Settings,
   Bell,
   Plus,
   ChevronDown,
@@ -42,10 +18,9 @@ import {
   WifiOff,
   Menu,
   X,
-  Upload,
   KeyRound,
   LogOut,
-  Download,
+  Search,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -54,102 +29,17 @@ import { useApp } from '@/app/providers/AppContext';
 import { visibleNotification, notificationRead, isScheduled } from '@/domain/coordination';
 import { PageGuideButton } from '@/components/ui/PageGuideButton';
 import { ROLE_LABELS } from '@/domain/constants';
-import type { Permission } from '@/domain/policies';
+import { NAV_GROUPS, QUICK_ACTIONS, type NavItem } from './navigation';
+import { GlobalSearch } from '@/features/search/GlobalSearch';
+import { guideKeyFor } from '@/domain/pageGuides';
 import { formatDateLong, getJakartaToday } from '@/utils/format';
 import { AccountSecurityModal } from '@/features/auth/AccountSecurityModal';
 import { SkipLink, ThemeToggle, GlassOverlay } from '@/design-system/primitives';
 
-interface NavItem {
-  label: string;
-  to: string;
-  icon: React.ComponentType<{ className?: string }>;
-  permission?: Permission;
-}
-
-interface NavGroup {
-  key: string;
-  title: string;
-  items: NavItem[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    key: 'ringkasan',
-    title: 'RINGKASAN',
-    items: [
-      { label: 'Dashboard', to: '/', icon: LayoutDashboard },
-      { label: 'Peta Kebun', to: '/peta-kebun', icon: Map, permission: 'map.view' },
-    ],
-  },
-  {
-    key: 'produksi',
-    title: 'PRODUKSI',
-    items: [
-      { label: 'Persemaian', to: '/persemaian', icon: Sprout, permission: 'planting.view' },
-      { label: 'Penanaman', to: '/penanaman', icon: Flower2, permission: 'planting.view' },
-      { label: 'Estimasi Panen', to: '/estimasi-panen', icon: CalendarClock, permission: 'forecast.view' },
-      { label: 'Realisasi Panen', to: '/realisasi-panen', icon: Scissors, permission: 'harvest.view' },
-      { label: 'Sortasi & Pengemasan', to: '/pengemasan', icon: Warehouse, permission: 'packing.manage' },
-    ],
-  },
-  {
-    key: 'operasional',
-    title: 'OPERASIONAL',
-    items: [
-      { label: 'Monitoring Kebun', to: '/monitoring', icon: Activity, permission: 'monitoring.record' },
-      { label: 'Temuan & Masalah', to: '/temuan', icon: AlertTriangle, permission: 'incidents.view' },
-      { label: 'Tugas Tim', to: '/tugas', icon: CheckSquare, permission: 'tasks.view' },
-      { label: 'Persediaan', to: '/persediaan', icon: Warehouse, permission: 'inventory.view' },
-      { label: 'Pembelian', to: '/pembelian', icon: ShoppingCart, permission: 'purchasing.manage' },
-    ],
-  },
-  {
-    key: 'komersial',
-    title: 'KOMERSIAL',
-    items: [
-      { label: 'Penjualan', to: '/penjualan', icon: ShoppingBag, permission: 'sales.view' },
-      { label: 'Pelanggan', to: '/pelanggan', icon: Users, permission: 'customers.view' },
-      { label: 'Piutang', to: '/piutang', icon: Receipt, permission: 'receivables.view' },
-      { label: 'Pelatihan', to: '/pelatihan', icon: GraduationCap, permission: 'training.view' },
-    ],
-  },
-  {
-    key: 'keuangan',
-    title: 'KEUANGAN',
-    items: [
-      { label: 'Arus Kas', to: '/arus-kas', icon: Wallet, permission: 'finance.view' },
-      { label: 'Pemasukan', to: '/pemasukan', icon: ArrowDownLeft, permission: 'finance.view' },
-      { label: 'Pengeluaran', to: '/pengeluaran', icon: ArrowUpRight, permission: 'finance.view' },
-      { label: 'Analisis Keuangan', to: '/analisis-keuangan', icon: LineChart, permission: 'finance.view' },
-    ],
-  },
-  {
-    key: 'analisis',
-    title: 'ANALISIS',
-    items: [
-      { label: 'Laporan', to: '/laporan', icon: FileBarChart2, permission: 'reports.view' },
-      { label: 'Impor Data', to: '/impor', icon: Upload, permission: 'import.manage' },
-      { label: 'Riwayat Aktivitas', to: '/riwayat-aktivitas', icon: History, permission: 'audit.view' },
-    ],
-  },
-  {
-    key: 'pengaturan',
-    title: 'PENGATURAN',
-    items: [
-      { label: 'Data Kebun', to: '/area-tanam', icon: Grid, permission: 'areas.manage' },
-      { label: 'Master Komoditas', to: '/komoditas', icon: BookOpen, permission: 'planting.view' },
-      { label: 'Manajemen Pengguna', to: '/pengguna', icon: UserCog, permission: 'users.manage' },
-      { label: 'Content / Website Manager', to: '/website', icon: BookOpen, permission: 'cms.manage' },
-      { label: 'Pengaturan Sistem', to: '/pengaturan', icon: Settings, permission: 'settings.manage' },
-      { label: 'Instal Aplikasi', to: '/pengaturan/instalasi', icon: Download },
-    ],
-  },
-];
-
 const PHONE_ORDER = ['/peta-kebun', '/tugas', '/arus-kas', '/penjualan', '/piutang', '/pelanggan', '/temuan'];
 const PHONE_LABELS: Record<string, string> = { '/peta-kebun': 'Kebun', '/tugas': 'Tugas', '/temuan': 'Temuan' };
 const PhoneLink = ({ item: { to, label, icon: Icon } }: { item: NavItem }) => (
-  <NavLink to={to} className={({ isActive }) => clsx('flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5', isActive ? 'text-forest' : 'text-ink-muted')}>
+  <NavLink to={to} className={({ isActive }) => clsx('flex flex-col items-center justify-center min-h-[48px] text-xs font-medium gap-0.5', isActive ? 'text-forest' : 'text-ink-muted')}>
     <Icon className="w-5 h-5" />
     <span>{PHONE_LABELS[to] ?? label}</span>
   </NavLink>
@@ -209,6 +99,19 @@ export const AppLayout: React.FC = () => {
   }, [location.pathname]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Hasil pencarian bisa menuju halaman yang sedang terbuka. Halaman dimuat ulang supaya tabelnya membaca kata cari yang baru.
+  const [visitNo, setVisitNo] = useState(0);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      // Formulir yang sedang diisi tidak ditinggalkan karena pintasan.
+      if (!document.querySelector('[role="dialog"]')) setSearchOpen(true);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const unreadCount = useLiveQuery(async () => {
@@ -224,14 +127,7 @@ export const AppLayout: React.FC = () => {
   // Dua menu bawah di HP mengikuti pekerjaan tiap peran, bukan selalu Kebun dan Tugas.
   const mine = visibleGroups.flatMap((g) => g.items);
   const phoneLinks = PHONE_ORDER.map((to) => mine.find((i) => i.to === to)).filter((i): i is NavItem => Boolean(i)).slice(0, 2);
-  const quickActions = [
-    { label: 'Catat Monitoring', to: '/monitoring?action=new', permission: 'monitoring.record' as Permission },
-    { label: 'Tambah Penanaman', to: '/penanaman?action=new', permission: 'planting.manage' as Permission },
-    { label: 'Catat Panen', to: '/realisasi-panen?action=new', permission: 'harvest.record' as Permission },
-    { label: 'Buat Pesanan', to: '/penjualan?action=new', permission: 'sales.manage' as Permission },
-    { label: 'Laporkan Temuan', to: '/temuan?action=new', permission: 'incidents.view' as Permission },
-    { label: 'Catat Pengeluaran', to: '/pengeluaran?action=new', permission: 'finance.manage' as Permission },
-  ].filter((a) => can(a.permission));
+  const quickActions = QUICK_ACTIONS.filter((a) => can(a.permission));
 
   const toggleGroup = (key: string) =>
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -247,7 +143,7 @@ export const AppLayout: React.FC = () => {
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-forest leading-tight truncate">PagiFarm OS</div>
-            <div className="text-[11px] text-ink-muted leading-tight truncate">Bogor · Hidroponik</div>
+            <div className="text-xs text-ink-muted leading-tight truncate">Bogor · Hidroponik</div>
           </div>
         </div>
 
@@ -260,7 +156,7 @@ export const AppLayout: React.FC = () => {
                   type="button"
                   onClick={() => toggleGroup(group.key)}
                   aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between px-2 py-1 text-[11px] font-semibold tracking-wider text-ink-muted hover:text-ink"
+                  className="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold tracking-wider text-ink-muted hover:text-ink"
                 >
                   <span>{group.title}</span>
                   {isOpen ? (
@@ -300,7 +196,7 @@ export const AppLayout: React.FC = () => {
         </nav>
 
         <div className="p-3 border-t border-line shrink-0">
-          <div className="text-[11px] text-ink-muted px-2">Dikembangkan oleh Verkanta Digital · v{CURRENT_RELEASE.version}</div>
+          <div className="text-xs text-ink-muted px-2">Dikembangkan oleh Verkanta Digital · v{CURRENT_RELEASE.version}</div>
         </div>
       </aside>
 
@@ -330,14 +226,6 @@ export const AppLayout: React.FC = () => {
         <header ref={barRef} className="sticky top-0 z-20 no-print">
           <GlassOverlay className="h-14 px-4 lg:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-input text-ink-secondary hover:bg-canvas"
-              aria-label="Buka menu navigasi"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
             <div className="min-w-0">
               <div className="text-xs text-ink-muted hidden sm:block">
                 {formatDateLong(getJakartaToday())} · Bogor
@@ -348,38 +236,39 @@ export const AppLayout: React.FC = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             <span role="status" title="Status permintaan terakhir. Jika gagal, periksa data sebelum mencoba lagi."
-              className={clsx('inline-flex text-[11px] whitespace-nowrap font-medium px-1 sm:px-2 py-1 rounded-full border',
+              className={clsx('inline-flex text-xs whitespace-nowrap font-medium px-1 sm:px-2 py-1 rounded-full border',
                 !isOnline || sync.startsWith('Gagal') ? 'bg-amber-50 text-amber-900 border-amber-200'
                 : sync==='Menyimpan'||sync==='Memuat' ? 'bg-canvas text-ink-secondary border-line'
                 : 'bg-emerald-50 text-emerald-900 border-emerald-200')}>
               {!isOnline?'Offline':uploading?'Mengunggah…':dataMode==='supabase'?sync:'Lokal'}
             </span>
 
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Cari di seluruh aplikasi"
+              aria-keyshortcuts="Control+K Meta+K"
+              className="inline-flex items-center justify-center gap-2 rounded-input text-ink-secondary hover:bg-canvas min-h-[44px] min-w-[44px] lg:min-h-[36px] lg:min-w-[210px] lg:justify-start lg:border lg:border-line lg:bg-surface lg:px-3 text-xs"
+            >
+              <Search className="w-5 h-5 lg:w-4 lg:h-4" />
+              <span className="hidden lg:inline flex-1 text-left">Cari apa saja</span>
+              <kbd className="hidden lg:inline font-sans text-xs text-ink-muted">Ctrl K</kbd>
+            </button>
+
             {quickActions.length > 0 && (
               <button
                 type="button"
                 onClick={() => setQuickAddOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-forest hover:bg-forest-hover text-on-brand text-xs font-medium px-3 py-1.5 rounded-input min-h-[36px]"
+                className="hidden lg:inline-flex items-center gap-1.5 bg-forest hover:bg-forest-hover text-on-brand text-xs font-medium px-3 py-1.5 rounded-input min-h-[36px]"
               >
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">Aksi Cepat</span>
               </button>
             )}
 
-            <PageGuideButton
-              pageKey={
-                location.pathname.startsWith('/persemaian') ? 'nursery' :
-                location.pathname.startsWith('/penanaman') ? 'planting' :
-                location.pathname.startsWith('/realisasi-panen') ? 'harvest' :
-                location.pathname.startsWith('/monitoring') ? 'monitoring' :
-                location.pathname.startsWith('/persediaan') ? 'inventory' :
-                location.pathname.startsWith('/keuangan') ? 'finance' :
-                location.pathname.startsWith('/pengaturan') ? 'settings' :
-                'dashboard'
-              }
-            />
+            <PageGuideButton pageKey={guideKeyFor(location.pathname)} className="hidden lg:inline-flex" />
 
-            <ThemeToggle />
+            <ThemeToggle className="hidden lg:inline-flex" />
 
             <button
               type="button"
@@ -389,7 +278,7 @@ export const AppLayout: React.FC = () => {
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-status-danger text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-status-danger text-white text-xs font-semibold flex items-center justify-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -403,7 +292,7 @@ export const AppLayout: React.FC = () => {
                 <div className="text-xs font-semibold text-ink max-w-[130px] truncate">
                   {currentUser.fullName}
                 </div>
-                <div className="text-[11px] text-ink-muted">{ROLE_LABELS[currentUser.role]}</div>
+                <div className="text-xs text-ink-muted">{ROLE_LABELS[currentUser.role]}</div>
               </div>
               <button
                 type="button"
@@ -430,7 +319,7 @@ export const AppLayout: React.FC = () => {
 
         {/* Main Content */}
         <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto focus:outline-none">
-          <RouteLoadBoundary><Suspense fallback={<LoadingState label="Memuat halaman..." />}><Outlet /></Suspense></RouteLoadBoundary>
+          <RouteLoadBoundary><Suspense fallback={<LoadingState label="Memuat halaman..." />}><Outlet key={visitNo} /></Suspense></RouteLoadBoundary>
         </main>
       </div>
 
@@ -444,7 +333,7 @@ export const AppLayout: React.FC = () => {
           end
           className={({ isActive }) =>
             clsx(
-              'flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5',
+              'flex flex-col items-center justify-center min-h-[48px] text-xs font-medium gap-0.5',
               isActive ? 'text-forest' : 'text-ink-muted'
             )
           }
@@ -456,7 +345,7 @@ export const AppLayout: React.FC = () => {
         {quickActions.length > 0 &&         <button
           type="button"
           onClick={() => setQuickAddOpen(true)}
-          className="flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium text-forest gap-0.5"
+          className="flex flex-col items-center justify-center min-h-[48px] text-xs font-medium text-forest gap-0.5"
         >
           <span className="w-9 h-9 -mt-4 rounded-full bg-forest text-on-brand flex items-center justify-center shadow-md">
             <Plus className="w-5 h-5" />
@@ -468,7 +357,7 @@ export const AppLayout: React.FC = () => {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           className={clsx(
-            'flex flex-col items-center justify-center min-h-[48px] text-[11px] font-medium gap-0.5',
+            'flex flex-col items-center justify-center min-h-[48px] text-xs font-medium gap-0.5',
             mobileMenuOpen ? 'text-forest' : 'text-ink-muted'
           )}
         >
@@ -500,7 +389,7 @@ export const AppLayout: React.FC = () => {
             <div className="px-4 py-3 bg-forest-surface border-b border-line space-y-2">
               <div>
                 <div className="text-sm font-semibold text-forest truncate">{currentUser.fullName}</div>
-                <div className="text-[11px] text-ink-secondary">
+                <div className="text-xs text-ink-secondary">
                   {currentUser.username ?? currentUser.email} · {ROLE_LABELS[currentUser.role]}
                 </div>
               </div>
@@ -526,11 +415,15 @@ export const AppLayout: React.FC = () => {
                   <LogOut className="w-3.5 h-3.5" /> Keluar
                 </button>
               </div>
+              <div className="flex items-center gap-2">
+                <PageGuideButton pageKey={guideKeyFor(location.pathname)} className="flex-1 justify-center" />
+                <span className="flex flex-1 items-center justify-between rounded-input border border-line bg-surface pl-2.5 text-xs font-medium text-ink">Terang / gelap <ThemeToggle /></span>
+              </div>
             </div>
             <nav aria-label="Navigasi seluler" ref={node=>{if(node)node.scrollTop=mobileScroll.current;}} onScroll={e=>{mobileScroll.current=e.currentTarget.scrollTop;}} className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
               {visibleGroups.map((group) => (
                 <div key={group.key}>
-                  <div className="px-2 py-1 text-[11px] font-semibold tracking-wider text-ink-muted">
+                  <div className="px-2 py-1 text-xs font-semibold tracking-wider text-ink-muted">
                     {group.title}
                   </div>
                   <div className="space-y-0.5">
@@ -562,6 +455,8 @@ export const AppLayout: React.FC = () => {
           </div>
         </div>
       )}
+
+      {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} onVisit={(to) => { setSearchOpen(false); setVisitNo((n) => n + 1); navigate(to); }} />}
 
       {/* Quick Action Modal */}
       {quickAddOpen && (

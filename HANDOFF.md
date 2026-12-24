@@ -51,14 +51,25 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
+## Riset UI/UX menjadi fitur (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- Dasar: `feature/invoice-builder` 1bb1b01 (isi 2.2.18 + simpan bersamaan). Tidak ada perubahan server, SQL, atau bundel Edge. Rilis cukup frontend dengan `VITE_SERVER_READY=19` dan `VITE_INCIDENT_PHOTOS=1`.
+- Beranda dibuka dengan "Kerjakan sekarang" (`src/domain/todayWork.ts`): peringatan, meja yang belum dicatat pada shift ini, panen, kiriman, tugas, agenda. Kartu "Kesehatan Operasional" dilebur ke sana.
+- Pencarian seluruh aplikasi, Ctrl K atau kaca pembesar (`src/features/search`, `src/domain/globalSearch.ts`). Hanya membaca data di perangkat dan mengikuti hak akses. Hasil membuka tabel lewat `?cari=`, tugas dan temuan lewat `?buka=<id>`.
+- Kalender Agenda: klik dua kali di kotak tanggal mengisi atau mengubah, "08.00 judul" menjadi jam. Server hanya punya tambah dan batal, jadi ubah = tambah baru lalu batalkan yang lama (`src/repositories/agenda.ts`).
+- Grafik per meja memakai pita batas aman dan titik "Sekarang"; batas diubah di tempat (`SafeLimits`, hak `crops.manage`) dan sama dengan batas di Komoditas. Formulir monitoring menampilkan angka terakhir dan batasnya.
+- Daftar menu pindah ke `src/app/layouts/navigation.ts`, panduan tiap halaman ke `src/domain/pageGuides.ts` (panduan yang sudah diubah Pemilik tetap dipakai).
+
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.2.17 (cabang `release/2.2.17`, c3e4f10; deploy Netlify 6b2cf5eb79a3a80561ac9531), dibangun dengan VITE_INCIDENT_PHOTOS=1. Rollback: 2.2.16 deploy 6b2cf3da8f887d154a09c8ac.
+- Tayang: 2.2.18 (cabang `release/2.2.18`, d94f71e), dibangun dengan VITE_SERVER_READY=19 dan VITE_INCIDENT_PHOTOS=1; pakai keduanya di setiap rilis berikutnya. Rollback: 2.2.17 deploy 6b2cf5eb79a3a80561ac9531. Server asli `pagifarm-api` versi 19 sejak 24 Des 2026 (rollback: bundel di commit 86b41e0).
 - SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.
 - Notifikasi HP lengkap di produksi: SQL 0021, fungsi `pagifarm-push`, jadwal tiap menit. Belum dicoba di iPhone dan HP Android sungguhan.
 - Bagian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice, retur, langganan, permintaan belanja, template invoice, monitoring tanpa internet) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
 - Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
 - Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Antrean monitoring hanya bekerja bila aplikasi sudah terbuka saat internet putus.
-- Supabase CLI di laptop sudah masuk (dicek 24 Des), jadi login tidak perlu lagi. CLI meminta persetujuan pengguna sebelum `functions deploy ... --yes`; persetujuan server uji dan server asli ditanyakan ke Muhammad 24 Des. Kembali ke versi 18: bundel di commit 86b41e0.
-- Tersisa: pasang server versi 19 (menunggu jawaban itu), 1.3 aplikasi uji coba, 1.4 dan 1.5 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
+- Pemasangan server: `npx -y supabase@latest functions deploy pagifarm-api --project-ref <ref> --no-verify-jwt --use-api --yes` dari repo, setelah `npm run build:edge`; server asli perlu izin Muhammad tiap kali.
+- Langkah 1.5 ditulis dan lulus uji Edge terisolasi (`src/domain/concurrentSave.ts`), terpasang di server uji (v6) 24 Des, dan di server asli sejak 24 Des (`pagifarm-api` versi 20, izin Muhammad 13:15 UTC). Kembali ke versi 19: bundel di commit d94f71e (cabang `release/2.2.18`). Tanpa perubahan aplikasi.
+- Tersisa: 1.3 aplikasi uji coba, 1.4 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.
+
+- Ukuran data asli 24 Des 2026: 30 ribu huruf dari batas 6 juta. Langkah 1.4 belum mendesak; periksa lagi saat mendekati 2 juta.
