@@ -1,6 +1,7 @@
-import {FileDown,MessageCircle,Wallet} from 'lucide-react';
+import {FileDown,MessageCircle,Send,Wallet} from 'lucide-react';
 import {printInvoice} from '@/services/reporting/printInvoice';
 import {InvoiceTools} from './InvoiceTools';
+import {SendInvoiceDialog} from './SendInvoiceDialog';
 import {resolveAccount} from '@/domain/commercialWorkflow';
 import { INVOICE_PAYMENT, invoicePaymentLines, whatsAppLink } from '@/domain/invoicePayment';
 import { useRowTools } from '@/components/ui/useRowTools';
@@ -52,9 +53,10 @@ export const ReceivablesPage: React.FC = () => {
     .sort((a, b) => a.due.localeCompare(b.due));
 
   const manage = can('receivables.manage');
+  const [sending, setSending] = useState<Invoice | null>(null);
   const openPay = (invoice: Invoice) => {
     setSelectedInv(invoice);
-    setPayForm({ requestId: generateId(), paymentDate: '', amountIdr: '', method: 'TRANSFER_BANK', cashAccountId: '', notes: '' });
+    setPayForm({ requestId: generateId(), paymentDate: today, amountIdr: '', method: 'TRANSFER_BANK', cashAccountId: '', notes: '' });
     setError('');
   };
   const pdf = async (invoice: Invoice) => {
@@ -78,6 +80,7 @@ export const ReceivablesPage: React.FC = () => {
     actions: (x) => [
       ...(manage ? [{ label: 'Catat pembayaran', icon: <Wallet size={16} />, run: () => openPay(x.invoice) }] : []),
       { label: 'Unduh invoice (PDF)', icon: <FileDown size={16} />, run: () => void pdf(x.invoice) },
+      { label: 'Kirim invoice ke WhatsApp', icon: <Send size={16} />, run: () => setSending(x.invoice) },
       ...(manage ? [{ label: 'Ingatkan lewat WhatsApp', icon: <MessageCircle size={16} />, run: () => remind(x.invoice, x.outstanding, x.due) }] : []),
     ],
     remove: manage ? {
@@ -149,7 +152,7 @@ export const ReceivablesPage: React.FC = () => {
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        {billTools.bar}<table className="w-full text-sm">
+        {billTools.bar}{billTools.cards(({ invoice: i, outstanding, aging, due }) => ({ title: custById.get(i.customerId)?.name ?? i.invoiceNumber, amount: formatCurrency(outstanding), detail: `${i.invoiceNumber} · jatuh tempo ${formatDateShort(due)}`, badges: <Badge tone={aging === 'BELUM_JATUH_TEMPO' ? 'info' : 'danger'}>{AGING_BUCKET_LABELS[aging]}</Badge>, action: manage && <Button size="sm" variant="outline" onClick={() => openPay(i)}>Catat pembayaran</Button> }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{billTools.head}
               <th className="text-left px-4 py-3 font-medium">No. Faktur</th>
@@ -196,6 +199,7 @@ export const ReceivablesPage: React.FC = () => {
       <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibatalkan':'Tercatat'}</Badge></td>{paymentTools.menuCell(p)}
       </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
       {billTools.overlay}{paymentTools.overlay}
+      {sending && <SendInvoiceDialog invoice={sending} customer={custById.get(sending.customerId)} onClose={() => setSending(null)} />}
       <Modal open={Boolean(selectedInv)} onClose={() => {if(!busy)setSelectedInv(null);}} title={`Catat Pembayaran ${selectedInv?.invoiceNumber ?? ''}`}>
         {selectedInv && (
           <form onSubmit={handlePay} className="space-y-4">
@@ -208,7 +212,7 @@ export const ReceivablesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Input label="Tanggal Bayar Aktual" type="date" max={today} min={selectedInv.invoiceDate} value={payForm.paymentDate} onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })} required />
-              <Input label="Nominal (Rp)" type="number" min="1" value={payForm.amountIdr} onChange={(e) => setPayForm({ ...payForm, amountIdr: e.target.value })} required />
+              <div><Input label="Nominal (Rp)" type="number" min="1" value={payForm.amountIdr} onChange={(e) => setPayForm({ ...payForm, amountIdr: e.target.value })} required /><button type="button" className="mt-1 min-h-[32px] text-xs font-medium text-forest underline" onClick={() => setPayForm({ ...payForm, amountIdr: String(calculateOutstandingReceivable(selectedInv)) })}>Isi sebesar sisa tagihan</button></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Select

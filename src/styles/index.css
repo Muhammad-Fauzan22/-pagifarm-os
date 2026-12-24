@@ -171,3 +171,4 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .pf-app main .pf-grid-bar{z-index:6;background:var(--pf-surface)}
 .pf-app main .pf-grid-bar~table>thead{top:var(--pf-grid-bar,0px)}
 @media(max-width:639px){:where(.pf-app main button:not(table *):not([role="switch"])){min-height:40px}}
+.pf-app main .pf-cards~table{display:none}
