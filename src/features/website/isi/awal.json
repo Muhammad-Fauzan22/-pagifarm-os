@@ -139,6 +139,18 @@
      "alt": ""
     },
     {
+     "id": "simpan-olah",
+     "type": "text",
+     "title": "Sudah sampai di rumah?",
+     "text": "Simpan sayur dalam keadaan kering, potong akar dan rockwool saat akan dimasak, lalu cuci di bawah air mengalir.",
+     "image": "",
+     "alt": "",
+     "button": {
+      "label": "Cara mencuci dan mengolah",
+      "path": "/panduan/mencuci-dan-mengolah-sayur"
+     }
+    },
+    {
      "id": "jumlah-besar",
      "type": "cta",
      "title": "Butuh dalam jumlah besar?",
@@ -195,6 +207,18 @@
      "type": "videos",
      "title": "Suasana kegiatan",
      "text": ""
+    },
+    {
+     "id": "sekolah",
+     "type": "text",
+     "title": "Merencanakan kunjungan sekolah?",
+     "text": "Kami siapkan ide belajar sebelum, selama, dan sesudah kunjungan, lengkap dengan hal yang perlu disampaikan panitia.",
+     "image": "/images/kebun/semai.webp",
+     "alt": "Deretan bibit pada rockwool di kebun PagiFarm",
+     "button": {
+      "label": "Baca panduan kunjungan",
+      "path": "/panduan/kunjungan-kebun-untuk-sekolah"
+     }
     },
     {
      "id": "tanya",
@@ -361,7 +385,7 @@
       {
        "title": "Benih dan semai",
        "meta": "7–15 hari",
-       "text": "Benih disemai pada rockwool lembap di tempat teduh sampai akar menembus media dan daun pertama terbuka.",
+       "text": "Benih disemai pada rockwool lembap dengan cahaya matahari sampai akar menembus media dan daun pertama terbuka.",
        "image": "/images/kebun/semai.webp",
        "alt": "Deretan benih pada rockwool di kebun PagiFarm"
       },
@@ -418,14 +442,14 @@
   },
   "guides": {
    "title": "Panduan Hidroponik untuk Pemula | PagiFarm Bogor",
-   "description": "Bacaan praktis tentang hidroponik: AB Mix, PPM, pH, sistem wick dan NFT, hama, hingga cara menyimpan sayur.",
+   "description": "Cara menanam selada, bayam, kale, dan pakcoy hidroponik. Lengkap dengan tabel PPM dan pH, cara semai, daun menguning, dan hama.",
    "image": "/images/farm/kit-studio.webp",
    "sections": [
     {
      "id": "pembuka",
      "type": "text",
      "title": "Panduan hidroponik",
-     "text": "Bacaan singkat yang bisa langsung Anda praktikkan di rumah.",
+     "text": "Pilih topik, lalu praktikkan di rumah. Angka penting disertai sumbernya.",
      "image": "",
      "alt": ""
     },
@@ -596,36 +620,10 @@
  },
  "articles": [
   {
-   "id": "cara-memilih-pakcoy-segar",
-   "data": {
-    "title": "Cara Memilih Pakcoy yang Segar",
-    "category": "Tips Belanja",
-    "summary": "Kenali pakcoy yang masih muda dan renyah dari batang, daun, ukuran, dan pangkalnya.",
-    "image": "/images/products/pakcoy.webp",
-    "sections": [
-     {
-      "heading": "Pilih yang seperti ini",
-      "body": "Batangnya pendek, padat, dan renyah. Daunnya hijau dan tegak. Ukurannya sedang, terasa berat saat dipegang, dan pangkalnya putih bersih. Pakcoy seperti ini beraroma segar dan rasanya lebih manis."
-     },
-     {
-      "heading": "Hindari yang seperti ini",
-      "body": "Batang yang panjang dan keras, daun kuning, layu, atau berbercak, serta ukuran yang terlalu besar. Pangkal yang hitam dan berlendir atau berbau asam menandakan sayur sudah tidak segar."
-     },
-     {
-      "heading": "Mengapa batang jadi petunjuk",
-      "body": "Batang yang pendek dan padat menandakan pakcoy masih muda dan baru dipanen. Semakin tua, batangnya semakin keras dan rasanya cenderung lebih pahit."
-     }
-    ],
-    "alt": "Ilustrasi Cara Memilih Pakcoy yang Segar",
-    "sort_order": 10,
-    "status": "ready"
-   }
-  },
-  {
    "id": "mengenal-hidroponik-untuk-pemula",
    "data": {
     "title": "Mengenal Dasar Hidroponik untuk Pemula",
-    "category": "Dasar Hidroponik",
+    "category": "Mulai Menanam",
     "summary": "Panduan singkat memahami sistem sumbu (Wick), NFT, dan peran nutrisi AB Mix.",
     "image": "/images/farm/hero-greenhouse.webp",
     "sections": [
@@ -636,346 +634,14 @@
      {
       "heading": "Mulai dari sistem yang sesuai",
       "body": "Untuk pemula di rumah atau balkon, sistem Wick tanpa listrik adalah titik awal yang sederhana sebelum beralih ke sistem sirkulasi seperti NFT."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Oklahoma State University Extension, Hydroponics](https://extension.okstate.edu/fact-sheets/hydroponics.html)\n- [University of Minnesota Extension, A Quick Guide to Hydroponics](https://extension.umn.edu/planting-and-growing-guides/hydroponics)"
      }
     ],
     "alt": "Ilustrasi Mengenal Dasar Hidroponik untuk Pemula",
-    "sort_order": 20,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "merawat-sayur-segar-setelah-panen",
-   "data": {
-    "title": "Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
-    "category": "Dasar Hidroponik",
-    "summary": "Tips praktis menjaga kesegaran pakcoy, kangkung, bayam, dan selada di rumah.",
-    "image": "/images/kebun/selada-panen.webp",
-    "sections": [
-     {
-      "heading": "Simpan dalam kondisi kering",
-      "body": "Hindari mencuci sayur sebelum disimpan di kulkas karena kelembapan berlebih dapat mempercepat daun layu. Bilas ringan tepat saat akan diolah."
-     },
-     {
-      "heading": "Gunakan wadah tertutup",
-      "body": "Masukkan sayur ke wadah bersih atau kantong berlubang bersama selembar tisu dapur untuk menyerap uap air."
-     },
-     {
-      "heading": "Kalau akarnya masih menempel",
-      "body": "Sayur PagiFarm dijual beserta akar dan rockwool-nya. Potong bagian itu saat sayur akan dimasak, lalu cuci daunnya. Rockwool adalah media tanam dan tidak untuk dimakan."
-     }
-    ],
-    "alt": "Ilustrasi Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
-    "sort_order": 30,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "nutrisi-ab-mix-dan-ppm",
-   "data": {
-    "title": "Memahami AB Mix, PPM, dan pH untuk Pemula",
-    "category": "Nutrisi",
-    "summary": "Dari mana angka 1.000–1.200 PPM berasal, kenapa pH 5,5–6,5 penting, dan apa yang terjadi kalau dua angka itu salah.",
-    "image": "/images/farm/training-table.webp",
-    "sections": [
-     {
-      "heading": "Apa itu AB Mix?",
-      "body": "AB Mix adalah pupuk hidroponik dua bagian. Bagian A berisi kalsium dan nitrat; bagian B berisi fosfat dan sulfat. Keduanya tidak boleh dicampur dalam bentuk pekat karena akan mengendap. Larutkan terpisah ke dalam air, baru digabungkan ke tandon nutrisi."
-     },
-     {
-      "heading": "Kenapa PPM penting?",
-      "body": "PPM (parts per million) mengukur kepekatan larutan. Tanaman sayuran daun umumnya tumbuh baik di rentang 1.000–1.200 PPM. Di bawah rentang itu, daun pucat dan pertumbuhan lambat. Di atasnya, akar kesulitan menyerap air karena larutan lebih pekat dari cairan dalam sel — daun justru terbakar di tepian."
-     },
-     {
-      "heading": "Kenapa pH 5,5–6,5?",
-      "body": "pH menentukan seberapa mudah tanaman menyerap nutrisi. Pada rentang 5,5–6,5, hampir semua unsur hara — besi, mangan, fosfor, kalsium — tersedia dalam bentuk yang bisa diserap akar. Di luar rentang itu, sebagian unsur mengendap dan tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi."
-     },
-     {
-      "heading": "Urutan yang benar saat mencampur",
-      "body": "Isi tandon dengan air terlebih dahulu. Larutkan AB Mix bagian A, aduk merata. Baru tambahkan bagian B, aduk lagi. Ukur PPM dan pH. Tambahkan larutan penyesuai pH sedikit demi sedikit — jangan menuang sekaligus."
-     },
-     {
-      "heading": "Kapan mengganti larutan?",
-      "body": "Larutan nutrisi tidak abadi. Komposisi berubah saat tanaman menyerap unsur tertentu lebih banyak dari yang lain. Sebagai panduan umum, ganti larutan setiap 7–14 hari, atau lebih cepat jika PPM tidak turun meski tanaman tumbuh aktif."
-     }
-    ],
-    "alt": "Ilustrasi Memahami AB Mix, PPM, dan pH untuk Pemula",
-    "sort_order": 40,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "wick-vs-nft",
-   "data": {
-    "title": "Wick vs NFT: Mana yang Cocok untuk Anda?",
-    "category": "Sistem",
-    "summary": "Dua sistem hidroponik paling umum untuk pemula, dibandingkan secara jujur — termasuk kelemahan yang jarang disebut.",
-    "image": "/images/farm/lettuce-duo.webp",
-    "sections": [
-     {
-      "heading": "Wick System — sederhana, tanpa listrik",
-      "body": "Wick System mengandalkan kain flanel atau sumbu untuk menarik larutan nutrisi dari tandon ke media tanam. Tidak ada pompa, tidak ada listrik, tidak ada bagian bergerak. Cocok untuk pemula yang ingin mulai di balkon atau teras dengan risiko kegagalan rendah."
-     },
-     {
-      "heading": "Kelemahan Wick yang jarang disebut",
-      "body": "Sumbu bisa tersumbat endapan mineral setelah beberapa minggu. Aliran nutrisi melambat tanpa tanda yang jelas. Tanaman berukuran besar — seperti caisim atau selada dewasa — mungkin tidak mendapat cukup nutrisi karena kapilaritas sumbu terbatas. Sumbu perlu diperiksa dan diganti secara berkala."
-     },
-     {
-      "heading": "NFT — aliran terus-menerus, butuh listrik",
-      "body": "Nutrient Film Technique mengalirkan lapisan tipis larutan nutrisi melewati akar tanaman secara terus-menerus. Akar mendapat oksigen dan nutrisi secara merata. NFT unggul untuk sayuran daun cepat tumbuh seperti caisim, selada, dan kangkung."
-     },
-     {
-      "heading": "Kapan memilih yang mana?",
-      "body": "Jika Anda baru mulai, tidak ingin berurusan dengan listrik, dan menanam dalam skala kecil — Wick adalah titik awal yang jujur. Jika Anda ingin produksi lebih konsisten, siap merawat pompa dan tandon, dan menanam dalam jumlah lebih banyak — NFT memberi hasil yang lebih seragam."
-     },
-     {
-      "heading": "Jangan terjebak mitos \"NFT selalu lebih baik\"",
-      "body": "NFT lebih baik untuk skala tertentu, bukan untuk semua orang. Kegagalan pompa di NFT bisa membuat tanaman layu dalam beberapa jam. Wick gagal lebih lambat. Pilih berdasarkan kondisi Anda, bukan berdasarkan label \"lebih modern\"."
-     }
-    ],
-    "alt": "Ilustrasi Wick vs NFT: Mana yang Cocok untuk Anda?",
-    "sort_order": 50,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "kesalahan-pemula",
-   "data": {
-    "title": "Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
-    "category": "Pemula",
-    "summary": "Tujuh hal yang paling sering terjadi pada tiga bulan pertama berkebun hidroponik — dan cara memperbaikinya tanpa mengganti seluruh sistem.",
-    "image": "/images/kebun/pindah-tanam.webp",
-    "sections": [
-     {
-      "heading": "1. Tidak memantau pH",
-      "body": "Larutan nutrisi yang \"sudah benar\" bisa berubah pH dalam beberapa hari. Tanpa pemantauan, tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi. Solusi: ukur pH setiap 2–3 hari, catat di buku atau aplikasi sederhana."
-     },
-     {
-      "heading": "2. Overfeeding",
-      "body": "Memberi nutrisi lebih banyak dari yang dibutuhkan tidak membuat tanaman tumbuh lebih cepat. Daun justru terbakar di tepian — gejala klasik overfeeding. Solusi: ikuti rentang PPM, jangan \"sedikit lebih\" karena merasa tanaman butuh lebih."
-     },
-     {
-      "heading": "3. Kurang aerasi akar",
-      "body": "Akar butuh oksigen. Pada sistem tanpa pompa, air yang tergenang membuat akar kekurangan oksigen dan membusuk. Solusi: pastikan ada ruang udara antara permukaan larutan dan media tanam, atau tambahkan pompa udara sederhana."
-     },
-     {
-      "heading": "4. Jarak tanam terlalu rapat",
-      "body": "Menempatkan bibit terlalu dekat membuat daun saling menutupi, sirkulasi udara buruk, dan penyakit jamur mudah menyebar. Solusi: ikuti jarak tanam sesuai jenis — pakcoy butuh ruang lebih lebar dari kangkung."
-     },
-     {
-      "heading": "5. Tidak mengganti larutan",
-      "body": "Larutan yang tidak diganti membuat komposisi tidak seimbang. Tanaman menyerap unsur tertentu lebih banyak, sisanya menumpuk. Solusi: ganti larutan setiap 7–14 hari, catat tanggalnya."
-     },
-     {
-      "heading": "6. Menanam terlalu banyak jenis sekaligus",
-      "body": "Setiap jenis punya kebutuhan nutrisi dan waktu panen berbeda. Mengelola banyak jenis sekaligus membuat perhatian terbagi dan satu jenis sering terabaikan. Solusi: mulai dengan satu jenis, kuasai siklusnya, baru tambah jenis lain."
-     },
-     {
-      "heading": "7. Menyerah setelah panen pertama gagal",
-      "body": "Kegagalan pertama adalah bagian dari belajar. Yang penting adalah mencatat apa yang terjadi — pH, PPM, tanggal tanam, gejala — supaya iterasi berikutnya lebih terarah."
-     }
-    ],
-    "alt": "Ilustrasi Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
-    "sort_order": 60,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "kalibrasi-tds-ph",
-   "data": {
-    "title": "Cara Kalibrasi TDS dan pH Meter",
-    "category": "Alat Ukur",
-    "summary": "Alat ukur yang tidak dikalibrasi memberi angka palsu. Panduan langkah demi langkah untuk TDS dan pH meter, plus kapan harus mengulang.",
-    "image": "/images/farm/kit-studio.webp",
-    "sections": [
-     {
-      "heading": "Kenapa kalibrasi penting?",
-      "body": "TDS meter dan pH meter mengukur berdasarkan konduktivitas listrik atau potensial elektroda. Seiring waktu, elektroda mengendap dan pembacaan bergeser. Tanpa kalibrasi, Anda bisa memantau pH dengan angka yang salah — dan pengambilan keputusan jadi salah."
-     },
-     {
-      "heading": "Kapan harus kalibrasi?",
-      "body": "Kalibrasi TDS setiap 1–2 bulan, atau sebelum pengukuran penting. Kalibrasi pH meter setiap 2–4 minggu, atau jika pembacaan tidak stabil. Jika alat terbaca \"tidak masuk akal\" — misalnya pH air keran terbaca 4 — kalibrasi dulu sebelum menyimpulkan."
-     },
-     {
-      "heading": "Kalibrasi TDS dengan cairan 500 ppm",
-      "body": "Gunakan cairan kalibrasi 500 ppm (tanyakan ketersediaannya kepada PagiFarm). Bilas probe dengan air bersih, keringkan dengan tisu, celupkan ke cairan kalibrasi. Tunggu angka stabil, lalu sesuaikan dengan instruksi alat — beberapa model punya tombol \"CAL\", beberapa model tidak bisa dikalibrasi dan harus diganti jika bergeser jauh."
-     },
-     {
-      "heading": "Kalibrasi pH dengan larutan buffer",
-      "body": "pH meter umumnya butuh dua titik kalibrasi: pH 4 dan pH 7 (atau pH 7 dan pH 10). Celupkan ke larutan buffer pertama, tunggu stabil, sesuaikan. Bilas probe, lanjut ke buffer kedua. Beberapa alat punya mode kalibrasi otomatis; beberapa punya sekrup kalibrasi fisik."
-     },
-     {
-      "heading": "Penyimpanan yang benar",
-      "body": "Probe pH tidak boleh mengering. Simpan dalam larutan penyimpan (biasanya KCl) — bukan air murni, karena air murni justru merusak elektroda. Probe TDS boleh disimpan kering setelah dibilas."
-     },
-     {
-      "heading": "Jika alat tetap tidak stabil",
-      "body": "Elektroda bisa aus. Alat ukur bukan barang sekali beli untuk selamanya. Jika kalibrasi sudah dilakukan benar tapi pembacaan tetap melompat jauh, pertimbangkan penggantian probe atau alat."
-     }
-    ],
-    "alt": "Ilustrasi Cara Kalibrasi TDS dan pH Meter",
-    "sort_order": 70,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "dari-semai-ke-panen",
-   "data": {
-    "title": "Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
-    "category": "Panduan Praktis",
-    "summary": "Empat tahap yang dilalui pakcoy dari benih hingga siap panen, dengan catatan apa yang harus diperhatikan di tiap tahap.",
-    "image": "/images/kebun/semai.webp",
-    "sections": [
-     {
-      "heading": "Hari 1–7: Semai di rockwool",
-      "body": "Benih disemai pada rockwool lembap di area teduh. Jaga kelembapan media — jangan terlalu basah, karena benih bisa membusuk sebelum berkecambah. Kecambah biasanya muncul pada hari 3–5."
-     },
-     {
-      "heading": "Hari 8–14: Bibit siap pindah tanam",
-      "body": "Ciri bibit siap pindah: 3–4 daun sejati, akar putih menembus rockwool, tinggi sekitar 3–5 cm. Pindahkan ke netpot dan masukkan ke jalur NFT. Mulai beri larutan nutrisi dengan PPM rendah — sekitar 800 — lalu naikkan bertahap."
-     },
-     {
-      "heading": "Hari 15–25: Pembesaran",
-      "body": "Ini fase tercepat pertumbuhan. PPM dijaga pada 1.000–1.200. pH 5,5–6,5. Periksa setiap 2–3 hari. Waspadai daun kuning (kekurangan nitrogen) atau tepi daun terbakar (overfeeding)."
-     },
-     {
-      "heading": "Hari 26–30: Panen",
-      "body": "Pakcoy siap panen saat daun lebar, batang tebal, dan tinggi sekitar 15–20 cm. Panen di pagi hari saat suhu masih sejuk. Potong bersih di pangkal batang, tanpa tanah atau lumpur karena media tumbuh bersih."
-     },
-     {
-      "heading": "Catatan jujur tentang angka 30 hari",
-      "body": "30 hari adalah estimasi pada kondisi cuaca normal. Cuaca panas bisa mempercepat, hujan terus-menerus bisa memperlambat. Angka ini adalah panduan, bukan janji. Catat tanggal semai Anda sendiri — dari situ pola akan muncul."
-     }
-    ],
-    "alt": "Ilustrasi Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
-    "sort_order": 80,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "mengapa-pakcoy",
-   "data": {
-    "title": "Mengapa Pakcoy Menjadi Fokus PagiFarm",
-    "category": "Di Balik PagiFarm",
-    "summary": "Pakcoy menjadi andalan kebun kami, dan jenis lain tetap kami tanam. Ini alasannya, dan apa yang bisa dipelajari pemula.",
-    "image": "/images/kebun/pakcoy.webp",
-    "sections": [
-     {
-      "heading": "Mengapa pakcoy",
-      "body": "Siklus pakcoy relatif cepat dan permintaannya stabil. Karena itu pasokannya lebih mudah dijaga dibanding membagi perhatian sama rata ke semua jenis."
-     },
-     {
-      "heading": "Jenis lain tetap kami tanam",
-      "body": "Selain pakcoy, kami menanam bayam, kale, selada, serta basil dan mint. Semua jenis dan harganya ada di halaman Belanja. Stok hari itu dikonfirmasi saat Anda memesan."
-     },
-     {
-      "heading": "Apa artinya untuk pemula",
-      "body": "Jika Anda baru mulai berkebun hidroponik, tanam satu jenis dulu. Kuasai siklusnya dari semai hingga panen, lalu tambah jenis lain satu per satu."
-     }
-    ],
-    "alt": "Ilustrasi Mengapa Pakcoy Menjadi Fokus PagiFarm",
-    "sort_order": 90,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "keunggulan-sayur-hidroponik",
-   "data": {
-    "title": "Apa yang Membuat Sayur Hidroponik Berbeda",
-    "category": "Edukasi",
-    "summary": "Bukan sekadar \"tanpa tanah\". Ada perbedaan nyata dalam hal kebersihan, penggunaan air, dan kontrol nutrisi — dan ada juga hal yang sama dengan sayur konvensional.",
-    "image": "/images/farm/fresh-greens-flatlay.webp",
-    "sections": [
-     {
-      "heading": "Bersih tanpa lumpur",
-      "body": "Sayur hidroponik tumbuh di media inert — rockwool, hydroton, atau air langsung. Tidak ada tanah yang menempel di akar atau batang. Ini mengurangi waktu persiapan masak dan membuat sayur lebih tahan disimpan."
-     },
-     {
-      "heading": "Penggunaan air lebih efisien",
-      "body": "Sistem NFT dan wick mengalirkan atau menyerap larutan nutrisi secara terkontrol. Air yang tidak diserap tanaman kembali ke tandon. Pada skala yang sama, hidroponik umumnya menggunakan air lebih sedikit dibanding budidaya tanah."
-     },
-     {
-      "heading": "Nutrisi terkontrol",
-      "body": "Dalam hidroponik, komposisi nutrisi bisa diukur dan disesuaikan dengan fase pertumbuhan. Ini memungkinkan konsistensi hasil dari satu siklus ke siklus berikutnya."
-     },
-     {
-      "heading": "Yang sama dengan sayur konvensional",
-      "body": "Sayur hidroponik bukan \"lebih bergizi\" secara otomatis. Kandungan gizi tergantung varietas, kematangan panen, dan kesegaran setelah panen. Yang membedakan hidroponik adalah proses budidayanya, bukan nilai gizinya secara ajaib."
-     },
-     {
-      "heading": "Jujur soal label \"organik\"",
-      "body": "Hidroponik dan organik adalah dua hal berbeda. Organik mengacu pada sumber input — tanpa pestisida sintetis, tanpa pupuk kimia. Hidroponik mengacu pada metode budidaya — tanpa tanah. Sayur hidroponik bisa atau tidak bisa organik, tergantung input yang digunakan. PagiFarm tidak mengklaim label organik jika tidak ada sertifikasinya."
-     }
-    ],
-    "alt": "Ilustrasi Apa yang Membuat Sayur Hidroponik Berbeda",
-    "sort_order": 100,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "menghitung-kebutuhan-nutrisi",
-   "data": {
-    "title": "Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
-    "category": "Nutrisi",
-    "summary": "Cara sederhana menghitung berapa gram AB Mix A dan B yang dibutuhkan untuk tandon volume tertentu, dengan contoh perhitungan.",
-    "image": "/images/products/starter-kit.webp",
-    "sections": [
-     {
-      "heading": "Kenapa volume tandon penting",
-      "body": "Dosis AB Mix dihitung berdasarkan volume air, bukan jumlah tanaman. Tandon 20 liter dan tandon 100 liter membutuhkan jumlah A dan B yang berbeda meski jumlah tanamannya sama."
-     },
-     {
-      "heading": "Rumus dasar",
-      "body": "Dosis umum AB Mix sayuran daun: 5 ml A + 5 ml B per liter air, atau setara 5 gram A + 5 gram B per liter jika menggunakan bubuk. Untuk tandon 20 liter: 100 ml A + 100 ml B. Selalu larutkan A dan B terpisah sebelum dicampur ke tandon."
-     },
-     {
-      "heading": "Contoh perhitungan",
-      "body": "Tandon 60 liter, target PPM 1.000. Jika dosis standar 5 ml/L menghasilkan PPM sekitar 1.000 pada air sumber Anda, dosis yang dibutuhkan: 60 × 5 = 300 ml A dan 300 ml B. Ukur PPM setelah mencampur — jika meleset, sesuaikan bertahap."
-     },
-     {
-      "heading": "Air sumber memengaruhi hasil",
-      "body": "Air keran dengan PPM awal 150 dan air sumur dengan PPM awal 400 akan menghasilkan PPM akhir berbeda meski dosis AB Mix sama. Ukur PPM air sumber dulu, baru hitung selisih yang perlu ditambahkan."
-     },
-     {
-      "heading": "Jangan lupa pH",
-      "body": "Setelah AB Mix dicampur, ukur pH. AB Mix umumnya menurunkan pH. Tambahkan larutan pH up atau pH down sedikit demi sedikit hingga mencapai 5,5–6,5. Jangan menuang sekaligus — pH bergerak lebih cepat dari yang Anda kira."
-     }
-    ],
-    "alt": "Ilustrasi Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
-    "sort_order": 110,
-    "status": "ready"
-   }
-  },
-  {
-   "id": "mengelola-hama-hidroponik",
-   "data": {
-    "title": "Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
-    "category": "Perawatan",
-    "summary": "Hama tetap bisa datang ke kebun hidroponik. Panduan pengelolaan yang mengutamakan pencegahan dan intervensi ringan.",
-    "image": "/images/kebun/panen.webp",
-    "sections": [
-     {
-      "heading": "Hama yang umum di hidroponik",
-      "body": "Kutu daun (aphid), thrips, ulat kecil, dan siput adalah tamu yang paling sering. Serangga ini datang dari lingkungan sekitar — bukan dari media tanam. Greenhouse atau area yang tertutup jaring mengurangi risiko."
-     },
-     {
-      "heading": "Pencegahan lebih efektif dari pengobatan",
-      "body": "Periksa daun bagian bawah setiap 2–3 hari — di situlah kutu daun pertama kali muncul. Jaga sirkulasi udara. Jangan menanam terlalu rapat. Bersihkan area sekitar kebun dari gulma yang bisa jadi tempat persembunyian."
-     },
-     {
-      "heading": "Intervensi ringan untuk serangan ringan",
-      "body": "Semprot dengan air bertekanan rendah untuk melepaskan kutu daun. Gunakan larutan air sabun lunak (beberapa tetes sabun tanpa pewangi per liter) untuk thrips. Bilas setelah beberapa jam."
-     },
-     {
-      "heading": "Kapan perlu intervensi lebih",
-      "body": "Jika serangan sudah menyebar ke banyak tanaman atau berulang, pertimbangkan pestisida organik berbahan minyak nimba atau Bacillus thuringiensis untuk ulat. Tetap ikuti dosis dan interval yang dianjurkan."
-     },
-     {
-      "heading": "Yang tidak boleh dilakukan",
-      "body": "Jangan gunakan pestisida sintetis pada sayuran yang akan segera dipanen. Jangan menyemprot di bawah sinar matahari langsung — daun bisa terbakar. Jangan menutupi gejala dengan pestisida sebelum tahu hama apa yang dihadapi."
-     }
-    ],
-    "alt": "Ilustrasi Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
-    "sort_order": 120,
+    "sort_order": 10,
     "status": "ready"
    }
   },
@@ -983,7 +649,7 @@
    "id": "memulai-kebun-skala-rumah",
    "data": {
     "title": "Memulai Kebun Hidroponik Skala Rumah",
-    "category": "Pemula",
+    "category": "Mulai Menanam",
     "summary": "Apa yang benar-benar dibutuhkan untuk mulai, berapa biayanya secara garis besar, dan jebakan yang sering membuat orang berhenti di tengah jalan.",
     "image": "/images/farm/kit-studio.webp",
     "sections": [
@@ -1009,7 +675,851 @@
      }
     ],
     "alt": "Ilustrasi Memulai Kebun Hidroponik Skala Rumah",
+    "sort_order": 20,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "cara-semai-benih-rockwool",
+   "data": {
+    "title": "Cara Menyemai Benih Sayur di Rockwool",
+    "category": "Mulai Menanam",
+    "summary": "Langkah menyemai pakcoy, selada, dan bayam di rockwool, dari membasahi media sampai bibit siap pindah tanam.",
+    "image": "/images/kebun/semai.webp",
+    "sections": [
+     {
+      "heading": "Yang perlu disiapkan",
+      "body": "- Rockwool yang dipotong kubus sekitar 2,5 cm\n- Benih yang belum kedaluwarsa\n- Nampan, air bersih, dan penyemprot\n- Tusuk gigi atau lidi untuk membuat lubang"
+     },
+     {
+      "heading": "Langkah menyemai",
+      "body": "Basahi rockwool sampai rata, lalu tiriskan. Bila Anda mengatur pH air rendaman, jangan turunkan di bawah 5,5.\n\nBuat lubang dangkal, masukkan satu atau dua benih, lalu simpan nampan di tempat hangat. Jaga media tetap lembap tanpa menggenang.\n\nBenih selada umumnya berkecambah dalam 3–4 hari."
+     },
+     {
+      "heading": "Segera beri cahaya",
+      "body": "Setelah kecambah muncul, pindahkan nampan ke tempat yang mendapat cahaya matahari dan terlindung dari hujan deras. Bibit yang kekurangan cahaya tumbuh kurus dan mudah rebah.\n\nJangan menjemur nampan benih di bawah matahari terik sebelum berkecambah. Benih selada dan kale bisa sulit tumbuh pada suhu di atas 29°C."
+     },
+     {
+      "heading": "Kapan mulai diberi nutrisi",
+      "body": "Rockwool tidak mengandung unsur hara. Mulai beri larutan encer saat daun sejati pertama muncul, sekitar setengah dari kepekatan untuk tanaman dewasa."
+     },
+     {
+      "heading": "Kapan pindah tanam",
+      "body": "Pindahkan bibit saat daun sejatinya 3–4 helai dan akarnya sudah keluar dari rockwool. Selada biasanya siap 14–21 hari setelah semai, dan pakcoy sekitar 14 hari.\n\nJangan menunggu terlalu lama. Akar bibit yang terlalu besar saling menempel dan mudah putus saat dipisahkan."
+     },
+     {
+      "heading": "Kalau benih tidak tumbuh",
+      "body": "- Media terlalu basah, sehingga benih busuk\n- Media sempat kering setelah benih mulai pecah\n- Tempat semai terlalu panas\n- Benih sudah lama atau disimpan di tempat lembap"
+     },
+     {
+      "heading": "Langkah berikutnya",
+      "body": "Setelah bibit pindah, ikuti [perjalanan pakcoy dari semai ke panen](/panduan/dari-semai-ke-panen). Lebih suka belajar langsung di kebun? Lihat [pelatihan private hidroponik](/program/private-hidroponik)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [University of Kentucky, Hydroponic Lettuce (CCD-CP-63)](https://ccd.uky.edu/sites/default/files/2026-02/ccd-cp-63_hydrolettuce-updated_accessible.pdf)\n- [Alabama Cooperative Extension, Transplant Production for Hydroponic and Greenhouse Systems](https://www.aces.edu/blog/topics/crop-production/transplant-production-for-hydroponic-greenhouse-systems/)\n- [CAFRE Irlandia Utara, Hydroponic Production of Leafy Salads and Herbs](https://www.cafre.ac.uk/wp-content/uploads/2020/12/Hydroponic-production-of-leafy-salads-and-herbs.pdf)\n- [University of Tennessee dan University of Florida Extension, Leafy Crop Production in Small-Scale Soilless and Hydroponic Systems (W 844-B)](https://uthort.tennessee.edu/wp-content/uploads/sites/228/2023/11/W844-B.pdf)\n- [Gustiar dkk. (2025), Budidaya Pakcoy Terapung, Jurnal Hortikultura Indonesia 16(2)](https://journal.ipb.ac.id/jhi/article/download/61663/31502/361570)"
+     }
+    ],
+    "alt": "Ilustrasi Cara Menyemai Benih Sayur di Rockwool",
+    "sort_order": 30,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "wick-vs-nft",
+   "data": {
+    "title": "Wick vs NFT: Mana yang Cocok untuk Anda?",
+    "category": "Mulai Menanam",
+    "summary": "Dua sistem hidroponik paling umum untuk pemula, dibandingkan secara jujur — termasuk kelemahan yang jarang disebut.",
+    "image": "/images/farm/lettuce-duo.webp",
+    "sections": [
+     {
+      "heading": "Wick System — sederhana, tanpa listrik",
+      "body": "Wick System mengandalkan kain flanel atau sumbu untuk menarik larutan nutrisi dari tandon ke media tanam. Tidak ada pompa, tidak ada listrik, tidak ada bagian bergerak. Cocok untuk pemula yang ingin mulai di balkon atau teras dengan risiko kegagalan rendah."
+     },
+     {
+      "heading": "Kelemahan Wick yang jarang disebut",
+      "body": "Sumbu bisa tersumbat endapan mineral setelah beberapa minggu. Aliran nutrisi melambat tanpa tanda yang jelas. Tanaman berukuran besar — seperti caisim atau selada dewasa — mungkin tidak mendapat cukup nutrisi karena kapilaritas sumbu terbatas. Sumbu perlu diperiksa dan diganti secara berkala."
+     },
+     {
+      "heading": "NFT — aliran terus-menerus, butuh listrik",
+      "body": "Nutrient Film Technique mengalirkan lapisan tipis larutan nutrisi melewati akar tanaman secara terus-menerus. Akar mendapat oksigen dan nutrisi secara merata. NFT unggul untuk sayuran daun cepat tumbuh seperti caisim, selada, dan kangkung."
+     },
+     {
+      "heading": "Kapan memilih yang mana?",
+      "body": "Jika Anda baru mulai, tidak ingin berurusan dengan listrik, dan menanam dalam skala kecil — Wick adalah titik awal yang jujur. Jika Anda ingin produksi lebih konsisten, siap merawat pompa dan tandon, dan menanam dalam jumlah lebih banyak — NFT memberi hasil yang lebih seragam."
+     },
+     {
+      "heading": "Jangan terjebak mitos \"NFT selalu lebih baik\"",
+      "body": "NFT lebih baik untuk skala tertentu, bukan untuk semua orang. Kegagalan pompa di NFT bisa membuat tanaman layu dalam beberapa jam. Wick gagal lebih lambat. Pilih berdasarkan kondisi Anda, bukan berdasarkan label \"lebih modern\"."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Oklahoma State University Extension, Hydroponics](https://extension.okstate.edu/fact-sheets/hydroponics.html)\n- [University of Kentucky, Hydroponic Lettuce (CCD-CP-63)](https://ccd.uky.edu/sites/default/files/2026-02/ccd-cp-63_hydrolettuce-updated_accessible.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Wick vs NFT: Mana yang Cocok untuk Anda?",
+    "sort_order": 40,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "sistem-rakit-apung",
+   "data": {
+    "title": "Sistem Rakit Apung: Cara Kerja, Kelebihan, dan Kekurangannya",
+    "category": "Mulai Menanam",
+    "summary": "Mengenal rakit apung untuk sayuran daun, bedanya dengan NFT, dan versi sederhana yang bisa dicoba tanpa pompa.",
+    "image": "/images/farm/hero-greenhouse.webp",
+    "sections": [
+     {
+      "heading": "Cara kerjanya",
+      "body": "Tanaman duduk di lubang styrofoam yang mengapung di atas larutan nutrisi. Akarnya terendam terus. Karena air hampir tidak bergerak, udara perlu ditambahkan dengan pompa udara dan batu aerasi."
+     },
+     {
+      "heading": "Dibandingkan dengan NFT",
+      "body": "Hal | Rakit apung | NFT\nAir | Banyak, lebih dari 4 liter per tanaman | Sedikit, hanya lapisan tipis\nAlat | Pompa udara dan batu aerasi | Pompa air yang menyala terus\nSaat listrik mati | Tanaman tidak cepat kering | Tanaman bisa cepat layu\nSuhu larutan | Lebih stabil karena airnya banyak | Lebih cepat berubah\nRisiko utama | Penyakit akar menyebar lewat air bersama | Akar kering bila aliran berhenti"
+     },
+     {
+      "heading": "Versi sederhana tanpa pompa",
+      "body": "Cara ini dikenal sebagai Kratky. Gunakan wadah yang tidak tembus cahaya, tutup berlubang, dan netpot. Rendam hanya bagian bawah netpot.\n\nSaat air berkurang, muncul ruang udara di antara tutup dan larutan. Dari ruang itulah akar mendapat oksigen, jadi jangan mengisi wadah sampai penuh lagi. Jaga sekitar sepertiga sampai setengah akar tetap terendam."
+     },
+     {
+      "heading": "Cegah lumut sejak awal",
+      "body": "Lumut tumbuh kalau larutan terkena cahaya. Tutup permukaan air rapat-rapat dan pakai wadah berwarna gelap atau dilapisi bahan yang tidak tembus cahaya."
+     },
+     {
+      "heading": "Cocok untuk siapa?",
+      "body": "Rakit apung cocok untuk selada dan sayuran daun lain, terutama di tempat yang listriknya kadang padam. Kalau ruang Anda sempit atau tidak kuat menahan beban air, NFT atau sumbu lebih masuk akal. Bandingkan juga [sistem sumbu dan NFT](/panduan/wick-vs-nft)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [University of Kentucky, Hydroponic Lettuce (CCD-CP-63)](https://ccd.uky.edu/sites/default/files/2026-02/ccd-cp-63_hydrolettuce-updated_accessible.pdf)\n- [Oregon State University Extension, Hydro Hints: Deep Water Culture](https://extension.oregonstate.edu/catalog/pub/em-9455-hydro-hints-deep-water-culture)\n- [University of Minnesota Extension, A Quick Guide to Hydroponics](https://extension.umn.edu/planting-and-growing-guides/hydroponics)"
+     }
+    ],
+    "alt": "Ilustrasi Sistem Rakit Apung: Cara Kerja, Kelebihan, dan Kekurangannya",
+    "sort_order": 50,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "kesalahan-pemula",
+   "data": {
+    "title": "Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
+    "category": "Mulai Menanam",
+    "summary": "Tujuh hal yang paling sering terjadi pada tiga bulan pertama berkebun hidroponik — dan cara memperbaikinya tanpa mengganti seluruh sistem.",
+    "image": "/images/kebun/pindah-tanam.webp",
+    "sections": [
+     {
+      "heading": "1. Tidak memantau pH",
+      "body": "Larutan nutrisi yang \"sudah benar\" bisa berubah pH dalam beberapa hari. Tanpa pemantauan, tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi. Solusi: ukur pH setiap 2–3 hari, catat di buku atau aplikasi sederhana."
+     },
+     {
+      "heading": "2. Overfeeding",
+      "body": "Memberi nutrisi lebih banyak dari yang dibutuhkan tidak membuat tanaman tumbuh lebih cepat. Daun justru terbakar di tepian — gejala klasik overfeeding. Solusi: ikuti rentang PPM, jangan \"sedikit lebih\" karena merasa tanaman butuh lebih."
+     },
+     {
+      "heading": "3. Kurang aerasi akar",
+      "body": "Akar butuh oksigen. Pada sistem tanpa pompa, air yang tergenang membuat akar kekurangan oksigen dan membusuk. Solusi: pastikan ada ruang udara antara permukaan larutan dan media tanam, atau tambahkan pompa udara sederhana."
+     },
+     {
+      "heading": "4. Jarak tanam terlalu rapat",
+      "body": "Menempatkan bibit terlalu dekat membuat daun saling menutupi, sirkulasi udara buruk, dan penyakit jamur mudah menyebar. Solusi: ikuti jarak tanam sesuai jenis — pakcoy butuh ruang lebih lebar dari kangkung."
+     },
+     {
+      "heading": "5. Tidak mengganti larutan",
+      "body": "Larutan yang tidak diganti membuat komposisi tidak seimbang. Tanaman menyerap unsur tertentu lebih banyak, sisanya menumpuk. Solusi: ganti larutan setiap 7–14 hari dan catat tanggalnya."
+     },
+     {
+      "heading": "6. Menanam terlalu banyak jenis sekaligus",
+      "body": "Setiap jenis punya kebutuhan nutrisi dan waktu panen berbeda. Mengelola banyak jenis sekaligus membuat perhatian terbagi dan satu jenis sering terabaikan. Solusi: mulai dengan satu jenis, kuasai siklusnya, baru tambah jenis lain."
+     },
+     {
+      "heading": "7. Menyerah setelah panen pertama gagal",
+      "body": "Kegagalan pertama adalah bagian dari belajar. Yang penting adalah mencatat apa yang terjadi — pH, PPM, tanggal tanam, gejala — supaya iterasi berikutnya lebih terarah."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Oklahoma State University Extension, Electrical Conductivity and pH Guide for Hydroponics](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)\n- [University of Minnesota Extension, A Quick Guide to Hydroponics](https://extension.umn.edu/planting-and-growing-guides/hydroponics)"
+     }
+    ],
+    "alt": "Ilustrasi Tujuh Kesalahan Pemula Hidroponik dan Cara Menghindarinya",
+    "sort_order": 60,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "dari-semai-ke-panen",
+   "data": {
+    "title": "Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
+    "category": "Menanam per Jenis",
+    "summary": "Empat tahap yang dilalui pakcoy dari benih hingga siap panen, dengan catatan apa yang harus diperhatikan di tiap tahap.",
+    "image": "/images/kebun/semai.webp",
+    "sections": [
+     {
+      "heading": "Hari 1–7: Semai di rockwool",
+      "body": "Benih disemai pada rockwool lembap. Setelah berkecambah, bibit perlu cahaya matahari supaya tidak tumbuh kurus dan memanjang. Jaga kelembapan media, tetapi jangan terlalu basah, karena benih bisa membusuk sebelum berkecambah. Kecambah biasanya muncul pada hari 3–5."
+     },
+     {
+      "heading": "Hari 8–14: Bibit siap pindah tanam",
+      "body": "Ciri bibit siap pindah: 3–4 daun sejati, akar putih menembus rockwool, tinggi sekitar 3–5 cm. Pindahkan ke netpot dan masukkan ke jalur NFT. Mulai dengan larutan encer, sekitar 800 PPM, lalu naikkan bertahap."
+     },
+     {
+      "heading": "Hari 15–25: Pembesaran",
+      "body": "Ini fase tercepat pertumbuhan. PPM dijaga pada 1.000–1.200. pH 5,5–6,5. Periksa setiap 2–3 hari. Waspadai daun kuning (kekurangan nitrogen) atau tepi daun terbakar (overfeeding)."
+     },
+     {
+      "heading": "Hari 26–30: Panen",
+      "body": "Pakcoy siap panen saat daun lebar, batang tebal, dan tinggi sekitar 15–20 cm. Panen di pagi hari saat suhu masih sejuk. Di rumah, Anda bisa memotongnya di pangkal batang. [Pakcoy dari kebun kami](/produk/pakcoy) dijual beserta akar dan rockwool."
+     },
+     {
+      "heading": "Catatan jujur tentang angka 30 hari",
+      "body": "30 hari adalah estimasi pada kondisi cuaca normal. Cuaca panas bisa mempercepat, hujan terus-menerus bisa memperlambat. Angka ini adalah panduan, bukan janji. Catat tanggal semai Anda sendiri — dari situ pola akan muncul."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Gustiar dkk. (2025), Budidaya Pakcoy Terapung, Jurnal Hortikultura Indonesia 16(2)](https://journal.ipb.ac.id/jhi/article/download/61663/31502/361570)\n- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Dari Semai ke Panen dalam 30 Hari: Perjalanan Pakcoy",
+    "sort_order": 70,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menanam-selada-hidroponik",
+   "data": {
+    "title": "Menanam Selada Hidroponik di Daerah Panas",
+    "category": "Menanam per Jenis",
+    "summary": "Jadwal, nutrisi, dan cara mencegah selada pahit, cepat berbunga, atau gosong di tepi daun.",
+    "image": "/images/products/selada-keriting.webp",
+    "sections": [
+     {
+      "heading": "Ringkasnya",
+      "body": "Hal | Patokan\nSemai sampai pindah | 14–21 hari\nPindah sampai panen | 21–35 hari\nKepekatan | EC 1,2–1,8 mS/cm (600–900 PPM skala 500)\npH | 5,5–6,0\nSuhu siang yang ideal | sampai 24°C"
+     },
+     {
+      "heading": "Tantangannya adalah panas",
+      "body": "Selada menyukai udara sejuk. Siang di dataran rendah sering lebih panas dari 24°C, sehingga pertumbuhannya melambat dan risikonya bertambah. Selada tetap bisa ditanam, asalkan panasnya dikelola:\n\n- Pasang paranet pada jam paling terik\n- Lindungi tandon dari matahari langsung\n- Beri jarak dan aliran udara yang cukup\n- Pilih varietas yang tahan panas"
+     },
+     {
+      "heading": "Bolting: selada memanjang lalu berbunga",
+      "body": "Panas yang berkepanjangan atau perubahan suhu yang besar membuat batang selada memanjang. Itu tanda tanaman mulai berbunga. Daunnya menjadi pahit dan tidak bisa kembali seperti semula, jadi panen segera sebelum batangnya makin panjang."
+     },
+     {
+      "heading": "Tip burn: tepi daun muda gosong",
+      "body": "Tepi daun muda mati karena kalsium tidak sampai ke daun yang tumbuh cepat. Menambah pupuk sering tidak menolong. Yang membantu adalah aliran udara, suhu yang lebih rendah, dan panen yang tidak terlambat. Romaine lebih mudah terkena dibanding selada oakleaf."
+     },
+     {
+      "heading": "Cara panen",
+      "body": "Panen pagi hari saat daun masih segar. Selada bisa dicabut utuh beserta akarnya. Jenis daun lepas juga bisa dipetik dari daun terluar."
+     },
+     {
+      "heading": "Selada dari kebun kami",
+      "body": "Kami menanam [selada keriting hijau](/produk/selada-keriting-hijau), [selada keriting merah](/produk/selada-keriting-merah), dan [selada romaine](/produk/selada-romaine)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [University of Kentucky, Hydroponic Lettuce (CCD-CP-63)](https://ccd.uky.edu/sites/default/files/2026-02/ccd-cp-63_hydrolettuce-updated_accessible.pdf)\n- [Oklahoma State University Extension, Electrical Conductivity and pH Guide for Hydroponics](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)\n- [University of Tennessee dan University of Florida Extension, Leafy Crop Production in Small-Scale Soilless and Hydroponic Systems (W 844-B)](https://uthort.tennessee.edu/wp-content/uploads/sites/228/2023/11/W844-B.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Menanam Selada Hidroponik di Daerah Panas",
+    "sort_order": 80,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menanam-bayam-hidroponik",
+   "data": {
+    "title": "Menanam Bayam Hidroponik: Hijau dan Merah",
+    "category": "Menanam per Jenis",
+    "summary": "Bayam tahan panas dan cepat dipanen. Kenali kebutuhan nutrisi, cara semai langsung, dan tanda kekurangannya.",
+    "image": "/images/products/bayam-hijau.webp",
+    "sections": [
+     {
+      "heading": "Ringkasnya",
+      "body": "Hal | Patokan\nCara tanam | Semai langsung di rockwool\nKepekatan | EC 1,8–2,5 mS/cm (900–1.250 PPM skala 500)\npH | 6,0–7,0\nPetik daun muda | 3–6 minggu setelah tanam"
+     },
+     {
+      "heading": "Bayam kita bukan spinach",
+      "body": "Bayam hijau dan bayam merah yang biasa kita masak termasuk keluarga amaranth. Tanaman ini kuat menghadapi panas. Spinach adalah tanaman lain yang menyukai udara sejuk. Panduan berbahasa Inggris tentang “spinach” karena itu tidak selalu cocok untuk bayam di sini."
+     },
+     {
+      "heading": "Semai langsung, tanpa pindah tanam",
+      "body": "Penelitian bayam merah di Indonesia menanam benih langsung pada rockwool 2 × 2 cm di sistem hidroponik, lalu menutupnya dengan plastik gelap selama dua hari. Cara ini menghemat pekerjaan memindahkan bibit yang kecil dan rapuh.\n\nBuka penutupnya begitu benih berkecambah supaya bibit langsung mendapat cahaya."
+     },
+     {
+      "heading": "Nutrisinya lebih pekat dari selada",
+      "body": "Bayam menyukai larutan yang lebih pekat dan masih nyaman pada pH mendekati netral. Karena itu, bayam dan selada kurang cocok berbagi satu tandon. Lihat [tabel PPM dan pH per sayuran](/panduan/tabel-ppm-dan-ph-sayuran)."
+     },
+     {
+      "heading": "Tanda kekurangan hara",
+      "body": "- Daun pucat\n- Tanaman kerdil\n- Ujung daun mengering\n\nPeriksa pH dulu, lalu kepekatan larutan. Urutannya dijelaskan di [arti daun menguning](/panduan/daun-menguning-hidroponik)."
+     },
+     {
+      "heading": "Bayam dari kebun kami",
+      "body": "Tersedia [bayam hijau](/produk/bayam-hijau) dan [bayam merah](/produk/bayam-merah)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)\n- [Sarimah dkk. (2022), penelitian bayam merah hidroponik DFT tanpa pindah tanam](https://journal.ummat.ac.id/index.php/semnaslppm/article/download/9766/5052)\n- [University of Florida IFAS, Amaranth](https://gardeningsolutions.ifas.ufl.edu/plants/edibles/vegetables/amaranth/)"
+     }
+    ],
+    "alt": "Ilustrasi Menanam Bayam Hidroponik: Hijau dan Merah",
+    "sort_order": 90,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menanam-kale-hidroponik",
+   "data": {
+    "title": "Menanam Kale Hidroponik dan Memanennya Berkali-kali",
+    "category": "Menanam per Jenis",
+    "summary": "Kale bisa dipetik bertahap dari satu tanaman. Pelajari cara panen, nutrisi, dan cara menjaga rasanya di udara panas.",
+    "image": "/images/catalog/kale-curly.webp",
+    "sections": [
+     {
+      "heading": "Ringkasnya",
+      "body": "Hal | Patokan\nKepekatan | EC 1,5–2,0 mS/cm (750–1.000 PPM skala 500)\npH | 5,5–6,0\nCara panen | Petik bertahap, sekitar 30% daun setiap kali\n\nAngka di atas adalah patokan umum sayuran daun, bukan angka khusus kale."
+     },
+     {
+      "heading": "Kale menyukai udara sejuk",
+      "body": "Udara yang terlalu panas membuat rasa kale kurang enak. Benihnya juga lebih sulit berkecambah di atas 29°C. Semai di tempat yang tidak terjemur langsung, dan beri naungan saat siang terik."
+     },
+     {
+      "heading": "Panen bertahap",
+      "body": "Petik daun terbawah yang sudah besar lebih dulu dan sisakan pucuknya. Dengan mengambil sekitar sepertiga daun saja, tanaman masih punya cukup daun untuk tumbuh lagi.\n\nBatang kale makin lama makin tebal dan tinggi, jadi beri jarak lebih lebar dan penyangga bila perlu."
+     },
+     {
+      "heading": "Periksa ulat secara rutin",
+      "body": "Kale satu keluarga dengan pakcoy dan kubis, dan ulat menyukai keluarga ini. Balik daunnya setiap 2–3 hari untuk mencari telur dan ulat kecil. Langkah selanjutnya ada di [mengelola hama hidroponik](/panduan/mengelola-hama-hidroponik)."
+     },
+     {
+      "heading": "Kale dari kebun kami",
+      "body": "Kami menanam [kale curly](/produk/kale-curly) yang daunnya keriting dan [kale nero](/produk/kale-nero) yang daunnya panjang dan gelap."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [University of Tennessee dan University of Florida Extension, Leafy Crop Production in Small-Scale Soilless and Hydroponic Systems (W 844-B)](https://uthort.tennessee.edu/wp-content/uploads/sites/228/2023/11/W844-B.pdf)\n- [CAFRE Irlandia Utara, Hydroponic Production of Leafy Salads and Herbs](https://www.cafre.ac.uk/wp-content/uploads/2020/12/Hydroponic-production-of-leafy-salads-and-herbs.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Menanam Kale Hidroponik dan Memanennya Berkali-kali",
+    "sort_order": 100,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menanam-basil-dan-mint",
+   "data": {
+    "title": "Menanam Basil dan Mint Hidroponik",
+    "category": "Menanam per Jenis",
+    "summary": "Dua tanaman aromatik yang bisa dipanen berulang, beserta cara memangkas, memperbanyak, dan menyimpannya.",
+    "image": "/images/catalog/mix-herbs-basil-mint.webp",
+    "sections": [
+     {
+      "heading": "Ringkasnya",
+      "body": "Hal | Basil | Mint\nCara memulai | Benih | Stek atau pisah rumpun\nSuhu | Hangat, tumbuh terbaik sekitar 23–29°C | Teduh sebagian lebih baik\nKepekatan | EC 1,0–1,6 mS/cm (500–800 PPM skala 500) | Mulai dari larutan encer\npH | 5,5–6,0 | 5,5–6,0 sebagai titik awal\nPanen berikutnya | Sekitar 3 minggu | 3–4 minggu\n\nKami belum menemukan angka nutrisi khusus mint dari sumber tepercaya, jadi patokan mint di atas perlu Anda uji sendiri."
+     },
+     {
+      "heading": "Basil: pangkas supaya rimbun",
+      "body": "Basil menyukai udara hangat dan cahaya yang banyak. Pangkas pucuknya di atas sepasang daun supaya tumbuh dua cabang baru. Petik juga bakal bunganya, supaya tanaman terus membuat daun."
+     },
+     {
+      "heading": "Mint: lebih cepat dari stek",
+      "body": "Mint bisa tumbuh dari benih, tetapi stek jauh lebih cepat dipanen. Ambil batang yang sehat, buang daun bagian bawah, lalu rendam pangkalnya di air sampai berakar.\n\nPanen saat tingginya sekitar 20 cm dan sisakan 5–8 cm batang supaya tumbuh lagi."
+     },
+     {
+      "heading": "Jangan satukan wadahnya",
+      "body": "Mint menyebar cepat lewat tunas menjalar dan bisa memenuhi tempat tanaman lain. Beri mint wadah atau jalur sendiri."
+     },
+     {
+      "heading": "Menyimpan setelah dipetik",
+      "body": "Basil rusak di suhu dingin. Di bawah 12°C daunnya menghitam, jadi simpan di suhu ruang dengan tangkai terendam sedikit air. Aroma mint juga cepat berkurang, sehingga lebih baik dipetik saat akan dipakai."
+     },
+     {
+      "heading": "Dari kebun kami",
+      "body": "Basil dan mint kami jual dalam satu kemasan: [Mix Herbs](/produk/mix-herbs-basil-mint)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Oklahoma State University Extension, Electrical Conductivity and pH Guide for Hydroponics](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)\n- [Greenhouse Grower, Managing Air Temperatures for Basil Growth and Development](https://www.greenhousegrower.com/production/crop-inputs/managing-air-temperatures-for-basil-growth-and-development/)\n- [CAFRE Irlandia Utara, Hydroponic Production of Leafy Salads and Herbs](https://www.cafre.ac.uk/wp-content/uploads/2020/12/Hydroponic-production-of-leafy-salads-and-herbs.pdf)\n- [University of Florida IFAS, Mint](https://gardeningsolutions.ifas.ufl.edu/plants/edibles/vegetables/mint)"
+     }
+    ],
+    "alt": "Ilustrasi Menanam Basil dan Mint Hidroponik",
+    "sort_order": 110,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "tabel-ppm-dan-ph-sayuran",
+   "data": {
+    "title": "Tabel PPM dan pH Sayuran Hidroponik",
+    "category": "Nutrisi dan Alat Ukur",
+    "summary": "Patokan EC, PPM, dan pH untuk pakcoy, bayam, selada, kale, dan basil, serta alasan angka PPM dua alat bisa berbeda.",
+    "image": "/images/farm/fresh-greens-flatlay.webp",
+    "sections": [
+     {
+      "heading": "Tabel patokan",
+      "body": "Sayuran | EC (mS/cm) | PPM (skala 500) | pH\nPakcoy | 2,0–2,5 | 1.000–1.250 | 5,5–6,8\nBayam | 1,8–2,5 | 900–1.250 | 6,0–7,0\nSelada | 1,2–1,8 | 600–900 | 5,5–6,0\nBasil | 1,0–1,6 | 500–800 | 5,5–6,0\nKale | 1,5–2,0 | 750–1.000 | 5,5–6,0\n\nAngka pakcoy dan bayam berasal dari panduan Singapura yang iklimnya mirip dengan kita. Angka kale adalah patokan umum sayuran daun. Setiap sumber bisa sedikit berbeda, jadi pakai tabel ini sebagai titik awal lalu amati tanaman Anda."
+     },
+     {
+      "heading": "Kenapa PPM dua alat bisa berbeda?",
+      "body": "Alat ukur sebenarnya membaca EC, yaitu daya hantar listrik larutan. PPM hanya hasil perkaliannya, dan ada dua skala yang umum:\n\n- Skala 500: EC 2,0 terbaca 1.000 PPM\n- Skala 700: EC 2,0 terbaca 1.400 PPM\n\nLarutannya sama, angkanya berbeda. Cek skala di buku petunjuk alat Anda. Kalau alat Anda menampilkan EC, pakai EC supaya tidak salah baca."
+     },
+     {
+      "heading": "Satu tandon untuk beberapa sayuran",
+      "body": "Pilih sayuran yang rentangnya berdekatan. Pakcoy dan bayam bisa berbagi larutan sekitar EC 2,0–2,5 dengan pH 6,0–6,5. Selada dan basil lebih cocok berdua dengan larutan yang lebih encer."
+     },
+     {
+      "heading": "Cara membaca perubahannya",
+      "body": "- PPM naik: air lebih banyak diserap daripada nutrisi. Tambahkan air.\n- PPM turun: nutrisi banyak diserap. Tambahkan larutan AB Mix.\n- pH bergeser: atur kepekatan dulu, baru perbaiki pH sedikit demi sedikit.\n\nUkur pada jam yang sama setiap hari supaya hasilnya bisa dibandingkan."
+     },
+     {
+      "heading": "Hitung takarannya",
+      "body": "Pakai penghitung AB Mix di [halaman Panduan](/panduan), atau baca [cara menghitung kebutuhan nutrisi](/panduan/menghitung-kebutuhan-nutrisi). Pastikan juga [alat ukur Anda sudah dikalibrasi](/panduan/kalibrasi-tds-ph)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)\n- [Oklahoma State University Extension, Electrical Conductivity and pH Guide for Hydroponics](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)\n- [University of Kentucky, Hydroponic Lettuce (CCD-CP-63)](https://ccd.uky.edu/sites/default/files/2026-02/ccd-cp-63_hydrolettuce-updated_accessible.pdf)\n- [University of Tennessee dan University of Florida Extension, Leafy Crop Production in Small-Scale Soilless and Hydroponic Systems (W 844-B)](https://uthort.tennessee.edu/wp-content/uploads/sites/228/2023/11/W844-B.pdf)\n- [Bluelab, penjelasan skala EC, PPM 500, dan PPM 700](https://support.bluelab.com/what-are-the-different-conductivity-scales-what-do-they-mean)"
+     }
+    ],
+    "alt": "Ilustrasi Tabel PPM dan pH Sayuran Hidroponik",
+    "sort_order": 120,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "nutrisi-ab-mix-dan-ppm",
+   "data": {
+    "title": "Memahami AB Mix, PPM, dan pH untuk Pemula",
+    "category": "Nutrisi dan Alat Ukur",
+    "summary": "Dari mana angka 1.000–1.200 PPM berasal, kenapa pH 5,5–6,5 penting, dan apa yang terjadi kalau dua angka itu salah.",
+    "image": "/images/farm/training-table.webp",
+    "sections": [
+     {
+      "heading": "Apa itu AB Mix?",
+      "body": "AB Mix adalah pupuk hidroponik dua bagian. Bagian A berisi kalsium dan nitrat; bagian B berisi fosfat dan sulfat. Keduanya tidak boleh dicampur dalam bentuk pekat karena akan mengendap. Larutkan terpisah ke dalam air, baru digabungkan ke tandon nutrisi."
+     },
+     {
+      "heading": "Kenapa PPM penting?",
+      "body": "PPM (parts per million) mengukur kepekatan larutan. Di PagiFarm, larutan untuk sayuran daun dijaga pada 1.000–1.200 PPM. Selada dan basil bisa memakai larutan yang lebih encer, lihat [tabel PPM dan pH per sayuran](/panduan/tabel-ppm-dan-ph-sayuran). Kalau terlalu encer, daun pucat dan pertumbuhan lambat. Kalau terlalu pekat, akar kesulitan menyerap air dan tepi daun bisa terbakar."
+     },
+     {
+      "heading": "Kenapa pH 5,5–6,5?",
+      "body": "pH menentukan seberapa mudah tanaman menyerap nutrisi. Pada rentang 5,5–6,5, hampir semua unsur hara — besi, mangan, fosfor, kalsium — tersedia dalam bentuk yang bisa diserap akar. Di luar rentang itu, sebagian unsur mengendap dan tanaman menunjukkan gejala kekurangan meski larutan penuh nutrisi."
+     },
+     {
+      "heading": "Urutan yang benar saat mencampur",
+      "body": "Isi tandon dengan air terlebih dahulu. Larutkan AB Mix bagian A, aduk merata. Baru tambahkan bagian B, aduk lagi. Ukur PPM dan pH. Tambahkan larutan penyesuai pH sedikit demi sedikit — jangan menuang sekaligus."
+     },
+     {
+      "heading": "Kapan mengganti larutan?",
+      "body": "Larutan nutrisi tidak abadi. Komposisi berubah saat tanaman menyerap unsur tertentu lebih banyak dari yang lain. Sebagai panduan umum, ganti seluruh larutan setiap 7–14 hari. Di antaranya, tambahkan air untuk mengganti yang diserap tanaman."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [BPTP Jakarta, Kementerian Pertanian, Hidroponik Sayuran di Perkotaan (2016)](https://repository.pertanian.go.id/bitstreams/7c199684-c306-4ae6-b99b-0865dd1e0647/download)\n- [Oklahoma State University Extension, Electrical Conductivity and pH Guide for Hydroponics](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)\n- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Memahami AB Mix, PPM, dan pH untuk Pemula",
     "sort_order": 130,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "menghitung-kebutuhan-nutrisi",
+   "data": {
+    "title": "Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
+    "category": "Nutrisi dan Alat Ukur",
+    "summary": "Cara sederhana menghitung berapa gram AB Mix A dan B yang dibutuhkan untuk tandon volume tertentu, dengan contoh perhitungan.",
+    "image": "/images/products/starter-kit.webp",
+    "sections": [
+     {
+      "heading": "Kenapa volume tandon penting",
+      "body": "Dosis AB Mix dihitung berdasarkan volume air, bukan jumlah tanaman. Tandon 20 liter dan tandon 100 liter membutuhkan jumlah A dan B yang berbeda meski jumlah tanamannya sama."
+     },
+     {
+      "heading": "Rumus dasar",
+      "body": "Pekatan AB Mix sayuran daun umumnya dipakai 5 ml A + 5 ml B per liter air. Kalau Anda membeli bentuk bubuk, larutkan dulu menjadi pekatan sesuai petunjuk kemasannya. Untuk tandon 20 liter: 100 ml A + 100 ml B. Selalu larutkan A dan B terpisah sebelum dicampur ke tandon."
+     },
+     {
+      "heading": "Contoh perhitungan",
+      "body": "Tandon 60 liter, target PPM 1.000. Jika dosis standar 5 ml/L menghasilkan PPM sekitar 1.000 pada air sumber Anda, dosis yang dibutuhkan: 60 × 5 = 300 ml A dan 300 ml B. Ukur PPM setelah mencampur — jika meleset, sesuaikan bertahap."
+     },
+     {
+      "heading": "Air sumber memengaruhi hasil",
+      "body": "Air keran dengan PPM awal 150 dan air sumur dengan PPM awal 400 akan menghasilkan PPM akhir berbeda meski dosis AB Mix sama. Ukur PPM air sumber dulu, baru hitung selisih yang perlu ditambahkan."
+     },
+     {
+      "heading": "Jangan lupa pH",
+      "body": "Setelah AB Mix dicampur, ukur pH. AB Mix umumnya menurunkan pH. Bila perlu, tambahkan larutan pH up atau pH down sedikit demi sedikit hingga mencapai 5,5–6,5. Jangan menuang sekaligus — pH bergerak lebih cepat dari yang Anda kira."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [BPTP Jakarta, Kementerian Pertanian, Hidroponik Sayuran di Perkotaan (2016)](https://repository.pertanian.go.id/bitstreams/7c199684-c306-4ae6-b99b-0865dd1e0647/download)"
+     }
+    ],
+    "alt": "Ilustrasi Menghitung Kebutuhan Nutrisi untuk Tandon Anda",
+    "sort_order": 140,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "kalibrasi-tds-ph",
+   "data": {
+    "title": "Cara Kalibrasi TDS dan pH Meter",
+    "category": "Nutrisi dan Alat Ukur",
+    "summary": "Alat ukur yang tidak dikalibrasi memberi angka palsu. Panduan langkah demi langkah untuk TDS dan pH meter, plus kapan harus mengulang.",
+    "image": "/images/farm/kit-studio.webp",
+    "sections": [
+     {
+      "heading": "Kenapa kalibrasi penting?",
+      "body": "TDS meter dan pH meter mengukur berdasarkan konduktivitas listrik atau potensial elektroda. Seiring waktu, elektroda mengendap dan pembacaan bergeser. Tanpa kalibrasi, Anda bisa memantau pH dengan angka yang salah — dan pengambilan keputusan jadi salah."
+     },
+     {
+      "heading": "Kapan harus kalibrasi?",
+      "body": "Kalibrasi TDS setiap 1–2 bulan, atau sebelum pengukuran penting. Kalibrasi pH meter setiap 2–4 minggu, atau lebih sering selama Anda belum tahu seberapa cepat alat Anda bergeser. Jika alat terbaca \"tidak masuk akal\" — misalnya pH air keran terbaca 4 — kalibrasi dulu sebelum menyimpulkan."
+     },
+     {
+      "heading": "Kalibrasi TDS dengan cairan 500 ppm",
+      "body": "Gunakan cairan kalibrasi 500 ppm (tanyakan ketersediaannya kepada PagiFarm). Bilas probe dengan air bersih, keringkan dengan tisu, celupkan ke cairan kalibrasi. Tunggu angka stabil, lalu sesuaikan dengan instruksi alat — beberapa model punya tombol \"CAL\", beberapa model tidak bisa dikalibrasi dan harus diganti jika bergeser jauh."
+     },
+     {
+      "heading": "Kalibrasi pH dengan larutan buffer",
+      "body": "pH meter umumnya butuh dua titik kalibrasi: pH 4 dan pH 7 (atau pH 7 dan pH 10). Celupkan ke larutan buffer pertama, tunggu stabil, sesuaikan. Bilas probe, lanjut ke buffer kedua. Beberapa alat punya mode kalibrasi otomatis; beberapa punya sekrup kalibrasi fisik."
+     },
+     {
+      "heading": "Penyimpanan yang benar",
+      "body": "Probe pH tidak boleh mengering. Simpan dalam larutan penyimpan (biasanya KCl) — bukan air murni, karena air murni justru merusak elektroda. Probe TDS boleh disimpan kering setelah dibilas."
+     },
+     {
+      "heading": "Jika alat tetap tidak stabil",
+      "body": "Elektroda bisa aus. Alat ukur bukan barang sekali beli untuk selamanya. Jika kalibrasi sudah dilakukan benar tapi pembacaan tetap melompat jauh, pertimbangkan penggantian probe atau alat."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)\n- [University of Massachusetts Amherst, How to Use pH and EC Pens](https://www.umass.edu/agriculture-food-environment/greenhouse-floriculture/fact-sheets/how-to-use-ph-ec-pens-to-monitor-greenhouse-crop-nutrition)\n- [Hanna Instruments, pH Electrode Maintenance Guide](https://pages.hannainst.com/hubfs/006-finished-content/pH_Guides/ph-electrode-maintenance-guide--hanna-instruments.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Cara Kalibrasi TDS dan pH Meter",
+    "sort_order": 150,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "daun-menguning-hidroponik",
+   "data": {
+    "title": "Daun Menguning pada Tanaman Hidroponik: Penyebab dan Solusinya",
+    "category": "Merawat Tanaman",
+    "summary": "Lihat letak daun yang menguning, tua atau muda, untuk menebak penyebabnya sebelum menambah pupuk.",
+    "image": "/images/kebun/pakcoy.webp",
+    "sections": [
+     {
+      "heading": "Mulai dari letak daunnya",
+      "body": "Gejala | Kemungkinan penyebab\nDaun tua pucat merata, tanaman kerdil | Kurang nitrogen\nDaun tua kuning, tulang daun tetap hijau | Kurang magnesium\nDaun muda kuning, tulang daun tetap hijau | Kurang zat besi, sering karena pH terlalu tinggi\nTepi daun muda cokelat | Kalsium tidak sampai ke daun\nTepi daun terbakar dan tanaman layu | Larutan terlalu pekat\nLayu, akar cokelat dan lembek | Akar busuk\n\nSebagian unsur bisa dipindahkan tanaman dari daun tua ke daun muda, jadi kekurangannya terlihat di daun tua dulu. Besi dan kalsium tidak bisa dipindahkan, sehingga gejalanya muncul di daun muda."
+     },
+     {
+      "heading": "Periksa dengan urutan ini",
+      "body": "1. Lihat akarnya. Akar sehat berwarna putih dan kokoh.\n2. Ukur kepekatan larutan.\n3. Ukur pH.\n4. Ingat kapan larutan terakhir diganti.\n5. Baru putuskan perlu menambah pupuk atau tidak."
+     },
+     {
+      "heading": "Kenapa jangan langsung menambah pupuk?",
+      "body": "Kalau pH terlalu tinggi, besi tetap sulit diserap walaupun jumlahnya cukup. Menambah pupuk hanya membuat larutan makin pekat. EC juga tidak menunjukkan unsur mana yang kurang, karena alat hanya membaca jumlah garam terlarut secara keseluruhan.\n\nPada larutan lama, EC bisa terlihat normal padahal isinya sudah tidak seimbang. Mengganti seluruh larutan sering menjadi jalan tercepat."
+     },
+     {
+      "heading": "Kapan menguning itu wajar?",
+      "body": "Satu atau dua daun paling bawah yang menguning pada tanaman besar biasanya karena umur atau tertutup daun lain. Buang daun itu. Curigai masalah kalau gejalanya naik ke atas atau muncul di banyak tanaman sekaligus."
+     },
+     {
+      "heading": "Baca juga",
+      "body": "Lanjutkan ke [akar cokelat dan busuk](/panduan/akar-busuk-hidroponik) atau [tabel PPM dan pH per sayuran](/panduan/tabel-ppm-dan-ph-sayuran)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Purdue University, My Plants Are Yellowing! What Is Wrong With Them?](https://www.purdue.edu/hla/sites/cea/article/my-plants-are-yellowing-what-is-wrong-with-them/)\n- [Penn State Extension, Hydroponics Systems and Principles of Plant Nutrition](https://extension.psu.edu/hydroponics-systems-and-principles-of-plant-nutrition-essential-nutrients-function-deficiency-and-excess)\n- [Singapore Food Agency, Nutrient Management Best Practice Guide (2025)](https://www.sfa.gov.sg/docs/default-source/food-science-and-technology/nutrientmanagement_bestpracticeguide_sep2025.pdf)\n- [Virginia Cooperative Extension, Pythium Root Rot in Hydroponic Lettuce](https://www.pubs.ext.vt.edu/SPES/spes-834-pythium-root-rot-in-hydroponic-lettuce-identification-prevention-and-management.html)"
+     }
+    ],
+    "alt": "Ilustrasi Daun Menguning pada Tanaman Hidroponik: Penyebab dan Solusinya",
+    "sort_order": 160,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "akar-busuk-hidroponik",
+   "data": {
+    "title": "Akar Cokelat dan Busuk: Cara Mencegahnya",
+    "category": "Merawat Tanaman",
+    "summary": "Akar sehat berwarna putih dan kokoh. Kenali tanda busuk akar, penyebabnya, dan cara menjaga larutan tetap sejuk.",
+    "image": "/images/accents/netpot-sprout.webp",
+    "sections": [
+     {
+      "heading": "Tanda-tandanya",
+      "body": "- Akar cokelat atau hitam, lembek, dan mudah putus\n- Bau asam di sekitar akar\n- Daun layu walaupun air cukup\n- Tanaman kerdil, lalu mati bila sudah parah\n\nAkar yang sedikit kecokelatan tetapi tetap kokoh bisa saja hanya ternoda pupuk. Tarik pelan: akar busuk mudah hancur."
+     },
+     {
+      "heading": "Penyebab yang paling umum",
+      "body": "Salah satu penyebab utamanya adalah Pythium, organisme yang sporanya berenang di dalam air. Spora menyebar cepat pada suhu 20–30°C, terutama bila oksigen di larutan rendah. Sistem yang memutar air dari satu tandon bisa membawanya ke semua tanaman."
+     },
+     {
+      "heading": "Jaga larutan sejuk dan beroksigen",
+      "body": "Suhu larutan yang disarankan paling tinggi 22°C. Di dataran rendah angka itu sulit dicapai tanpa pendingin, jadi kejar yang bisa dilakukan:\n\n- Letakkan tandon di tempat teduh atau tanam sebagian di tanah\n- Pakai volume air yang lebih besar supaya suhunya lebih stabil\n- Tambahkan batu aerasi, atau buat air kembali jatuh ke tandon\n- Tutup tandon supaya tidak kena cahaya dan berlumut"
+     },
+     {
+      "heading": "Bersihkan setiap ganti tanaman",
+      "body": "Buang sisa akar dan daun. Cuci wadah serta pipa dengan sabun, lalu rendam atau lap dengan larutan pemutih tanpa pewangi, sekitar satu sendok makan untuk setiap 4 liter air. Biarkan kering sebelum dipakai lagi.\n\nJangan mencampur pemutih dengan pembersih lain, karena gasnya berbahaya."
+     },
+     {
+      "heading": "Kalau sudah terjadi",
+      "body": "Cabut tanaman yang akarnya busuk, ganti larutan, dan bersihkan tandon. Tanaman di sekitarnya yang akarnya masih putih bisa dilanjutkan, tetapi periksa setiap hari. Jangan memakai kembali rockwool dari tanaman yang sakit."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Virginia Cooperative Extension, Pythium Root Rot in Hydroponic Lettuce](https://www.pubs.ext.vt.edu/SPES/spes-834-pythium-root-rot-in-hydroponic-lettuce-identification-prevention-and-management.html)\n- [University of Minnesota Extension, A Quick Guide to Hydroponics](https://extension.umn.edu/planting-and-growing-guides/hydroponics)\n- [Oregon State University Extension, Hydro Hints: Deep Water Culture](https://extension.oregonstate.edu/catalog/pub/em-9455-hydro-hints-deep-water-culture)"
+     }
+    ],
+    "alt": "Ilustrasi Akar Cokelat dan Busuk: Cara Mencegahnya",
+    "sort_order": 170,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mengelola-hama-hidroponik",
+   "data": {
+    "title": "Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
+    "category": "Merawat Tanaman",
+    "summary": "Hama tetap bisa datang ke kebun hidroponik. Panduan pengelolaan yang mengutamakan pencegahan dan intervensi ringan.",
+    "image": "/images/kebun/panen.webp",
+    "sections": [
+     {
+      "heading": "Hama yang umum di hidroponik",
+      "body": "Kutu daun (aphid), thrips, ulat kecil, dan siput adalah tamu yang paling sering. Serangga ini datang dari lingkungan sekitar — bukan dari media tanam. Greenhouse atau area yang tertutup jaring mengurangi risiko."
+     },
+     {
+      "heading": "Pencegahan lebih efektif dari pengobatan",
+      "body": "Periksa daun bagian bawah setiap 2–3 hari — di situlah kutu daun pertama kali muncul. Jaga sirkulasi udara. Jangan menanam terlalu rapat, dan jangan memberi pupuk nitrogen berlebihan karena tanaman menjadi lebih disukai kutu daun. Bersihkan area sekitar kebun dari gulma yang bisa jadi tempat persembunyian."
+     },
+     {
+      "heading": "Intervensi ringan untuk serangan ringan",
+      "body": "Semprot dengan air bertekanan rendah untuk melepaskan kutu daun. Untuk kutu daun dan kutu kebul, pakai sabun insektisida yang memang dibuat untuk tanaman dan ikuti takaran di labelnya. Sabun cuci piring bisa merusak daun."
+     },
+     {
+      "heading": "Kapan perlu intervensi lebih",
+      "body": "Jika serangan sudah menyebar ke banyak tanaman atau berulang, pertimbangkan pestisida hayati: Bacillus thuringiensis untuk ulat, atau minyak nimba untuk kutu daun. Tetap ikuti dosis dan interval yang dianjurkan."
+     },
+     {
+      "heading": "Yang tidak boleh dilakukan",
+      "body": "Jangan gunakan pestisida sintetis pada sayuran yang akan segera dipanen. Jangan menyemprot di bawah sinar matahari langsung — daun bisa terbakar. Jangan menutupi gejala dengan pestisida sebelum tahu hama apa yang dihadapi."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [University of Missouri Extension, pengendalian hama rumah kaca (IPM1026)](https://extension.missouri.edu/publications/ipm1026)"
+     }
+    ],
+    "alt": "Ilustrasi Mengelola Hama di Kebun Hidroponik Tanpa Pestisida Berat",
+    "sort_order": 180,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "cara-memilih-pakcoy-segar",
+   "data": {
+    "title": "Cara Memilih Pakcoy yang Segar",
+    "category": "Belanja dan Dapur",
+    "summary": "Kenali pakcoy yang masih muda dan renyah dari batang, daun, ukuran, dan pangkalnya.",
+    "image": "/images/products/pakcoy.webp",
+    "sections": [
+     {
+      "heading": "Pilih yang seperti ini",
+      "body": "Batangnya pendek, padat, dan renyah. Daunnya hijau dan tegak. Ukurannya sedang, terasa berat saat dipegang, dan pangkalnya putih bersih. Pakcoy seperti ini beraroma segar dan rasanya lebih manis."
+     },
+     {
+      "heading": "Hindari yang seperti ini",
+      "body": "Batang yang panjang dan keras, daun kuning, layu, atau berbercak, serta ukuran yang terlalu besar. Pangkal yang hitam dan berlendir atau berbau asam menandakan sayur sudah tidak segar."
+     },
+     {
+      "heading": "Mengapa batang jadi petunjuk",
+      "body": "Batang yang pendek dan padat menandakan pakcoy masih muda dan baru dipanen. Semakin tua, batangnya semakin keras dan rasanya cenderung lebih pahit. Lihat juga [pakcoy dari kebun kami](/produk/pakcoy)."
+     }
+    ],
+    "alt": "Ilustrasi Cara Memilih Pakcoy yang Segar",
+    "sort_order": 190,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "merawat-sayur-segar-setelah-panen",
+   "data": {
+    "title": "Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
+    "category": "Belanja dan Dapur",
+    "summary": "Cara menyimpan pakcoy, bayam, kale, selada, dan basil di rumah, lengkap dengan suhu dan perkiraan lamanya.",
+    "image": "/images/kebun/selada-panen.webp",
+    "sections": [
+     {
+      "heading": "Simpan dalam kondisi kering",
+      "body": "Hindari mencuci sayur sebelum disimpan di kulkas karena kelembapan berlebih dapat mempercepat daun layu. Cuci tepat saat akan diolah."
+     },
+     {
+      "heading": "Gunakan wadah tertutup",
+      "body": "Masukkan sayur ke wadah bersih atau kantong berlubang bersama selembar tisu dapur kering untuk menyerap uap air. Simpan di laci sayur kulkas pada suhu 2–4°C."
+     },
+     {
+      "heading": "Berapa lama tahan?",
+      "body": "Selada dan kale sebaiknya habis dalam satu minggu. Sayur daun yang lebih tipis biasanya masih renyah sekitar empat hari. Buang daun yang berlendir atau berbau."
+     },
+     {
+      "heading": "Basil jangan masuk kulkas",
+      "body": "Basil rusak oleh suhu dingin. Di bawah 12°C daunnya menghitam dan aromanya hilang. Letakkan tangkainya di gelas berisi sedikit air pada suhu ruang."
+     },
+     {
+      "heading": "Kalau akarnya masih menempel",
+      "body": "Sayur PagiFarm dijual beserta akar dan rockwool-nya. Potong bagian itu saat sayur akan dimasak, lalu cuci daunnya. Rockwool adalah media tanam dan tidak untuk dimakan."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Oklahoma State University Extension, Keeping Salad Greens Fresh](https://extension.okstate.edu/programs/oklahoma-gardening/recipes/keeping-salad-greens-fresh)\n- [University of Tennessee dan University of Florida Extension, Leafy Crop Production in Small-Scale Soilless and Hydroponic Systems (W 844-B)](https://uthort.tennessee.edu/wp-content/uploads/sites/228/2023/11/W844-B.pdf)\n- [CAFRE Irlandia Utara, Hydroponic Production of Leafy Salads and Herbs](https://www.cafre.ac.uk/wp-content/uploads/2020/12/Hydroponic-production-of-leafy-salads-and-herbs.pdf)"
+     }
+    ],
+    "alt": "Ilustrasi Cara Menyimpan Sayur Hidroponik agar Tetap Renyah",
+    "sort_order": 200,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mencuci-dan-mengolah-sayur",
+   "data": {
+    "title": "Mencuci dan Mengolah Sayur Hidroponik",
+    "category": "Belanja dan Dapur",
+    "summary": "Cara mencuci yang aman, apa yang dilakukan dengan akar dan rockwool, dan ide masakan untuk setiap jenis sayur.",
+    "image": "/images/recipes/tumis-pakcoy.jpg",
+    "sections": [
+     {
+      "heading": "Mulai dari akar dan rockwool",
+      "body": "Sayur PagiFarm dijual beserta akar dan rockwool. Potong bagian itu tepat saat sayur akan dimasak. Rockwool adalah media tanam dan tidak untuk dimakan."
+     },
+     {
+      "heading": "Cara mencuci yang benar",
+      "body": "1. Cuci tangan, pisau, dan talenan.\n2. Pisahkan daun satu per satu.\n3. Bilas di bawah air mengalir.\n4. Keringkan dengan kain bersih, tisu dapur, atau pengering salad.\n\nJangan memakai sabun atau deterjen, karena bisa terserap dan ikut termakan. Sayur hidroponik memang bebas tanah, tetapi tetap perlu dicuci, terutama kalau dimakan mentah."
+     },
+     {
+      "heading": "Pisahkan dari daging mentah",
+      "body": "Pakai talenan yang berbeda untuk sayur dan daging mentah, atau cuci dengan sabun dan air panas di antaranya. Di kulkas, simpan sayur terpisah dari daging, ayam, dan ikan mentah."
+     },
+     {
+      "heading": "Ide untuk setiap sayur",
+      "body": "Sayur | Cocok untuk\n[Pakcoy](/produk/pakcoy) | Tumis bawang putih, sup, pelengkap mi\n[Bayam hijau](/produk/bayam-hijau) | Sayur bening, omelet\n[Bayam merah](/produk/bayam-merah) | Tumis, sayur bening berwarna merah\n[Kale curly](/produk/kale-curly) | Keripik panggang, tumis, jus\n[Kale nero](/produk/kale-nero) | Sup, pasta, tumis\n[Selada romaine](/produk/selada-romaine) | Salad, pembungkus daging panggang\n[Selada keriting](/produk/selada-keriting-hijau) | Lalapan, isi roti\n[Basil dan mint](/produk/mix-herbs-basil-mint) | Pasta, saus, teh, minuman segar"
+     },
+     {
+      "heading": "Supaya tetap renyah saat ditumis",
+      "body": "Panaskan wajan lebih dulu, lalu masukkan batang sebelum daunnya. Batang pakcoy perlu waktu lebih lama daripada daunnya. Angkat saat warnanya masih hijau cerah."
+     },
+     {
+      "heading": "Belum mau dimasak?",
+      "body": "Simpan dalam keadaan kering. Caranya ada di [menyimpan sayur supaya tetap renyah](/panduan/merawat-sayur-segar-setelah-panen)."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [U.S. Food and Drug Administration, Selecting and Serving Produce Safely](https://fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely)\n- [Oklahoma State University Extension, Keeping Salad Greens Fresh](https://extension.okstate.edu/programs/oklahoma-gardening/recipes/keeping-salad-greens-fresh)"
+     }
+    ],
+    "alt": "Ilustrasi Mencuci dan Mengolah Sayur Hidroponik",
+    "sort_order": 210,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "keunggulan-sayur-hidroponik",
+   "data": {
+    "title": "Apa yang Membuat Sayur Hidroponik Berbeda",
+    "category": "Belanja dan Dapur",
+    "summary": "Bukan sekadar \"tanpa tanah\". Ada perbedaan nyata dalam hal kebersihan, penggunaan air, dan kontrol nutrisi — dan ada juga hal yang sama dengan sayur konvensional.",
+    "image": "/images/farm/fresh-greens-flatlay.webp",
+    "sections": [
+     {
+      "heading": "Bersih tanpa lumpur",
+      "body": "Sayur hidroponik tumbuh di media inert — rockwool, hydroton, atau air langsung. Tidak ada tanah yang menempel di akar atau batang. Ini mengurangi waktu persiapan masak. Sayurnya tetap perlu dicuci sebelum dimakan."
+     },
+     {
+      "heading": "Penggunaan air lebih efisien",
+      "body": "Sistem NFT dan wick mengalirkan atau menyerap larutan nutrisi secara terkontrol. Air yang tidak diserap tanaman kembali ke tandon. Satu penelitian selada di Arizona menghitung sekitar 20 liter air per kilogram pada hidroponik dan 250 liter pada lahan biasa. Sisi lainnya, rumah kaca hidroponik yang dihitung di sana memakai energi jauh lebih besar karena dipanaskan dan didinginkan."
+     },
+     {
+      "heading": "Nutrisi terkontrol",
+      "body": "Dalam hidroponik, komposisi nutrisi bisa diukur dan disesuaikan dengan fase pertumbuhan. Ini memungkinkan konsistensi hasil dari satu siklus ke siklus berikutnya."
+     },
+     {
+      "heading": "Yang sama dengan sayur konvensional",
+      "body": "Sayur hidroponik bukan \"lebih bergizi\" secara otomatis. Kandungan gizi tergantung varietas, kematangan panen, dan kesegaran setelah panen. Yang membedakan hidroponik adalah proses budidayanya, bukan nilai gizinya secara ajaib."
+     },
+     {
+      "heading": "Jujur soal label \"organik\"",
+      "body": "Hidroponik dan organik adalah dua hal berbeda. Organik mengacu pada sumber input — tanpa pestisida sintetis, tanpa pupuk kimia. Hidroponik mengacu pada metode budidaya — tanpa tanah. Sayur hidroponik bisa atau tidak bisa organik, tergantung input yang digunakan. PagiFarm tidak mengklaim label organik jika tidak ada sertifikasinya."
+     },
+     {
+      "heading": "Sumber",
+      "body": "- [Barbosa dkk. (2015), perbandingan lahan, air, dan energi selada hidroponik dan konvensional](https://pmc.ncbi.nlm.nih.gov/articles/PMC4483736/)"
+     }
+    ],
+    "alt": "Ilustrasi Apa yang Membuat Sayur Hidroponik Berbeda",
+    "sort_order": 220,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "mengapa-pakcoy",
+   "data": {
+    "title": "Mengapa Pakcoy Menjadi Fokus PagiFarm",
+    "category": "Di Balik PagiFarm",
+    "summary": "Pakcoy menjadi andalan kebun kami, dan jenis lain tetap kami tanam. Ini alasannya, dan apa yang bisa dipelajari pemula.",
+    "image": "/images/kebun/pakcoy.webp",
+    "sections": [
+     {
+      "heading": "Mengapa pakcoy",
+      "body": "Siklus pakcoy relatif cepat dan permintaannya stabil. Karena itu pasokannya lebih mudah dijaga dibanding membagi perhatian sama rata ke semua jenis."
+     },
+     {
+      "heading": "Jenis lain tetap kami tanam",
+      "body": "Selain pakcoy, kami menanam bayam, kale, selada, serta basil dan mint. Semua jenis dan harganya ada di halaman Belanja. Stok hari itu dikonfirmasi saat Anda memesan."
+     },
+     {
+      "heading": "Apa artinya untuk pemula",
+      "body": "Jika Anda baru mulai berkebun hidroponik, tanam satu jenis dulu. Kuasai siklusnya dari semai hingga panen, lalu tambah jenis lain satu per satu."
+     }
+    ],
+    "alt": "Ilustrasi Mengapa Pakcoy Menjadi Fokus PagiFarm",
+    "sort_order": 230,
+    "status": "ready"
+   }
+  },
+  {
+   "id": "kunjungan-kebun-untuk-sekolah",
+   "data": {
+    "title": "Kunjungan Kebun Hidroponik untuk Sekolah: Ide Belajar dan Persiapannya",
+    "category": "Di Balik PagiFarm",
+    "summary": "Ide kegiatan sebelum, selama, dan sesudah kunjungan, serta hal yang perlu disiapkan guru dan panitia.",
+    "image": "/images/kebun/pindah-tanam.webp",
+    "sections": [
+     {
+      "heading": "Apa yang bisa dipelajari di kebun?",
+      "body": "Kebun hidroponik memperlihatkan pelajaran sekolah dalam bentuk nyata:\n\n- IPA: bagian tanaman, fotosintesis, dan pH\n- Matematika: menghitung takaran, jumlah lubang, dan pertumbuhan\n- Kewirausahaan: dari benih sampai sayur dikemas\n- Lingkungan: memakai air berulang kali"
+     },
+     {
+      "heading": "Sebelum berangkat",
+      "body": "Minta murid menebak: bagaimana tanaman bisa hidup tanpa tanah? Tulis semua jawabannya dan bawa ke kebun. Kelas juga bisa menyemai beberapa benih lebih dulu, supaya murid punya bibit untuk dibandingkan. Ikuti [cara menyemai di rockwool](/panduan/cara-semai-benih-rockwool)."
+     },
+     {
+      "heading": "Saat di kebun",
+      "body": "Bagi murid ke dalam kelompok kecil dan beri tugas mengamati: bentuk akar, perbedaan daun antarjenis, atau angka pada alat ukur. Isi acara, urutan, dan praktiknya dibicarakan dulu dengan tim kami sesuai usia peserta."
+     },
+     {
+      "heading": "Sesudah pulang",
+      "body": "Lanjutkan dengan menanam di kelas. Sistem sumbu tidak perlu listrik, dan catatan tinggi tanaman setiap minggu bisa menjadi bahan grafik. Mulai dari [kebun hidroponik skala rumah](/panduan/memulai-kebun-skala-rumah)."
+     },
+     {
+      "heading": "Yang perlu disampaikan kepada kami",
+      "body": "- Jumlah murid dan pendamping\n- Usia atau kelas\n- Pilihan tanggal\n- Alergi makanan atau kebutuhan khusus\n- Kendaraan yang dipakai\n\nKirim semuanya lewat [halaman Kontak](/kontak). Biaya dan isi acara dikonfirmasi setelah kebutuhan rombongan jelas. Untuk rombongan dewasa, lihat [program yang tersedia](/program)."
+     }
+    ],
+    "alt": "Ilustrasi Kunjungan Kebun Hidroponik untuk Sekolah: Ide Belajar dan Persiapannya",
+    "sort_order": 240,
     "status": "ready"
    }
   }
