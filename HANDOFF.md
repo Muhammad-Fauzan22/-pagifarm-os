@@ -60,7 +60,7 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Daftar menu pindah ke `src/app/layouts/navigation.ts`, panduan tiap halaman ke `src/domain/pageGuides.ts` (panduan yang sudah diubah Pemilik tetap dipakai).
 
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.2.18 (cabang `release/2.2.18`, d94f71e), dibangun dengan VITE_SERVER_READY=19 dan VITE_INCIDENT_PHOTOS=1; pakai keduanya di setiap rilis berikutnya. Rollback: 2.2.17 deploy 6b2cf5eb79a3a80561ac9531. Server asli `pagifarm-api` versi 19 sejak 24 Des 2026 (rollback: bundel di commit 86b41e0).
+- Tayang: 2.2.19 (cabang `release/2.2.19`, 90bc380; deploy Netlify 6b2d53032d6117b14583ffde), 25 Des 2026 WIB: tampilan baru dari thread UI/UX (71036ca), sudah disatukan ke `feature/invoice-builder`. Setiap rilis dibangun dengan VITE_SERVER_READY=19 dan VITE_INCIDENT_PHOTOS=1. Rollback: 2.2.18 deploy 6b2d18aa14d08d01d361ba9f. Server asli `pagifarm-api` versi 20.
 - SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.
 - Notifikasi HP lengkap di produksi: SQL 0021, fungsi `pagifarm-push`, jadwal tiap menit. Belum dicoba di iPhone dan HP Android sungguhan.
 - Bagian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice, retur, langganan, permintaan belanja, template invoice, monitoring tanpa internet) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
