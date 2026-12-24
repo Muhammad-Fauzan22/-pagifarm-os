@@ -1726,13 +1726,13 @@ export async function removeHarvestTx(input:HarvestRemove,actor:StaffProfile){
  });
 }
 
-async function applyInvoicePaymentStatus(invoice:Invoice,paid:number,stamp:string){
+export async function applyInvoicePaymentStatus(invoice:Invoice,paid:number,stamp:string){
  if(invoice.trainingEventId)return;
  if(!invoice.salesOrderIds){
   await db.salesOrders.update(invoice.salesOrderId,{paymentStatus:paid>=invoice.originalAmountIdr-invoice.creditAmountIdr?'LUNAS':paid===0?'BELUM_DIBAYAR':'DIBAYAR_SEBAGIAN',updatedAt:stamp});return;
  }
  const orders=await db.salesOrders.bulkGet(invoice.salesOrderIds);
  if(orders.some(o=>!o||o.groupedInvoiceId!==invoice.id)||orders.reduce((n,o)=>n+(o?.totalIdr??0),0)!==invoice.originalAmountIdr)throw Error('Rincian faktur gabungan tidak konsisten.');
- let remain=paid;
+ let remain=paid?paid+invoice.creditAmountIdr:invoice.creditAmountIdr>=invoice.originalAmountIdr?invoice.creditAmountIdr:0;
  for(const o of orders){if(!o)throw Error('Pesanan tidak ditemukan.');const allocation=Math.min(o.totalIdr,remain);remain-=allocation;await db.salesOrders.update(o.id,{paymentStatus:allocation===o.totalIdr?'LUNAS':allocation===0?'BELUM_DIBAYAR':'DIBAYAR_SEBAGIAN',updatedAt:stamp});}
 }

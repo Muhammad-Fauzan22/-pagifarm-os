@@ -58,6 +58,16 @@ try{
  await req('dispatchSalesPartialTx',[{...d,requestId:randomUUID(),items:[{...d.items[0],quantityGrams:500}]}]);
  assert.equal(payload.inventoryItems[0].currentStock,.25);assert.deepEqual(payload.invoices[0],invoice);
  console.log('PASS compiled Edge dispatch retries and unchanged invoice');
+ const ret={requestId:randomUUID(),salesOrderId:sale.requestId,returnDate:today,reason:'QA return',restock:true,credit:true,items:[{lineIndex:0,quantityGrams:250}]};
+ await req('recordSalesReturnTx',[ret],'qa-op',version,403);await req('recordSalesReturnTx',[ret]);await req('recordSalesReturnTx',[ret]);
+ assert.equal(payload.inventoryItems[0].currentStock,.5);assert.equal(payload.invoices[0].creditAmountIdr,10000);
+ await req('recordSalesReturnTx',[{...ret,requestId:randomUUID(),items:[{lineIndex:0,quantityGrams:750}]}],undefined,version,400);
+ await req('reverseSalesReturnTx',[{salesOrderId:sale.requestId,returnId:ret.requestId,reason:'QA undo'}]);assert.equal(payload.inventoryItems[0].currentStock,.25);assert.equal(payload.invoices[0].creditAmountIdr,0);
+ payload.settings=payload.settings?.length?payload.settings:[{id:'qa-settings'}];
+ const wish={group:'requests',id:randomUUID(),expectedUpdatedAt:null,archive:false,values:{date:today,item:'Net pot',qty:5,unit:'pcs',reason:'',status:'Disetujui',by:'qa-op',decision:''}};
+ await req('saveWorktableRow',[wish],'qa-op',version,403);await req('saveWorktableRow',[{...wish,values:{...wish.values,status:'Menunggu'}}],'qa-op');
+ const asked=payload.settings[0].worktables.requests[0];await req('saveWorktableRow',[{...wish,expectedUpdatedAt:asked.updatedAt}],'qa-op',version,403);await req('saveWorktableRow',[{...wish,expectedUpdatedAt:asked.updatedAt}]);
+ console.log('PASS compiled Edge sales returns and purchase request approval');
  const pay={requestId:randomUUID(),purchaseId:purchase.requestId,paymentDate:today,amountIdr:10000,source:'FARM_CASH',cashAccountId:'cash',paidByStaffId:null,method:'TUNAI',notes:'QA ONLY'};
  await req('payPurchaseV2Tx',[pay]);const rev={requestId:randomUUID(),purchaseId:purchase.requestId,purchasePaymentId:pay.requestId,reason:'QA correction'};
  await req('reversePurchasePaymentTx',[rev],'qa-op',version,403);

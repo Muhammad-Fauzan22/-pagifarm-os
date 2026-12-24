@@ -1,3 +1,4 @@
+import {returnCredit} from './salesReturns';
 import type {CashTransaction,CropVariety,Customer,GrowingArea,HarvestRecord,Invoice,NurseryBatch,PlantingCycle,SalesOrder,TrainingEvent} from '@/types/entities';
 import {calculateOutstandingReceivable,cashLedgerAmount} from './calculations';
 import {inDateRange,isAllDates,type DateRange} from './dateRange';
@@ -7,7 +8,8 @@ import {addCalendarDays,diffCalendarDays} from '@/utils/format';
 const sum=<T,>(rows:T[],of:(row:T)=>number)=>rows.reduce((n,r)=>n+of(r),0);
 /** Pesanan yang benar-benar menjadi penjualan. */
 export const soldOrders=(orders:SalesOrder[],range:DateRange)=>orders.filter(o=>o.orderStatus!=='DRAFT'&&o.orderStatus!=='DIBATALKAN'&&inDateRange(o.orderDate,range));
-const goods=(o:SalesOrder)=>o.totalIdr-o.deliveryFeeIdr;
+/** Nilai retur yang memotong tagihan tidak dihitung sebagai penjualan. */
+const goods=(o:SalesOrder)=>o.totalIdr-o.deliveryFeeIdr-returnCredit(o);
 const orderKg=(o:SalesOrder)=>sum(o.items,i=>i.quantityKg);
 /** Periode sama panjang tepat sebelumnya, untuk pembanding. */
 export function previousRange(range:DateRange):DateRange|null{
@@ -24,7 +26,7 @@ export function costPerKg(transactions:CashTransaction[],harvests:HarvestRecord[
 export interface WeekFigures {harvestKg:number;salesIdr:number;cashInIdr:number;cashOutIdr:number}
 export function periodFigures(d:{harvests:HarvestRecord[];orders:SalesOrder[];transactions:CashTransaction[]},range:DateRange):WeekFigures{
  const cash=d.transactions.filter(t=>t.approvalStatus==='DISETUJUI'&&inDateRange(t.transactionDate,range));
- return {harvestKg:sum(d.harvests.filter(h=>inDateRange(h.harvestDate,range)),h=>h.saleableWeightGrams)/1000,salesIdr:sum(soldOrders(d.orders,range),o=>o.totalIdr),
+ return {harvestKg:sum(d.harvests.filter(h=>inDateRange(h.harvestDate,range)),h=>h.saleableWeightGrams)/1000,salesIdr:sum(soldOrders(d.orders,range),o=>o.totalIdr-returnCredit(o)),
   cashInIdr:sum(cash.filter(t=>t.type==='PEMASUKAN'),cashLedgerAmount),cashOutIdr:sum(cash.filter(t=>t.type==='PENGELUARAN'),cashLedgerAmount)};
 }
 export interface CustomerProfit {id:string;name:string;orders:number;kg:number;salesIdr:number;profitIdr:number|null;unpaidIdr:number}
