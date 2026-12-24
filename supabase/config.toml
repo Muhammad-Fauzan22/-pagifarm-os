@@ -1,0 +1,14 @@
+# Hanya untuk memasang fungsi. Berkasnya index.js, bukan index.ts, dan akses diperiksa di dalam fungsi.
+project_id = "pagifarm-os"
+
+[functions.pagifarm-api]
+verify_jwt = false
+entrypoint = "./functions/pagifarm-api/index.js"
+
+[functions.pagifarm-website]
+verify_jwt = false
+entrypoint = "./functions/pagifarm-website/index.js"
+
+[functions.pagifarm-push]
+verify_jwt = false
+entrypoint = "./functions/pagifarm-push/index.js"
