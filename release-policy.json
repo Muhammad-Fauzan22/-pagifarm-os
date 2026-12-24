@@ -1,9 +1,11 @@
 {
-  "version": "2.2.21",
+  "version": "2.2.22",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Aplikasi bisa dibuka tanpa internet untuk Monitoring, Peta Kebun, dan Penanaman.",
-    "Catatan monitoring terkirim sendiri saat internet kembali.",
-    "HP hanya menyimpan data meja, tanaman, dan monitoring, paling lama 3 hari. Salinannya terhapus saat keluar akun."
+    "Persediaan menampilkan nutrisi, pH Up, pH Down, dan benih yang sudah dipakai tetapi belum dikurangi dari stok. Periksa jumlahnya, lalu simpan. Tidak akan terpotong dua kali.",
+    "Setiap pemberitahuan punya tombol Kirim ke WhatsApp.",
+    "Batas aman air dan langkahnya bisa diisi dari angka riset sebagai titik awal, dan ditandai sementara sampai diganti angka kebun.",
+    "Pertanyaan sebelum menghapus kini memakai tampilan aplikasi.",
+    "Website Manager: foto produk dan program bisa diganti langsung dari tabel."
   ]
 }
