@@ -56,7 +56,7 @@ it('saran semai mengikuti penjualan, semai minggu ini, dan hasil nyata',()=>{
 });
 it('semua bagian laporan terbuka dan yang memuat uang tertutup tanpa hak keuangan',async()=>{
  const page=()=>render(<MemoryRouter><ReportsPage/></MemoryRouter>);page();
- await screen.findByText('Tiga hal terpenting sekarang');fireEvent.click(screen.getByRole('button',{name:'Untung'}));await screen.findByText(/per kg/);
+ await screen.findByText('Tiga hal terpenting sekarang');fireEvent.click(screen.getByRole('button',{name:'Untung'}));await screen.findByRole('button',{name:/^Tanggal Modal per komoditas/});
  for(const name of ['Meja','Pelatihan','Pelanggan']){fireEvent.click(screen.getByRole('button',{name}));await screen.findByRole('button',{name:new RegExp('^Tanggal Untung per '+name.toLowerCase())});}
  fireEvent.click(screen.getByRole('button',{name:'Rencana semai'}));await screen.findByText('Semai minggu ini');await waitFor(()=>expect(document.querySelectorAll('tbody tr[data-row-id]').length).toBeGreaterThan(0));
  fireEvent.click(screen.getByRole('button',{name:'Grafik & unduhan'}));await screen.findByText('Unduh laporan');cleanup();
