@@ -2,7 +2,7 @@ import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus } from 'lucide-react';
+import { Plus, QrCode } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { removeManagedRowTx } from '@/repositories/local/store';
 import { isCloud, cloudCommand } from '@/repositories/cloud/client';
@@ -63,7 +63,15 @@ export const GrowingAreasPage: React.FC = () => {
   };
 
   const manage = can('areas.manage');
-  const tools = useRowTools<GrowingArea>({name:'Meja tanam',create:manage?openCreate:undefined,duplicate:manage?a=>{openEdit(a);setEditing(null);setForm(f=>({...f,code:''}));}:undefined,
+  const printLabels = async (list: GrowingArea[]) => {
+    try {
+      const { areaLabelsPdf } = await import('@/services/reporting/areaLabels');
+      const url = URL.createObjectURL(await areaLabelsPdf(list)), a = document.createElement('a');
+      a.href = url; a.download = 'label-qr-meja.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      notify('Label QR untuk ' + list.length + ' meja diunduh. Cetak di kertas A4, lalu tempel di mejanya.');
+    } catch { notify('Label QR gagal dibuat. Coba lagi.', 'error'); }
+  };
+  const tools = useRowTools<GrowingArea>({actions: a => [{ label: 'Cetak label QR', icon: <QrCode size={16} />, run: () => void printLabels([a]) }], bulk: list => list.length > 1 ? [{ label: 'Cetak label QR', icon: <QrCode size={16} />, run: () => void printLabels(list) }] : [],name:'Meja tanam',create:manage?openCreate:undefined,duplicate:manage?a=>{openEdit(a);setEditing(null);setForm(f=>({...f,code:''}));}:undefined,
     rows: filtered, id: (a) => a.id, label: (a) => a.code, open: manage ? openEdit : undefined,
     locked: (_, c) => ['Terisi','Utilisasi','Status'].includes(c) ? 'Kolom “' + c + '” mengikuti catatan tanam di meja ini.' : undefined,
     remove: manage ? {
@@ -134,9 +142,12 @@ export const GrowingAreasPage: React.FC = () => {
         subtitle="Kelola kapasitas lubang, tipe instalasi, dan status verifikasi fisik tiap meja."
         actions={
           can('areas.manage') && (
+            <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void printLabels(tools.selected.length ? tools.selected : tools.view)}>
+              <QrCode className="w-4 h-4" /> Cetak label QR
+            </Button>
             <Button onClick={openCreate}>
               <Plus className="w-4 h-4" /> Tambah Area
-            </Button>
+            </Button></div>
           )
         }
       />
