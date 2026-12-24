@@ -76,8 +76,8 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Daftar menu pindah ke `src/app/layouts/navigation.ts`, panduan tiap halaman ke `src/domain/pageGuides.ts` (panduan yang sudah diubah Pemilik tetap dipakai).
 
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.2.22 (cabang `release/2.2.22`, 6a88c10; deploy Netlify 6b2d676cd0fae238610b0c92), 25 Des 2026 WIB: kurangi stok dari Monitoring dan semai (`src/domain/stockFromWork.ts`), Kirim ke WhatsApp di Pemberitahuan, batas air bawaan dari riset dengan skala PPM 500/700 (`src/domain/researchLimits.ts`), konfirmasi bergaya aplikasi, Website Manager 6926204. Setiap rilis dibangun dengan VITE_SERVER_READY=19 dan VITE_INCIDENT_PHOTOS=1. Rollback: 2.2.21 deploy 6b2d5ca2959567e27272818c; 2.2.20 deploy 6b2d5ab798e22d6e9d5b1436. Server asli `pagifarm-api` versi 20.
-- SQL 0023 (ringkasan pagi) dan `pagifarm-api` dengan tanggal kedaluwarsa terpasang dan diuji di server uji 25 Des 2026. Belum di server asli: pengaman otomatis menahan SQL 0023, jadi menunggu Muhammad menyebut kedua langkah itu sendiri. Setelah `pagifarm-api` terpasang, rilis dengan VITE_SERVER_READY=21. Server lama = commit f21cd8d (sama persis dengan versi 20 yang aktif); perintah batal SQL ada di akhir berkas 0023.
+- Tayang: 2.2.23 (cabang `release/2.2.23`, 84cf111; deploy Netlify 6b2d9521097ba90f5c5b1060), 25 Des 2026 WIB: tanggal kedaluwarsa barang. Server asli `pagifarm-api` versi 21. Setiap rilis dibangun dengan VITE_SERVER_READY=21 dan VITE_INCIDENT_PHOTOS=1. Rollback aplikasi: 2.2.22 deploy 6b2d676cd0fae238610b0c92; 2.2.21 deploy 6b2d5ca2959567e27272818c. Rollback server: bundel commit f21cd8d.
+- SQL 0023 (ringkasan pagi 07.00-08.59 WIB) terpasang di server asli 25 Des 2026, izin Muhammad 24 Des 21:42 UTC dengan syarat: notifikasi lain harus tetap jalan sepanjang hari (`due_messages` = fungsi lama, utuh). Perintah batal di akhir berkas 0023. Saat dipasang belum ada HP yang terdaftar, jadi pengiriman ke HP sungguhan belum terbukti.
 - Data asli tersimpan lewat server 20 pada 24 Des 2026 16:42 UTC (versi data 93), jadi menyimpan ke data asli terbukti jalan.
 - SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.
 - Notifikasi HP lengkap di produksi: SQL 0021, fungsi `pagifarm-push`, jadwal tiap menit. Belum dicoba di iPhone dan HP Android sungguhan.
@@ -88,6 +88,6 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Pemasangan server: `npx -y supabase@latest functions deploy pagifarm-api --project-ref <ref> --no-verify-jwt --use-api --yes` dari repo, setelah `npm run build:edge`; server asli perlu izin Muhammad tiap kali.
 - Langkah 1.5 ditulis dan lulus uji Edge terisolasi (`src/domain/concurrentSave.ts`), terpasang di server uji (v6) 24 Des, dan di server asli sejak 24 Des (`pagifarm-api` versi 20, izin Muhammad 13:15 UTC). Kembali ke versi 19: bundel di commit d94f71e (cabang `release/2.2.18`). Tanpa perubahan aplikasi.
 - Tersisa: 1.3 aplikasi uji coba, 1.4 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
-- Cek 25 Des: cadangan otomatis 02.00 WIB.
+- Cadangan otomatis 02.00 WIB berhasil 25 Des 2026.
 
 - Ukuran data asli 24 Des 2026: 30 ribu huruf dari batas 6 juta. Langkah 1.4 belum mendesak; periksa lagi saat mendekati 2 juta.
