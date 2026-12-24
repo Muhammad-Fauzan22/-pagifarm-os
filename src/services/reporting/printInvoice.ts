@@ -3,7 +3,7 @@ import { db } from '@/repositories/local/db';
 import { INVOICE_PAYMENT, invoicePaymentLines } from '@/domain/invoicePayment';
 import { renderInvoicePdf } from './invoicePdf';
 
-async function loadLogo(): Promise<string | undefined> {
+export async function loadLogo(): Promise<string | undefined> {
   try {
     const response = await fetch('/assets/invoice-logo.png');
     if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return undefined;

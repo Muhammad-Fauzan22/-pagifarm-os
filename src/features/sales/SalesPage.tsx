@@ -1,3 +1,5 @@
+import {buildDeliveryNote,deliveryChoices} from '@/domain/deliveryNote';
+import {printDeliveryNote} from '@/services/reporting/deliveryNotePdf';
 import {Link,useSearchParams} from 'react-router-dom';
 import {findTariff} from '@/domain/commercialWorkflow';
 import type {Customer} from '@/types/entities';
@@ -6,7 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRowTools } from '@/components/ui/useRowTools';
 import { MoreFields } from '@/components/ui/MoreFields';
 import { ReasonField } from '@/components/ui/ReasonField';
-import { FileDown,Files,MessageCircle,Plus,Trash2 } from 'lucide-react';
+import { FileDown,Files,MessageCircle,Plus,Trash2,Truck } from 'lucide-react';
 import { printInvoice } from '@/services/reporting/printInvoice';
 import { SendInvoiceDialog } from '@/features/receivables/SendInvoiceDialog';
 import { GroupInvoiceDialog } from './GroupInvoiceDialog';
@@ -55,6 +57,7 @@ export const SalesPage:React.FC=()=>{
  const openShip=(o:SalesOrder)=>{setError('');setDispatch({order:o,requestId:generateId(),date:getJakartaToday(),targets:o.items.map(i=>i.inventoryItemId??''),quantities:o.items.map((l,i)=>{const left=(l.quantityGrams??0)-salesDispatchedGrams(o,i);return left<=0?'':String(l.priceBasis==='pack'?left/(l.packWeightGrams||1):left/1000);})});};
  const invoiceOf=(o:SalesOrder)=>invoices?.find(i=>o.groupedInvoiceId?i.id===o.groupedInvoiceId:i.salesOrderId===o.id&&!i.billingCancelled);
  const download=async(o:SalesOrder)=>{const invoice=invoiceOf(o);if(!invoice){notify('Invoice pesanan ini belum tersedia.','error');return;}try{await printInvoice({invoice,customer:customers?.find(c=>c.id===o.customerId),orders:orders??[]});}catch(e){notify(e instanceof Error?e.message:'Gagal membuat PDF.','error');}};
+ const deliveryNote=async(o:SalesOrder,entry:number|null)=>{try{await printDeliveryNote(buildDeliveryNote(o,customers?.find(c=>c.id===o.customerId),entry));}catch(e){notify(e instanceof Error?e.message:'Gagal membuat PDF.','error');}};
  const mayInvoice=can('receivables.view'),mayGroup=manage&&can('receivables.manage');
  const fix=(o:SalesOrder)=>manage&&canCorrectSaleDraft(o);
  const saveCell=async(o:SalesOrder,patch:Partial<{customerId:string;orderDate:string;deliveryDate:string;notes:string}>,line?:{at:number;count?:number;price?:number})=>{
@@ -63,7 +66,7 @@ export const SalesPage:React.FC=()=>{
   await correctSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason:CELL_EDIT_REASON,data:{requestId:generateId(),customerId:o.customerId,orderDate:o.orderDate,deliveryDate:o.deliveryDate,items,discountIdr:o.discountIdr,deliveryFeeIdr:o.deliveryFeeIdr,notes:o.notes??'',...patch}},currentUser);
  };
  const tools=useRowTools<SalesOrder>({name:'Penjualan', date:o=>o.orderDate,create:manage?newOrder:undefined,
-  actions:o=>mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)},{label:'Kirim invoice ke WhatsApp',icon:<MessageCircle size={16}/>,run:()=>{const invoice=invoiceOf(o);if(invoice)setSending({invoice,customer:customers?.find(c=>c.id===o.customerId)});else notify('Invoice pesanan ini belum tersedia.','error');}}]:[],
+  actions:o=>[...(mayInvoice&&o.orderStatus!=='DIBATALKAN'?[{label:o.groupedInvoiceId?'Unduh invoice gabungan (PDF)':'Unduh invoice (PDF)',icon:<FileDown size={16}/>,run:()=>void download(o)},{label:'Kirim invoice ke WhatsApp',icon:<MessageCircle size={16}/>,run:()=>{const invoice=invoiceOf(o);if(invoice)setSending({invoice,customer:customers?.find(c=>c.id===o.customerId)});else notify('Invoice pesanan ini belum tersedia.','error');}}]:[]),...deliveryChoices(o).map(c=>({label:c.label+' (PDF)',icon:<Truck size={16}/>,run:()=>void deliveryNote(o,c.entry)}))],
   bulk:list=>mayGroup&&list.length>1?[{label:'Gabungkan jadi satu invoice',icon:<Files size={16}/>,run:()=>setGrouping(list)}]:[],
   rows,id:o=>o.id,label:o=>o.orderCode,open:openOrder,locked:(o,c)=>c==='Total'&&fix(o)?'Total dihitung otomatis dari jumlah dan harga di kolom Produk.':!fix(o)&&['Tanggal','Pelanggan','Produk','Total','Rencana Kirim','Catatan'].includes(c)?'Pesanan ini sudah dikirim, dibayar, atau digabung ke satu invoice, jadi isinya dikunci.':undefined,editable:o=>manage&&canCorrectSaleDraft(o),
   remove:manage?{note:'Pesanan dan fakturnya dibatalkan lalu hilang dari daftar. Riwayat tetap tersimpan.',blocked:o=>canCorrectSaleDraft(o)?undefined:o.orderStatus==='DIBATALKAN'?'Sudah dibatalkan.':o.groupedInvoiceId?{text:'Pesanan ini masuk invoice gabungan. Pisahkan dulu invoicenya.',to:'/piutang',toLabel:'Buka Piutang'}:o.paymentStatus!=='BELUM_DIBAYAR'?{text:'Pesanan ini sudah dibayar. Batalkan dulu pembayarannya di Riwayat Pembayaran.',to:'/piutang',toLabel:'Buka Piutang'}:'Barangnya sudah dikirim dan stoknya sudah keluar, jadi pesanan ini tidak bisa dihapus.',run:(o,reason)=>cancelSaleDraftTx({id:o.id,expectedUpdatedAt:o.updatedAt,reason},currentUser)}:undefined});
@@ -87,7 +90,7 @@ export const SalesPage:React.FC=()=>{
   catch(err){setError(err instanceof Error?err.message:'Gagal mencatat pengiriman.');}finally{setBusy(false);}
  };
  return <div className="space-y-5">
-  <PageHeader title="Penjualan" subtitle="Klik kanan, atau tekan titik tiga di HP, untuk mengunduh dan mengirim invoice. Centang beberapa pesanan untuk menjadikannya satu invoice." actions={can('sales.manage')&&<Button onClick={newOrder}><Plus className="w-4 h-4"/> Buat Pesanan</Button>}/>
+  <PageHeader title="Penjualan" subtitle="Klik kanan, atau tekan titik tiga di HP, untuk invoice dan surat jalan. Centang beberapa pesanan untuk menjadikannya satu invoice." actions={can('sales.manage')&&<Button onClick={newOrder}><Plus className="w-4 h-4"/> Buat Pesanan</Button>}/>
   {can("receivables.view")&&<Link className="text-forest underline text-sm" to="/piutang">Lihat semua faktur dan pembayaran di Piutang</Link>}
   <div className="flex flex-wrap gap-1.5">{([{k:'VEG',l:'Penjualan Sayur'},{k:'HYDRO',l:'Produk Hidroponik & Margin'}] as const).map(t=><button key={t.k} type="button" onClick={()=>setTab(t.k)} className={'rounded-input px-3 py-1.5 text-xs font-medium border '+(tab===t.k?'bg-forest text-on-brand border-forest':'bg-surface text-ink-secondary border-border hover:bg-canvas')}>{t.l}</button>)}</div>
   {tab==='HYDRO'?<WorktablePanel group="hydro"/>:
