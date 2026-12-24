@@ -228,7 +228,7 @@ export const FarmMapPage: React.FC = () => {
       selectBed(matchedBed);
       requestAnimationFrame(() => {
         const el = mapScrollRef.current?.querySelector(`[data-map-id="${matchedBed.code}"]`);
-        el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        el?.scrollIntoView?.({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
       return;
     }
