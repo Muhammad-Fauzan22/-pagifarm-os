@@ -1,3 +1,5 @@
+import {IncidentPhotos,PhotoPicker} from './IncidentPhotos';
+import {addPhotos,photosAvailable,removeAllPhotos} from './photos';
 import {ManagedRemoveButton} from '@/components/ui/ManagedRemoveButton';
 import {selectableRow} from '@/components/ui/selectableRow';
 import React, { useState, useEffect } from 'react';
@@ -35,6 +37,7 @@ export const IncidentsPage: React.FC = () => {
   const openIncident=(inc:Incident)=>{setSelectedInc(inc);setEditForm({areaId:inc.areaId,title:inc.title,description:inc.description,category:inc.category,riskLevel:inc.riskLevel,affectedPlants:inc.affectedPlants==null?'':String(inc.affectedPlants),responsibleId:inc.responsibleId,deadlineDate:inc.deadlineDate??'',suspectedCause:inc.suspectedCause??'',correctiveAction:inc.correctiveAction??'',status:inc.status});setStatusNote('');setError('');};
   const [statusNote, setStatusNote] = useState('');
   const [error, setError] = useState('');
+  const [photos, setPhotos] = useState<File[]>([]);
   const [form, setForm] = useState({
     areaId: '',
     category: 'KUALITAS_AIR_DAN_NUTRISI' as IncidentCategory,
@@ -77,7 +80,22 @@ export const IncidentsPage: React.FC = () => {
       setError(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
       return;
     }
-    if (isCloud) { try { await cloudCommand('createIncident', [parsed.data]); notify('Temuan tersimpan.'); setModalOpen(false); } catch (e) { setError((e as Error).message); } return; }
+    if (busy) return;
+    if (isCloud) {
+      setBusy(true);
+      try {
+        const before = new Set((await db.incidents.toArray()).map(i => i.id));
+        await cloudCommand('createIncident', [parsed.data]);
+        let failed = photos.length;
+        if (photos.length) {
+          const made = (await db.incidents.toArray()).find(i => !before.has(i.id) && i.reporterId === currentUser.id && i.title === parsed.data.title);
+          if (made) failed = await addPhotos(made.id, photos).catch(() => photos.length);
+        }
+        if (failed) notify(`Temuan tersimpan, tetapi ${failed} foto gagal diunggah. Buka temuannya untuk menambahkan lagi.`, 'error'); else notify('Temuan tersimpan.');
+        setPhotos([]); setModalOpen(false);
+      } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      return;
+    }
     const nowIso = new Date().toISOString();
     const id = generateId();
     const count = await db.incidents.count();
@@ -148,6 +166,7 @@ export const IncidentsPage: React.FC = () => {
                 deadlineDate: '',
               });
               setError('');
+              setPhotos([]);
               setModalOpen(true);
             }}
           >
@@ -207,13 +226,13 @@ export const IncidentsPage: React.FC = () => {
                 onClick={()=>openIncident(inc)}
               >
                 Edit / Detail
-              </Button>{can("incidents.manage")&&<ManagedRemoveButton kind="incident" id={inc.id} expectedUpdatedAt={inc.updatedAt??inc.createdAt} label={inc.incidentCode} />}
+              </Button>{can("incidents.manage")&&<ManagedRemoveButton kind="incident" id={inc.id} expectedUpdatedAt={inc.updatedAt??inc.createdAt} label={inc.incidentCode} onRemoved={photosAvailable?()=>removeAllPhotos(inc.id):undefined} />}
             </div>
           </Card></div>
         ))}
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Laporkan Temuan Baru">
+      <Modal open={modalOpen} onClose={() => { if (!busy) setModalOpen(false); }} title="Laporkan Temuan Baru">
         <form onSubmit={handleCreate} className="space-y-4">
           {error && <ErrorBanner message={error} />}
           <div className="grid grid-cols-2 gap-3">
@@ -257,10 +276,10 @@ export const IncidentsPage: React.FC = () => {
             options={staff.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.fullName }))}
           />
           <Input label="Batas tindak lanjut (opsional)" type="date" value={form.deadlineDate} onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })} />
-          <p className="text-xs text-ink-secondary">Lampiran foto privat belum tersedia. Catat kondisi aktual pada deskripsi.</p>
+          {photosAvailable && <PhotoPicker files={photos} onChange={setPhotos} disabled={busy} />}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit">Kirim Laporan</Button>
+            <Button type="submit" disabled={busy}>{busy ? 'Mengirim…' : 'Kirim Laporan'}</Button>
           </div>
         </form>
       </Modal>
@@ -272,6 +291,7 @@ export const IncidentsPage: React.FC = () => {
               <div className="font-semibold text-ink">{selectedInc.title}</div>
               <p className="text-ink-secondary mt-1">{selectedInc.description}</p>
             </div>
+            {photosAvailable && <IncidentPhotos key={selectedInc.id} incidentId={selectedInc.id} canAdd={can('incidents.manage') || [selectedInc.reporterId, selectedInc.responsibleId].includes(currentUser.id)} />}
             {can('incidents.manage')&&<form onSubmit={handleUpdateStatus} className="space-y-3 border-t border-line pt-3">
               {error&&<ErrorBanner message={error}/>}
               <Input label="Judul temuan" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} disabled={busy} required/>
