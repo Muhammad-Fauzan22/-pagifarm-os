@@ -1206,12 +1206,12 @@ export const FarmMapPage: React.FC = () => {
                           Estimasi Panen:{' '}
                           {formatDateShort(activeCycle.originalEstimatedHarvestDate)}
                         </div>
-                        <div>
+                        {can('harvest.view') && <div>
                           Sisa Estimasi Neto:{' '}
                           {activeCycle.originalEstimatedNetGrams !== null
                             ? formatKg((forecastRemaining(activeCycle,harvestsForForecast??[])??0) / 1000)
                             : 'Data belum lengkap'}
-                        </div>
+                        </div>}
                         <div>
                           PIC: {staffById.get(activeCycle.responsibleId)?.fullName ?? '—'}
                         </div>
@@ -1238,9 +1238,9 @@ export const FarmMapPage: React.FC = () => {
                   </div>
 
                   <div className="border-t border-line pt-3 space-y-2">
-                    <div className="text-xs text-ink-secondary">
+                    {can('incidents.view') && <div className="text-xs text-ink-secondary">
                       Temuan aktif: <strong className="text-ink">{openIncs.length}</strong>
-                    </div>
+                    </div>}
 
                     <div className="grid grid-cols-2 gap-2">
                       <Button

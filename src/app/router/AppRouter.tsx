@@ -51,7 +51,7 @@ const guard = (path: string, moduleName: string, element: React.ReactElement) =>
 );
 
 export const AppRouter: React.FC = () => {
-  const { isReady, dataMode, isAuthenticated, needsOwnerSetup } = useApp();
+  const { isReady, dataMode, isAuthenticated, fieldCopyAt, needsOwnerSetup } = useApp();
   const supaStatus = getSupabaseProductionStatus();
   useEffect(() => {
     if (!isAuthenticated || dataMode !== 'supabase' || !navigator.onLine) return;
@@ -100,7 +100,7 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/" element={guard('/', 'Beranda', <DashboardPage />)} />
+            <Route path="/" element={fieldCopyAt ? <Navigate to="/monitoring?tampilan=putaran" replace /> : guard('/', 'Beranda', <DashboardPage />)} />
             <Route path="/peta-kebun" element={guard('/peta-kebun', 'Peta Kebun', <FarmMapPage />)} />
             <Route path="/meja/:id" element={<AreaDetailPage />} />
             <Route path="/area-tanam" element={guard('/area-tanam', 'Data Kebun', <GrowingAreasPage />)} />

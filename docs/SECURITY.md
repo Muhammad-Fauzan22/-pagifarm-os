@@ -28,6 +28,11 @@ Sandbox ini berjalan offline tanpa akses ke registry npm, sehingga upgrade mayor
 | `react-router-dom` / `react-router` | `high` (`6.0.0 - 7.18.2`) | Upgrade mayor ke `react-router-dom@>=7.18.8` | Aplikasi SPA client-side tanpa SSR hydration `deserializeErrors()`; rute internal terikat `HashRouter`/`BrowserRouter` lokal tanpa redirect ke URL eksternal dinamis. | Sebelum rilis produksi |
 | `zod` | `high` (`<4.6.6`) | Upgrade mayor ke `zod@>=4.6.7` | Validasi form sisi klien dengan payload kecil; tidak menerima koleksi tak terbatas dari internet publik. | Sebelum rilis produksi |
 
+## Data yang Disimpan di Perangkat (mode server)
+- Data lengkap hanya berada di memori dan hilang saat aplikasi ditutup.
+- Pengecualian atas izin Muhammad (25 Des 2026): salinan meja, tanaman, dan monitoring 30 hari di IndexedDB `PagiFarmOS_SalinanKebun`, dengan daftar kolom tetap di `src/repositories/cloud/fieldCopy.ts`. Pelanggan, penjualan, dan keuangan tidak boleh ditambahkan tanpa izin baru.
+- Salinan terikat pada satu akun, berlaku 3 hari, dan dihapus saat keluar, ganti akun, atau ditolak server. Isinya tidak dienkripsi, jadi HP bersama tetap perlu kunci layar. Akun yang dinonaktifkan masih bisa melihat salinan di HP yang belum terhubung sampai 3 hari.
+
 ## Risiko yang Masih Memerlukan Verifikasi Live
 1. Menjalankan `supabase db reset --local` dan `supabase/tests/rls_smoke_test.sql` (sudah ditambahkan sebagai job CI `rls-verify` di `.github/workflows/ci.yml`).
 2. Pengujian penetrasi RLS terhadap proyek Supabase staging/produksi.

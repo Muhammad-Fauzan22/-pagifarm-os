@@ -6,6 +6,7 @@ import { appEnv } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase';
 import { db } from '@/repositories/local/db';
 import type { StaffProfile } from '@/types/entities';
+import { buildFieldCopy, copyUsable, readCopy, removeCopy, touchCopy, writeCopy } from './fieldCopy';
 
 export const isCloud = appEnv.dataMode === 'supabase';
 type CloudResponse = { user: StaffProfile; data?: Record<string, unknown[]>; version: number; snapshotAt?: string; result?: unknown; error?: string };
@@ -48,7 +49,32 @@ function invalidate() {
   snapshotAt = undefined;
   userListener?.(null);
 }
+/** Akun pada sesi yang tersimpan. Dibaca langsung karena SDK menunggu server bila tokennya perlu diperbarui. */
+function storedSessionUser(): string | null {
+  try {
+    const raw = localStorage.getItem('sb-' + new URL(appEnv.supabaseUrl).hostname.split('.')[0] + '-auth-token');
+    const id = raw ? JSON.parse(raw)?.user?.id : null;
+    return typeof id === 'string' ? id : null;
+  } catch { return null; }
+}
+/**
+ * Memuat salinan data kebun ke memori ketika server belum bisa dihubungi. Null bila tidak ada salinan yang boleh dibuka.
+ * Menyimpan tetap lewat server, jadi hak akses tetap diperiksa di sana.
+ */
+export async function openFieldCopy(): Promise<{ user: StaffProfile; at: string } | null> {
+  if (isSignoutPending()) return null;
+  const started = generation, copy = await readCopy(), user = storedSessionUser();
+  if (!copy || started !== generation || (identity !== undefined && identity !== user)) return null;
+  if (!copyUsable(copy, user)) { await removeCopy(); return null; }
+  if (version === -1) await db.transaction('rw', db.tables, async () => {
+    for (const t of db.tables) { await t.clear(); const rows = copy.data[t.name]; if (rows?.length) await t.bulkPut(rows); }
+  });
+  if (started !== generation || storedSessionUser() !== copy.user) { await clearTables(); return null; }
+  identity = copy.user;
+  return { user: copy.profile, at: copy.at };
+}
 async function clearTables() {
+  await removeCopy();
   await db.transaction('rw', db.tables, async () => { for (const t of db.tables) await t.clear(); });
 }
 async function invalidateAndClear() {
@@ -59,6 +85,8 @@ async function invalidateAndClear() {
 /** SDK events may run with an auth lock held. Never await SDK calls inside this callback. */
 export function observeCloudAuth() {
   const { data: { subscription } } = cloudClient().auth.onAuthStateChange((event, session) => {
+    // Saat jaringan putus SDK melaporkan sesi awal kosong walau sesinya masih tersimpan. Itu bukan keluar akun.
+    if (event === 'INITIAL_SESSION' && !session && identity !== undefined && storedSessionUser() === identity) return;
     if (event === 'SIGNED_OUT' || (identity !== undefined && session?.user.id !== identity)) {
       invalidate(); // immediately hide the old session and reject pending responses
       void enqueue(clearTables).catch(() => undefined);
@@ -125,6 +153,9 @@ async function request(command: string, args: unknown[] = []): Promise<CloudResp
   snapshotAt = payload.snapshotAt ?? snapshotAt;
   if(readSync()==='Memuat')setSync('Terhubung');
   syncedAt = new Date().toISOString();
+  if (payload.data) await writeCopy(buildFieldCopy(payload.user, payload.data as Record<string, unknown[]>, syncedAt));
+  else await touchCopy(userId, syncedAt);
+  if (generation !== requestGeneration) { await removeCopy(); throw sessionChanged(); }
   userListener?.(payload.user);
   return payload;
 }
@@ -150,6 +181,8 @@ export async function cloudCommand<T>(command: string, args: unknown[]): Promise
     const reading=['cmsPrepareImage','cmsRead','cmsHistory'].includes(command);
     setSync(reading?'Memuat':'Menyimpan');
     try {
+      // Dibuka dari salinan: muat data server dulu, karena server memerlukan versi yang benar sebelum menyimpan.
+      if(version===-1&&identity!==undefined){await request('snapshot');if(requestedGeneration!==generation)throw sessionChanged();}
       const data=await request(command,args);
       setSync(reading?'Terhubung':'Tersimpan');
       return data.result as T;
