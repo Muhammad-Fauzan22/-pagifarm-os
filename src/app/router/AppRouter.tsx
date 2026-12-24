@@ -89,11 +89,11 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/" element={guard('/', 'Dashboard', <DashboardPage />)} />
+            <Route path="/" element={guard('/', 'Beranda', <DashboardPage />)} />
             <Route path="/peta-kebun" element={guard('/peta-kebun', 'Peta Kebun', <FarmMapPage />)} />
             <Route path="/meja/:id" element={<AreaDetailPage />} />
             <Route path="/area-tanam" element={guard('/area-tanam', 'Data Kebun', <GrowingAreasPage />)} />
-            <Route path="/komoditas" element={guard('/komoditas', 'Master Komoditas', <CropsPage />)} />
+            <Route path="/komoditas" element={guard('/komoditas', 'Komoditas', <CropsPage />)} />
             <Route path="/persemaian" element={guard('/persemaian', 'Persemaian', <NurseryPage />)} />
             <Route path="/penanaman" element={guard('/penanaman', 'Penanaman', <PlantingPage />)} />
             <Route path="/estimasi-panen" element={guard('/estimasi-panen', 'Estimasi Panen', <ForecastingPage />)} />
@@ -116,9 +116,9 @@ export const AppRouter: React.FC = () => {
             <Route path="/laporan" element={guard('/laporan', 'Laporan', <ReportsPage />)} />
             <Route path="/impor" element={guard('/impor', 'Impor Data', <ImportPage />)} />
             <Route path="/riwayat-aktivitas" element={guard('/riwayat-aktivitas', 'Riwayat Aktivitas', <AuditPage />)} />
-            <Route path="/pengguna" element={guard('/pengguna', 'Manajemen Pengguna', <UsersPage />)} />
-            <Route path="/website" element={guard('/website', 'Website Manager', <WebsiteManagerPage />)} />
-            <Route path="/pengaturan" element={guard('/pengaturan', 'Pengaturan Sistem', <SettingsPage />)} />
+            <Route path="/pengguna" element={guard('/pengguna', 'Pengguna', <UsersPage />)} />
+            <Route path="/website" element={guard('/website', 'Website', <WebsiteManagerPage />)} />
+            <Route path="/pengaturan" element={guard('/pengaturan', 'Pengaturan', <SettingsPage />)} />
             <Route path="/pengaturan/instalasi" element={guard('/pengaturan/instalasi', 'Instalasi Aplikasi', <InstallationPage />)} />
             <Route path="/notifikasi" element={guard('/notifikasi', 'Notifikasi', <NotificationsPage />)} />
             <Route path="*" element={<Navigate to="/" replace />} />

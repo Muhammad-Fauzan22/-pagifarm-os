@@ -67,7 +67,7 @@ export const ForecastingPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Estimasi Panen (Deterministik)"
+        title="Estimasi Panen"
         subtitle="Dihitung dari jumlah tanaman × persentase hidup × bobot target, lalu dikurangi susut."
         actions={
           <div className="w-48">

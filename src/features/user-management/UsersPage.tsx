@@ -88,7 +88,7 @@ const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                 <button
                   type="button"
                   onClick={() => toggleGroup(keys)}
-                  className="text-[11px] font-medium text-forest hover:underline"
+                  className="text-xs font-medium text-forest hover:underline"
                 >
                   {allChecked ? 'Hapus semua' : `Pilih semua (${activeCount}/${keys.length})`}
                 </button>
@@ -107,8 +107,8 @@ const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                       className="mt-0.5 rounded border-line text-forest focus:ring-forest"
                     />
                     <span className="leading-tight">
-                      <span className="font-medium text-ink block">{item.label} <span className="font-normal text-[10px] text-ink-muted">{item.key.endsWith(".view")?"· Lihat":item.key.endsWith(".manage")||item.key.endsWith(".create")||item.key.endsWith(".record")?"· Isi/kelola":"· Aksi"}</span></span>
-                      <span className="text-[11px] text-ink-muted block">{item.description}</span>
+                      <span className="font-medium text-ink block">{item.label} <span className="font-normal text-xs text-ink-muted">{item.key.endsWith(".view")?"· Lihat":item.key.endsWith(".manage")||item.key.endsWith(".create")||item.key.endsWith(".record")?"· Isi/kelola":"· Aksi"}</span></span>
+                      <span className="text-xs text-ink-muted block">{item.description}</span>
                     </span>
                   </label>
                 ))}
@@ -156,7 +156,7 @@ export const UsersPage: React.FC = () => {
     },
   });
 
-  if (!can('users.manage')) return <AccessDenied moduleName="Manajemen Pengguna" />;
+  if (!can('users.manage')) return <AccessDenied moduleName="Pengguna" />;
   if (!staff) return <LoadingState />;
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -244,7 +244,7 @@ export const UsersPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Manajemen Pengguna & Hak Akses"
+        title="Pengguna & Hak Akses"
         subtitle="Akun tim, peran, dan apa saja yang boleh dibuka masing-masing."
         actions={
           <Button size="sm" onClick={() => setShowCreate((v) => !v)}>
@@ -410,7 +410,7 @@ export const UsersPage: React.FC = () => {
                 <tr key={s.id} {...tools.rowProps(s)}>{tools.cell(s)}
                   <td className="px-4 py-2.5">
                     <div className="font-semibold text-ink">{s.fullName}</div>
-                    <div className="text-[11px] text-ink-muted">{s.email}</div>
+                    <div className="text-xs text-ink-muted">{s.email}</div>
                   </td>
                   <td className="px-4 py-2.5 font-mono text-xs text-ink-secondary">
                     {s.username ?? '—'}

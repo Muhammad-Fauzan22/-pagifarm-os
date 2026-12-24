@@ -237,14 +237,14 @@ export const CalendarPage: React.FC = () => {
                       {list.slice(0, 2).map((ev) => (
                         <div
                           key={ev.id}
-                          className="truncate rounded bg-canvas px-1 py-0.5 text-[10px] font-medium text-ink"
+                          className="truncate rounded bg-canvas px-1 py-0.5 text-xs font-medium text-ink"
                           title={ev.title}
                         >
                           {ev.title}
                         </div>
                       ))}
                       {list.length > 2 && (
-                        <div className="text-[10px] text-ink-secondary">+{list.length - 2} lagi</div>
+                        <div className="text-xs text-ink-secondary">+{list.length - 2} lagi</div>
                       )}
                     </div>
                   </>

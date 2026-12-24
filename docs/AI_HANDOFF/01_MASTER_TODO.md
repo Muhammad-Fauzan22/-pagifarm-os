@@ -10,6 +10,7 @@
 - [ ] Semua fitur OS harus bisa dipakai pada HP dan desktop; feedback milestone awal. Dua perangkat telah dilaporkan memasang aplikasi, uji update soft/hard yang tidak menghilangkan data. Jangan klaim deployed/QA tanpa bukti.
 
 - [x] Laporan tim 23 Des: pesan "belum bisa dihapus" membingungkan (kini bahasa sehari-hari, tombol ke catatan terkait, pilihan hapus sekaligus) dan menu tabel terpotong di HP. [ ] Uji di iPhone asli setelah tayang.
+- [x] 25 Des, dari riset UI/UX: "Kerjakan sekarang" di Beranda, pencarian seluruh aplikasi, kalender klik dua kali, pita batas aman yang bisa diubah, panduan tiap halaman. [ ] Tayangkan dan uji di HP asli.
 - [x] Persingkat Beranda (alamat Kalender membuka Beranda) dan Monitoring di HP.
 
 ## M1 — P1 Invoice Builder (tugas utama berikutnya)

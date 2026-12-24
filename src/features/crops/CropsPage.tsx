@@ -1,5 +1,5 @@
 import { serverReady } from '@/app/serverReady';
-import { cropLimitsSchema } from '@/domain/validation';
+import { checkLimits, LIMITS, limitsOf, saveCropLimits, type LimitKey } from '@/repositories/cropLimits';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { useRowTools } from '@/components/ui/useRowTools';
 import React, { useState } from 'react';
@@ -14,11 +14,7 @@ import { formatNumber } from '@/utils/format';
 import type { CropVariety, VerificationStatus } from '@/types/entities';
 import { Badge, Button, Card, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
-const LIMITS=[['phMin','pH terendah',14,.1],['phMax','pH tertinggi',14,.1],['ppmMin','PPM terendah',10000,1],['ppmMax','PPM tertinggi',10000,1]] as const;
-type LimitKey=typeof LIMITS[number][0];
 const noLimits={phMin:'',phMax:'',ppmMin:'',ppmMax:''};
-const limitsOf=(c:CropVariety)=>({phMin:c.phMin??null,phMax:c.phMax??null,ppmMin:c.ppmMin??null,ppmMax:c.ppmMax??null});
-const checkLimits=(v:Record<LimitKey,number|null>)=>{const r=cropLimitsSchema.safeParse(v);if(!r.success)throw new Error(r.error.issues[0].message);return v;};
 
 export const CropsPage: React.FC = () => {
   const { can, notify, currentUser } = useApp();
@@ -69,8 +65,8 @@ export const CropsPage: React.FC = () => {
   const saveCell=async(c:CropVariety,key:string,raw:string)=>{
     const limit=LIMITS.some(l=>l[0]===key),numeric=limit||['nurseryDays','harvestDays','targetWeightGrams','expectedSurvivalPct','expectedLossPct'].includes(key);
     const value=numeric?(raw.trim()?Number(raw):null):raw.trim();
-    const limits=limit?checkLimits({...limitsOf(c),[key]:value} as Record<LimitKey,number|null>):undefined;
-    const data={...(limits?{limits}:{}),cropName:c.cropName,varietyName:c.varietyName,category:c.category,nurseryDays:c.nurseryDays,harvestDays:c.harvestDays,targetWeightGrams:c.targetWeightGrams,expectedSurvivalPct:c.expectedSurvivalPct,expectedLossPct:c.expectedLossPct,verificationStatus:c.verificationStatus,expectedUpdatedAt:c.updatedAt,...(limit?{}:{[key]:value})};
+    if(limit){await saveCropLimits(c,{...limitsOf(c),[key]:value} as Record<LimitKey,number|null>);notify('Sel komoditas disimpan.');return;}
+    const data={cropName:c.cropName,varietyName:c.varietyName,category:c.category,nurseryDays:c.nurseryDays,harvestDays:c.harvestDays,targetWeightGrams:c.targetWeightGrams,expectedSurvivalPct:c.expectedSurvivalPct,expectedLossPct:c.expectedLossPct,verificationStatus:c.verificationStatus,expectedUpdatedAt:c.updatedAt,[key]:value};
     if(isCloud)await cloudCommand('saveCrop',[c.id,data]);else{const old=await db.crops.get(c.id);if(old?.updatedAt!==c.updatedAt)throw Error('Data telah berubah. Muat ulang.');await db.crops.update(c.id,{[key]:value,updatedAt:new Date().toISOString()});}notify('Sel komoditas disimpan.');
   };
   const handleSave = async (e: React.FormEvent) => {
@@ -117,7 +113,7 @@ export const CropsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Master Komoditas & Varietas"
+        title="Komoditas & Varietas"
         subtitle="Umur panen, bobot, dan jarak tanam tiap sayuran untuk menghitung perkiraan panen. Tanaman yang sudah berjalan tidak ikut berubah."
         actions={
           can('crops.manage') && (

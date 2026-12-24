@@ -37,6 +37,7 @@ import {
 } from '@/domain/farmLayout';
 import { calculateAreaUtilization } from '@/domain/calculations';
 import { emptyMeasurementForm, emptyMonitoringConditions, parseMeasurementForm } from '@/domain/monitoringMeasurements';
+import { cropsOnArea, lastReading, sharedLimits } from '@/domain/waterLimits';
 import { MonitoringMeasurementFields } from '@/features/monitoring/MonitoringMeasurementFields';
 import { MonitoringMeasurementSummary } from '@/features/monitoring/MonitoringMeasurementSummary';
 import {
@@ -66,6 +67,7 @@ export const FarmMapPage: React.FC = () => {
   const harvestsForForecast = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
   const monitoring = useLiveQuery(() => db.monitoringLogs.toArray(), []);
+  const crops = useLiveQuery(() => db.crops.toArray(), []);
   const incidents = useLiveQuery(() => db.incidents.toArray(), []);
   const staff = useLiveQuery(() => db.staff.toArray(), []);
 
@@ -432,19 +434,19 @@ export const FarmMapPage: React.FC = () => {
       {/* Official Layout KPI Strip */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         <Card padding="sm" className="text-center sm:text-left">
-          <div className="text-[11px] sm:text-xs text-ink-muted">Meja produksi</div>
+          <div className="text-xs text-ink-muted">Meja produksi</div>
           <div className="text-xl sm:text-2xl font-bold text-forest tabular-nums">
             {liveProdCount}
           </div>
         </Card>
         <Card padding="sm" className="text-center sm:text-left">
-          <div className="text-[11px] sm:text-xs text-ink-muted">Meja semai B</div>
+          <div className="text-xs text-ink-muted">Meja semai B</div>
           <div className="text-xl sm:text-2xl font-bold text-sky-700 tabular-nums">
             {liveNurseryCount}
           </div>
         </Card>
         <Card padding="sm" className="text-center sm:text-left">
-          <div className="text-[11px] sm:text-xs text-ink-muted">Lubang di legenda</div>
+          <div className="text-xs text-ink-muted">Lubang di legenda</div>
           <div className="text-xl sm:text-2xl font-bold text-ink tabular-nums">
             {formatNumber(liveTotalHoles)}
           </div>
@@ -604,13 +606,13 @@ export const FarmMapPage: React.FC = () => {
                     />
                   ) : (
                     <>
-                      <span className="absolute top-[5.5%] left-[10%] text-[11px] font-bold tracking-widest text-ink-muted pointer-events-none">
+                      <span className="absolute top-[5.5%] left-[10%] text-xs font-bold tracking-widest text-ink-muted pointer-events-none">
                         PAGIFARM / BOGOR
                       </span>
-                      <span className="absolute top-[46%] left-[41%] text-[10px] font-bold tracking-wider text-forest pointer-events-none">
+                      <span className="absolute top-[46%] left-[41%] text-xs font-bold text-forest pointer-events-none">
                         GREENHOUSE · ZONA D
                       </span>
-                      <span className="absolute top-[11%] right-[10%] text-[11px] font-bold text-ink-muted pointer-events-none">
+                      <span className="absolute top-[11%] right-[10%] text-xs font-bold text-ink-muted pointer-events-none">
                         ↑ U
                       </span>
                       {/* Subtle Greenhouse D outline */}
@@ -726,7 +728,7 @@ export const FarmMapPage: React.FC = () => {
                                     {area.code}
                                     {isCheck ? ' ?' : ''}
                                   </span>
-                                  <span className="text-[9px] font-medium opacity-90 mt-0.5">
+                                  <span className="text-xs font-medium opacity-90 mt-0.5">
                                     {capText}
                                   </span>
                                 </>
@@ -822,7 +824,7 @@ export const FarmMapPage: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     Fasilitas Pendukung
                   </div>
                   <h2 className="text-lg font-semibold text-ink">{selectedFacility.name}</h2>
@@ -897,7 +899,7 @@ export const FarmMapPage: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     Zona {selectedArea.zone} · {selectedArea.installationType}
                   </div>
                   <h2 className="text-lg font-semibold text-ink">{selectedArea.name}</h2>
@@ -1010,7 +1012,7 @@ export const FarmMapPage: React.FC = () => {
                     </div>
                     <Badge tone="neutral">Kalkulator</Badge>
                   </div>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-xs text-ink-muted">
                     Asumsi 1 tanaman per lubang. Ubah nilai sesuai kondisi siklus.
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -1079,7 +1081,7 @@ export const FarmMapPage: React.FC = () => {
                       { value: 'SORE', label: 'Sore' },
                     ]}
                   />
-                  <MonitoringMeasurementFields value={monMeasurements} onChange={setMonMeasurements} disabled={saving}/>
+                  <MonitoringMeasurementFields value={monMeasurements} onChange={setMonMeasurements} disabled={saving} guide={{ last: lastReading(monitoring ?? [], selectedArea.id, getJakartaToday()), limits: sharedLimits(cropsOnArea(selectedArea.id, cycles ?? [], crops ?? [])) }}/>
                   <p className="text-xs text-ink-muted">Kondisi pompa dan tanaman yang belum diperiksa tidak diasumsikan sehat/lancar.</p>
                   <div className="flex gap-2">
                     <Button type="submit" size="sm" disabled={saving} className="flex-1">
@@ -1146,7 +1148,7 @@ export const FarmMapPage: React.FC = () => {
                 <>
                   <div className="grid grid-cols-2 gap-2.5 text-sm">
                     <div className="p-2.5 rounded-input bg-canvas border border-line">
-                      <div className="text-[11px] text-ink-muted">Kapasitas Legenda</div>
+                      <div className="text-xs text-ink-muted">Kapasitas Legenda</div>
                       <div className="font-semibold tabular-nums">
                         {selectedArea.capacityHoles !== null
                           ? `${formatNumber(selectedArea.capacityHoles)} lubang`
@@ -1154,7 +1156,7 @@ export const FarmMapPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-input bg-canvas border border-line">
-                      <div className="text-[11px] text-ink-muted">Terisi / Utilisasi</div>
+                      <div className="text-xs text-ink-muted">Terisi / Utilisasi</div>
                       <div className="font-semibold tabular-nums">
                         {formatNumber(selectedArea.occupiedHoles)} (
                         {formatPercent(
@@ -1326,7 +1328,7 @@ export const FarmMapPage: React.FC = () => {
                   key={z}
                   className="rounded-input bg-canvas border border-line px-3 py-2 text-center"
                 >
-                  <div className="text-[11px] text-ink-muted">Zona {z}</div>
+                  <div className="text-xs text-ink-muted">Zona {z}</div>
                   <div className="text-sm font-bold text-ink tabular-nums">
                     {formatNumber(getZoneCapacityTotal(z))}
                   </div>

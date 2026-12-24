@@ -1,0 +1,10 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+const net=vi.hoisted(()=>({calls:[] as unknown[][],fail:''}));
+vi.mock('@/repositories/cloud/client',()=>({isCloud:true,cloudCommand:async(name:string,args:unknown[])=>{net.calls.push([name,args[0]]);if(net.fail===name)throw new Error('jaringan putus');}}));
+vi.mock('@/repositories/local/db',()=>({db:{}}));
+import {saveAgenda} from '@/repositories/agenda';
+beforeEach(()=>{net.calls=[];net.fail='';});
+const input={title:'Baru',date:'2099-01-01',category:'KEBUN' as const};
+it('perubahan disimpan lebih dulu, baru agenda lama dilepas',async()=>{await saveAgenda(input,'qa','lama');expect(net.calls.map(c=>c[0])).toEqual(['saveAgenda','cancelAgenda']);expect(net.calls[1][1]).toBe('lama');});
+it('agenda lama tetap ada bila perubahan gagal disimpan',async()=>{net.fail='saveAgenda';await expect(saveAgenda(input,'qa','lama')).rejects.toThrow('jaringan putus');expect(net.calls.map(c=>c[0])).toEqual(['saveAgenda']);});
+it('memberi tahu bila hanya agenda lama yang gagal dilepas',async()=>{net.fail='cancelAgenda';await expect(saveAgenda(input,'qa','lama')).rejects.toThrow('Perubahan sudah tersimpan');});

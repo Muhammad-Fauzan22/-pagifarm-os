@@ -51,3 +51,14 @@
 | Skrip kenyamanan 26 halaman, laptop dan HP | LULUS; Dashboard laptop 5,2 layar (batas skrip 5) |
 | Jadwal cadangan berjalan sendiri pukul 02.00 WIB | BELUM TERBUKTI, periksa 25 Des |
 | Aplikasi asli setelah login, HP fisik, peran selain Pemilik | BELUM DIUJI |
+
+## 25 Desember 2026 | Beranda, pencarian, grafik, kalender (cabang claude/project-thread-ftginq)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo | LULUS |
+| Unit/regresi | LULUS, 411 tes. Satu tes tabel Monitoring melewati batas 5 detik saat tiga kelompok tes dijalankan bersamaan, lulus saat diulang sendiri |
+| Kenyamanan 26 halaman, laptop dan HP (demo) | LULUS |
+| Browser demo, Owner: klik dua kali agenda, ubah batas aman, pencarian 16 jenis hasil sampai halaman tujuannya | LULUS |
+| Hasil pencarian dan daftar pekerjaan untuk 5 peran hanya menuju halaman yang boleh dibuka | LULUS (unit) |
+| Ubah agenda di mode server: urutan simpan lalu batal, dan saat jaringan putus | LULUS (tiruan server) |
+| Produksi, server asli, HP fisik | BELUM DIUJI |

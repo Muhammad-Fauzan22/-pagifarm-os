@@ -21,7 +21,7 @@ export function HarvestGradeSettings(){
       try{await setHarvestGradeDispositionTx(value,currentUser);setDraft(null);notify('Klasifikasi panen tersimpan.');}
       catch(err){setError(err instanceof Error?err.message:'Gagal menyimpan.');}finally{setBusy(false);}
     }}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{harvestGrades.map(k=><Select key={k} label={gradeLabels[k]} disabled={busy} value={value[k]} options={[{value:'saleable',label:'Layak jual'},{value:'reject',label:'Reject'},{value:'loss',label:'Susut'}]} onChange={e=>setDraft({...value,[k]:e.target.value as GradeDisposition[typeof k]})}/>)}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{harvestGrades.map(k=><Select key={k} label={gradeLabels[k]} disabled={busy} value={value[k]} options={[{value:'saleable',label:'Layak jual'},{value:'reject',label:'Tidak layak'},{value:'loss',label:'Susut'}]} onChange={e=>setDraft({...value,[k]:e.target.value as GradeDisposition[typeof k]})}/>)}</div>
       <Button type="submit" disabled={busy||!draft}>{busy?'Menyimpan…':'Simpan Klasifikasi'}</Button>
     </form>
   </Card>;
