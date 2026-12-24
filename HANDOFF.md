@@ -52,12 +52,13 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.2.16 (cabang `release/2.2.16`, 135602d; deploy Netlify 6b2cf3da8f887d154a09c8ac). Rollback: 2.2.15 deploy 6b2ce49177b8bc7d8b71e6e8, lalu 2.2.14 deploy 6b2cdf369d4096fa067b3442.
+- Tayang: 2.2.17 (cabang `release/2.2.17`, c3e4f10; deploy Netlify 6b2cf5eb79a3a80561ac9531), dibangun dengan VITE_INCIDENT_PHOTOS=1. Rollback: 2.2.16 deploy 6b2cf3da8f887d154a09c8ac.
+- SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.
 - Notifikasi HP lengkap di produksi: SQL 0021, fungsi `pagifarm-push`, jadwal tiap menit. Belum dicoba di iPhone dan HP Android sungguhan.
 - Bagian yang butuh `pagifarm-api` versi 19 (batas aman pH/PPM, suhu/air/cuaca, tugas rutin, hak manajer, profil invoice, retur, langganan, permintaan belanja, template invoice, monitoring tanpa internet) tersembunyi sampai `VITE_SERVER_READY=19` (`src/app/serverReady.ts`). Urutan: Muhammad login Supabase di laptop, `npm run build:edge`, pasang `pagifarm-api`, lalu terbitkan dengan variabel itu.
 - Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
-- Foto temuan (3.6) ada di `feature/invoice-builder`, belum terbit; SQL 0022 ada di server uji tetapi BELUM di produksi. Bagian foto tersembunyi sampai dibangun dengan VITE_INCIDENT_PHOTOS=1; pasang SQL-nya lebih dulu.
 - Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Antrean monitoring hanya bekerja bila aplikasi sudah terbuka saat internet putus.
-- Tersisa: pasang server versi 19 (menunggu login Supabase Muhammad), SQL 0022 di produksi, 1.3 aplikasi uji coba, 1.4 dan 1.5 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
+- Supabase CLI di laptop sudah masuk (dicek 24 Des), jadi login tidak perlu lagi. CLI meminta persetujuan pengguna sebelum `functions deploy ... --yes`; persetujuan server uji dan server asli ditanyakan ke Muhammad 24 Des. Kembali ke versi 18: bundel di commit 86b41e0.
+- Tersisa: pasang server versi 19 (menunggu jawaban itu), 1.3 aplikasi uji coba, 1.4 dan 1.5 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.

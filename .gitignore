@@ -32,3 +32,5 @@ playwright-report/
 
 .env.production
 .netlify/
+
+supabase/.temp/
