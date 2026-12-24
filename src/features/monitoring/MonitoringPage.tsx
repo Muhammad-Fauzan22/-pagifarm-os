@@ -1,3 +1,4 @@
+import {Tabs} from '@/components/ui/Tabs';
 import { saveMonitoring, usePending } from './outbox';
 import { PendingMonitoringCard } from './PendingMonitoring';
 import { serverReady } from '@/app/serverReady';
@@ -178,7 +179,7 @@ export const MonitoringPage: React.FC = () => {
       />
 
       <PendingMonitoringCard areas={areas} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan monitoring">{([['putaran', 'Putaran hari ini'], ['catatan', 'Catatan harian'], ['rekap', 'Rekap semua meja'], ['grafik', 'Grafik per meja']] as const).map(([key, text]) => <Button key={key} variant={view === key ? 'primary' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{text}</Button>)}</div>
+      <Tabs label="Tampilan monitoring" value={view} onChange={setView} options={[{ k: 'putaran', l: 'Putaran hari ini' }, { k: 'catatan', l: 'Catatan harian' }, { k: 'rekap', l: 'Semua meja' }, { k: 'grafik', l: 'Grafik per meja' }]} />
       <div className="w-full sm:w-56"><Select label="Area" value={areaFilter} onChange={e => { setAreaFilter(e.target.value); setPage(0); }} options={[{ value: '', label: 'Semua area' }, ...areas.map(a => ({ value: a.id, label: a.code }))]} /></div>
       {view === 'putaran' && <RoundBoard areas={areaFilter ? areas.filter(a => a.id === areaFilter) : areas} cycles={cycles} logs={logs} waiting={pending.map(p => p.input)} conditions={conditions} shift={currentShift()} onRecord={record} mayRecord={can('monitoring.record')} />}
       {view === 'rekap' && <MonitoringRecapPanel areaFilter={areaFilter} onOpen={id => { setChartArea(id); setView('grafik'); window.scrollTo({ top: 0 }); }} />}

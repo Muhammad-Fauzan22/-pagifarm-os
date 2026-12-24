@@ -66,7 +66,7 @@ const pages:[string,ReactElement,string[]][]=[
 ];
 it.each(pages)('%s: setiap sel bisa diketik atau menjelaskan alasannya, tanpa formulir',async(_name,page,expected)=>{
  render(<MemoryRouter>{page}</MemoryRouter>);
- if(_name==='Pelatihan')fireEvent.click(await screen.findByRole('button',{name:'Terlaksana & Bisdev'}));
+ if(_name==='Pelatihan')fireEvent.click(await screen.findByRole('button',{name:'Sudah terlaksana'}));
  await waitFor(()=>expect(document.querySelector('table')).not.toBeNull());
  if(expected.length)await waitFor(()=>expect(document.querySelector('tbody tr[data-row-id]')).not.toBeNull());
  const typed=new Set<string>(),report:string[]=[];

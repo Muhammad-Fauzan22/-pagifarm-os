@@ -91,3 +91,13 @@
 | Tangkapan layar 24 menu dan 12 formulir di ukuran HP (demo) | Dilihat, tidak ada yang terpotong |
 | Browser mode server dengan server tiruan: masuk, tanpa internet, kirim catatan tertunda, ditolak server | LULUS |
 | Produksi, server asli, HP fisik | BELUM DIUJI |
+
+## 25 Desember 2026 | putaran ringkas UI/UX
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, build mode server | LULUS |
+| Unit/regresi | LULUS, 459 tes |
+| qa:kenyamanan | LULUS, 26 halaman di laptop dan HP |
+| Buka tanpa internet, server tiruan | LULUS |
+| Panjang halaman HP (data contoh): Beranda 4304 ke 2681 px, Pengaturan 3923 ke 1025 px | Diukur |
+| Server asli dengan akun asli, HP fisik | BELUM DIUJI |

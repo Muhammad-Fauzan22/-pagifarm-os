@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom';
+import {Tabs} from '@/components/ui/Tabs';
 import { ALL_DATES, inDateRange, type DateRange } from '@/domain/dateRange';
 import {InvoiceEditorDialog} from './InvoiceEditorDialog';
 import {FileDown,MessageCircle,Pencil,Send,Wallet} from 'lucide-react';
@@ -7,7 +9,7 @@ import {SendInvoiceDialog} from './SendInvoiceDialog';
 import {resolveAccount} from '@/domain/commercialWorkflow';
 import { INVOICE_PAYMENT, invoicePaymentLines, whatsAppLink } from '@/domain/invoicePayment';
 import { useRowTools } from '@/components/ui/useRowTools';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
 import { recordCustomerPaymentTx,reverseCustomerPaymentTx,cancelSaleDraftTx,splitInvoiceGroupTx } from '@/repositories/local/store';
@@ -115,6 +117,18 @@ export const ReceivablesPage: React.FC = () => {
     } : undefined,
   });
 
+  const [params, setParams] = useSearchParams();
+  // Hasil pencarian invoice bisa berupa invoice lunas, jadi dibuka di daftar yang memuat semuanya.
+  const tab = (['tagihan', 'invoice', 'pembayaran'] as const).find((k) => k === params.get('bagian')) ?? (params.get('cari') ? 'invoice' : 'tagihan');
+  const openTab = (k: 'tagihan' | 'invoice' | 'pembayaran') => setParams({ bagian: k }, { replace: true });
+  const payId = params.get('bayar');
+  const toPay = payId && manage ? invoices?.find((i) => i.id === payId) : undefined;
+  useEffect(() => {
+    if (!payId || !invoices) return;
+    if (toPay && calculateOutstandingReceivable(toPay) > 0) openPay(toPay);
+    const next = new URLSearchParams(params); next.delete('bayar'); setParams(next, { replace: true });
+  }, [payId, invoices]); // eslint-disable-line react-hooks/exhaustive-deps -- tautan bayar dipakai sekali
+
   if (!can('receivables.view')) return <AccessDenied moduleName="Piutang" />;
   if (!invoices || !customers || !accounts || !payments) return <LoadingState />;
 
@@ -151,13 +165,14 @@ export const ReceivablesPage: React.FC = () => {
         subtitle="Klik kanan, atau tekan titik tiga di HP, untuk mencatat pembayaran serta mengunduh atau mengirim invoice."
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <KpiCard label="Belum dibayar" value={formatCurrency(totalOutstanding)} tone={totalOutstanding > 0 ? 'warning' : 'success'} />
+      <div className="grid grid-cols-2 gap-3">
+        <KpiCard label="Belum dibayar" value={formatCurrency(totalOutstanding)} sublabel={dated.length + ' faktur'} tone={totalOutstanding > 0 ? 'warning' : 'success'} />
         <KpiCard label="Lewat jatuh tempo" value={formatCurrency(totalOverdue)} sublabel={dated.filter(isLate).length + ' faktur'} tone={totalOverdue > 0 ? 'danger' : 'success'} active={lateOnly} onClick={() => setLateOnly(!lateOnly)} />
-        <KpiCard label="Belum lunas" value={`${dated.length} faktur`} />
       </div>
 
-      <Card padding="none" className="overflow-x-auto">
+      <Tabs label="Bagian piutang" value={tab} onChange={openTab} options={[{ k: 'tagihan', l: 'Belum lunas' }, { k: 'invoice', l: 'Semua invoice' }, { k: 'pembayaran', l: 'Riwayat pembayaran' }]} />
+
+      {tab === 'tagihan' && <Card padding="none" className="overflow-x-auto">
         {billTools.bar}{billTools.cards(({ invoice: i, outstanding, aging, due }) => ({ title: custById.get(i.customerId)?.name ?? i.invoiceNumber, amount: formatCurrency(outstanding), detail: `${i.invoiceNumber} · jatuh tempo ${formatDateShort(due)}`, badges: <Badge tone={aging === 'BELUM_JATUH_TEMPO' ? 'info' : 'danger'}>{AGING_BUCKET_LABELS[aging]}</Badge>, action: manage && <Button size="sm" variant="outline" onClick={() => openPay(i)}>Catat pembayaran</Button> }))}<table className="w-full text-sm">
           <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">
             <tr>{billTools.head}
@@ -198,12 +213,12 @@ export const ReceivablesPage: React.FC = () => {
             )}
           </tbody>
         </table>
-      </Card>
+      </Card>}
 
-      <InvoiceTools/>
-      <Card padding="none" className="overflow-x-auto"><div className="p-4 font-semibold sticky left-0">Riwayat Pembayaran</div>{paymentTools.bar}{paymentTools.cards(p=>{const i=invoices.find(x=>x.id===p.invoiceId);return {title:custById.get(i?.customerId??'')?.name??p.paymentCode,amount:formatCurrency(p.amountIdr),detail:(i?.invoiceNumber??'—')+' · '+formatDateShort(p.paymentDate),badges:p.reversedAt&&<Badge tone="warning">Dibatalkan</Badge>};})}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{paymentTools.head}{['Kode','Faktur','Tanggal','Nominal','Status'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}{paymentTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{paymentTools.view.map(p=><tr key={p.id} {...paymentTools.rowProps(p)}>{paymentTools.cell(p)}
+      {tab === 'invoice' && <InvoiceTools/>}
+      {tab === 'pembayaran' && <Card padding="none" className="overflow-x-auto">{paymentTools.bar}{paymentTools.cards(p=>{const i=invoices.find(x=>x.id===p.invoiceId);return {title:custById.get(i?.customerId??'')?.name??p.paymentCode,amount:formatCurrency(p.amountIdr),detail:(i?.invoiceNumber??'—')+' · '+formatDateShort(p.paymentDate),badges:p.reversedAt&&<Badge tone="warning">Dibatalkan</Badge>};})}<table className="w-full text-sm"><thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{paymentTools.head}{['Kode','Faktur','Tanggal','Nominal','Status'].map(x=><th key={x} className="px-4 py-3 text-left">{x}</th>)}{paymentTools.menuHead}</tr></thead><tbody className="divide-y divide-line">{paymentTools.view.map(p=><tr key={p.id} {...paymentTools.rowProps(p)}>{paymentTools.cell(p)}
       <td className="px-4 py-3">{p.paymentCode}</td><td className="px-4 py-3">{invoices.find(i=>i.id===p.invoiceId)?.invoiceNumber??'—'}</td><td className="px-4 py-3">{formatDateShort(p.paymentDate)}</td><td className="px-4 py-3">{formatCurrency(p.amountIdr)}</td><td className="px-4 py-3"><Badge tone={p.reversedAt?'warning':'success'}>{p.reversedAt?'Dibatalkan':'Tercatat'}</Badge></td>{paymentTools.menuCell(p)}
-      </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>
+      </tr>)}{!payments.length&&<tr><td colSpan={7} className="p-4 text-ink-secondary">Belum ada pembayaran.</td></tr>}</tbody></table></Card>}
       {billTools.overlay}{paymentTools.overlay}
       {shaping && <InvoiceEditorDialog invoice={shaping} customer={custById.get(shaping.customerId)} onClose={() => setShaping(null)} />}
       {sending && <SendInvoiceDialog invoice={sending} customer={custById.get(sending.customerId)} onClose={() => setSending(null)} />}

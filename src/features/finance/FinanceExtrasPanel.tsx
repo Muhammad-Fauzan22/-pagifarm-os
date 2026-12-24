@@ -164,7 +164,7 @@ export const WeeklyPayrollPanel: React.FC = () => {
                       min="0"
                       value={r.weeklyRateIdr}
                       onChange={(e) => persist(rows.map((x) => x.id === r.id ? { ...x, weeklyRateIdr: Math.max(0, Math.round(Number(e.target.value) || 0)) } : x))}
-                      className="w-28 rounded border border-border px-2 py-1 text-right text-xs"
+                      className="w-28 rounded border border-line px-2 py-1 text-right text-xs"
                     />
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
@@ -173,7 +173,7 @@ export const WeeklyPayrollPanel: React.FC = () => {
                       min="0"
                       value={r.weeks}
                       onChange={(e) => persist(rows.map((x) => x.id === r.id ? { ...x, weeks: Math.max(0, Number(e.target.value) || 0) } : x))}
-                      className="w-16 rounded border border-border px-2 py-1 text-right text-xs"
+                      className="w-16 rounded border border-line px-2 py-1 text-right text-xs"
                     />
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
@@ -182,7 +182,7 @@ export const WeeklyPayrollPanel: React.FC = () => {
                       min="0"
                       value={r.bonusIdr}
                       onChange={(e) => persist(rows.map((x) => x.id === r.id ? { ...x, bonusIdr: Math.max(0, Math.round(Number(e.target.value) || 0)) } : x))}
-                      className="w-24 rounded border border-border px-2 py-1 text-right text-xs"
+                      className="w-24 rounded border border-line px-2 py-1 text-right text-xs"
                     />
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums font-semibold">{formatCurrency(subtotal)}</td>

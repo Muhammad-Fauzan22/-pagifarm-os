@@ -180,3 +180,24 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 /* Formulir panjang di HP: tombol simpan selalu terlihat di bawah. */
 @media(max-width:639px){.pf-modal-body form>.flex.justify-end:last-child{position:sticky;bottom:calc(-1*max(1rem,env(safe-area-inset-bottom)));z-index:5;margin-inline:-1rem;margin-bottom:calc(-1*max(1rem,env(safe-area-inset-bottom)));padding:.6rem 1rem max(.8rem,env(safe-area-inset-bottom));background:var(--pf-surface);border-top:1px solid var(--pf-line)}}
+
+/* HP: pilihan bagian satu baris yang bisa digeser. */
+@media(max-width:639px){.pf-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-1rem;padding-inline:1rem;overscroll-behavior-inline:contain}.pf-tabs::-webkit-scrollbar{display:none}.pf-tabs>*{flex:none;white-space:nowrap;min-height:44px}}
+/* HP: kartu mengikuti gulungan halaman, tidak punya gulungan sendiri di dalamnya. */
+.pf-app main :is(.overflow-x-auto,.overflow-auto):has(>.pf-cards){max-height:none;overflow:clip}
+.pf-app main :has(>.pf-cards)>.pf-grid-bar{position:static}
+
+/* Tema gelap: latar status ikut gelap supaya tulisannya tetap terbaca. */
+[data-theme="dark"] :is(.bg-red-50,.bg-red-50\/40){background-color:color-mix(in oklab,var(--pf-status-danger) 14%,var(--pf-surface))}
+[data-theme="dark"] :is(.bg-amber-50,.bg-amber-50\/40,.bg-amber-100){background-color:color-mix(in oklab,var(--pf-status-warning) 14%,var(--pf-surface))}
+[data-theme="dark"] :is(.bg-emerald-50,.bg-emerald-50\/40){background-color:color-mix(in oklab,var(--pf-status-success) 14%,var(--pf-surface))}
+[data-theme="dark"] :is(.bg-blue-50,.bg-sky-50){background-color:color-mix(in oklab,var(--pf-status-info) 14%,var(--pf-surface))}
+[data-theme="dark"] .border-red-200{border-color:color-mix(in oklab,var(--pf-status-danger) 40%,var(--pf-surface))}
+[data-theme="dark"] :is(.border-amber-200,.border-amber-300){border-color:color-mix(in oklab,var(--pf-status-warning) 40%,var(--pf-surface))}
+[data-theme="dark"] .border-emerald-200{border-color:color-mix(in oklab,var(--pf-status-success) 40%,var(--pf-surface))}
+[data-theme="dark"] :is(.border-blue-200,.border-sky-200){border-color:color-mix(in oklab,var(--pf-status-info) 40%,var(--pf-surface))}
+[data-theme="dark"] :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900){color:var(--pf-status-warning)}
+[data-theme="dark"] :is(.text-red-600,.text-red-700){color:var(--pf-status-danger)}
+[data-theme="dark"] .text-emerald-900{color:var(--pf-status-success)}
+[data-theme="dark"] .text-sky-700{color:var(--pf-status-info)}
+.recharts-default-tooltip{background:var(--pf-surface)!important;border-color:var(--pf-line)!important;color:var(--pf-ink)}

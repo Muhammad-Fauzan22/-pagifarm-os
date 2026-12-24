@@ -56,5 +56,6 @@
 - [x] Rekening, kontak, dan penanda tangan invoice di Pengaturan; nomor invoice PF-YYMMDD-001 (di kode, belum tayang).
 - [x] Rekap monitoring semua meja; tabel dengan klik kanan dan edit dobel klik (di kode, belum tayang).
 - [x] 25 Des, semua "Pelajaran untuk PagiFarm" dikerjakan. Tayang di 2.2.20. [ ] Pemilik mengisi langkah pH/PPM, pasang stiker QR.
-- [x] 25 Des, salinan data kebun di HP (meja, tanaman, monitoring saja; pilihan Muhammad). [ ] Persetujuan tayang, coba di HP sungguhan dengan mode pesawat.
-- [x] 25 Des, lanjutan UI/UX di semua menu (kartu di HP, tindak lanjut temuan, saringan denah, formulir pendek). [ ] Tayangkan bersama 3ca9293.
+- [x] 25 Des, salinan data kebun di HP (meja, tanaman, monitoring saja; pilihan Muhammad). Tayang di 2.2.21. [ ] Coba di HP sungguhan dengan mode pesawat.
+- [x] 25 Des, lanjutan UI/UX di semua menu (kartu di HP, tindak lanjut temuan, saringan denah, formulir pendek). Tayang di 2.2.24.
+- [x] 25 Des, putaran ringkas UI/UX (menu tabel satu tombol di HP, Piutang dan Pengaturan per bagian, tombol langkah berikutnya). [ ] Tayangkan.

@@ -5,6 +5,12 @@
 [data-theme='light'] {
   color-scheme: light;
 
+  --pf-chart-main: #164B35;
+  --pf-chart-text: #53675C;
+  --pf-chart-grid: #E0E7E2;
+  --pf-chart-bad: #C43D3D;
+  --pf-chart-warn: #B7791F;
+
   /* Tier 2 — Semantic Colors (Light) */
   --pf-canvas: oklch(0.982 0.005 100);
   --pf-surface: oklch(1 0 150);
@@ -56,6 +62,12 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
+
+  --pf-chart-main: #7FD3A6;
+  --pf-chart-text: #A9B8AF;
+  --pf-chart-grid: #2C3832;
+  --pf-chart-bad: #F08A80;
+  --pf-chart-warn: #E3A94F;
 
   --pf-canvas: oklch(0.142 0.011 158);
   --pf-surface: oklch(0.178 0.013 158);

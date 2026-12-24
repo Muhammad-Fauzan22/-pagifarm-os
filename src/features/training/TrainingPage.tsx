@@ -1,3 +1,4 @@
+import {Tabs} from '@/components/ui/Tabs';
 import {TrainingProducePanel} from './TrainingProducePanel';
 import {trainingProduceRevenue} from '@/domain/trainingProduce';
 import {BookingPanel,TrainingMaster} from './BookingPanel';
@@ -176,7 +177,7 @@ export const TrainingPage: React.FC = () => {
         }
       />
 
-      <div className="flex gap-2"><Button variant={section==='booking'?'primary':'outline'} onClick={()=>setSection('booking')}>Mendatang / Booking</Button><Button variant={section==='history'?'primary':'outline'} onClick={()=>setSection('history')}>Terlaksana & Bisdev</Button></div>
+      <Tabs label="Bagian pelatihan" value={section} onChange={setSection} options={[{k:'booking',l:'Akan datang'},{k:'history',l:'Sudah terlaksana'}]}/>
       {doneTools.overlay}{historyTools.overlay}
       {section==='booking'?<><BookingPanel/><TrainingMaster/></>:<>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -200,7 +201,7 @@ export const TrainingPage: React.FC = () => {
               {doneTools.menuHead}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-line">
             {summaries.length === 0 ? (
               <tr>
                 <td colSpan={9} className="px-4 py-8 text-center text-sm text-ink-secondary">
