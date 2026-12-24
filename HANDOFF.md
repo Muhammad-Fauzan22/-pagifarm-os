@@ -59,5 +59,6 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Cabang rilis sekarang sama dengan `feature/invoice-builder` kecuali nomor versi dan `release-policy.json`.
 - Hanya di laptop: `.env.production` (nilai VITE_* publik) dan folder cadangan privat (jangan dipindah).
 - Selesai ditulis dan diuji 24 Des: 2.6 (editor teks invoice, gabung baris, Word), 2.7, 4.3, 5.1 (`src/domain/cropCost.ts`), 3.7 (`src/features/monitoring/outbox.ts`), 3.4 (rekap suhu dan air). Antrean monitoring hanya bekerja bila aplikasi sudah terbuka saat internet putus.
-- Tersisa: pasang server versi 19 (menunggu login Supabase Muhammad), 1.3 aplikasi uji coba, 1.4 dan 1.5 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
+- Supabase CLI di laptop sudah masuk (dicek 24 Des), jadi login tidak perlu lagi. CLI meminta persetujuan pengguna sebelum `functions deploy ... --yes`; persetujuan server uji dan server asli ditanyakan ke Muhammad 24 Des. Kembali ke versi 18: bundel di commit 86b41e0.
+- Tersisa: pasang server versi 19 (menunggu jawaban itu), 1.3 aplikasi uji coba, 1.4 dan 1.5 (coba di salinan dulu; pemindahan data asli menunggu izin Muhammad), koreksi visual Najwa bila ada.
 - Cek 25 Des: cadangan otomatis 02.00 WIB.
