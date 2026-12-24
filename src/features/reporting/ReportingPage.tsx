@@ -13,7 +13,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { Database, FileSpreadsheet, FileText, Download, Server } from 'lucide-react';
+import { FileSpreadsheet, FileText, Download } from 'lucide-react';
 import { db } from '@/repositories/local/db';
 import { useApp } from '@/app/providers/AppContext';
 import { exportToExcel } from '@/services/reporting/exportExcel';
@@ -31,8 +31,6 @@ import { monitoringExportValues } from '@/domain/monitoringMeasurements';
 import { MonitoringAnalyticsPanel } from '@/features/monitoring/MonitoringAnalyticsPanel';
 import { cashSummaryForRange, inDateRange, jakartaDateOfTimestamp, rangeLabel as labelOfRange, type DateRange } from '@/domain/dateRange';
 
-type ProcessingMode = 'local' | 'backend_optional';
-
 const RISK_COLORS: Record<string, string> = {
   RENDAH: '#2d7a4f',
   SEDANG: '#d97706',
@@ -40,11 +38,10 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 export const ReportingPage: React.FC = () => {
-  const { can, notify, dataMode } = useApp();
+  const { can, notify } = useApp();
   const [range, setRange] = useReportDateRange();
   const rangeLabel = labelOfRange(range);
   const [busy, setBusy] = useState<string | null>(null);
-  const [processingMode, setProcessingMode] = useState<ProcessingMode>('local');
 
   const allHarvests = useLiveQuery(() => db.harvestRecords.toArray(), []);
   const cycles = useLiveQuery(() => db.plantingCycles.toArray(), []);
@@ -441,49 +438,9 @@ export const ReportingPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pusat Laporan, Grafik & Analitik"
-        subtitle="Visualisasi data operasional dan keuangan interaktif, opsi pengolahan lokal atau backend Edge Function, serta ekspor Excel/PDF/CSV."
-        actions={
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant={processingMode === 'local' ? 'primary' : 'outline'}
-              onClick={() => setProcessingMode('local')}
-            >
-              <Database className="w-3.5 h-3.5" /> Pengolahan Lokal
-            </Button>
-            <Button
-              size="sm"
-              variant={processingMode === 'backend_optional' ? 'primary' : 'outline'}
-              onClick={() => setProcessingMode('backend_optional')}
-            >
-              <Server className="w-3.5 h-3.5" /> Backend (Opsional)
-            </Button>
-          </div>
-        }
+        title="Laporan"
+        subtitle="Ringkasan, grafik, dan unduhan. Tiap bagian punya tanggalnya sendiri."
       />
-
-      {processingMode === 'backend_optional' && (
-        <Card className="border-sky-300/60 bg-sky-50/40 dark:bg-sky-950/20 space-y-2 text-xs text-ink-secondary">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-ink inline-flex items-center gap-1.5">
-              <Server className="w-4 h-4 text-sky-600" /> Endpoint Pengolahan Data Backend (Supabase Edge Function)
-            </span>
-            <Badge tone={dataMode === 'supabase' ? 'success' : 'warning'}>
-              {dataMode === 'supabase' ? 'Mode Supabase Aktif' : 'Mode Lokal — Fallback Aktif'}
-            </Badge>
-          </div>
-          <p>
-            Aplikasi menyediakan fungsi backend opsional di{' '}
-            <code className="px-1 py-0.5 rounded bg-surface border border-line font-mono text-[11px]">
-              supabase/functions/analytics-summary/index.ts
-            </code>{' '}
-            untuk mengolah agregasi panen, tren pH/PPM, distribusi insiden, dan ringkasan kas di server
-            dengan verifikasi JWT &amp; peran (tanpa akses <code>anon</code>). Saat aplikasi berjalan di
-            mode lokal, grafik di bawah otomatis dihitung langsung dari data IndexedDB perangkat.
-          </p>
-        </Card>
-      )}
 
       {/* Summary KPI Row */}
       <Dated title="Ringkasan" desc="Stok selalu keadaan hari ini.">{(period) => (

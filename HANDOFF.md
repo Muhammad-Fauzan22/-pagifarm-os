@@ -27,6 +27,10 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - `src/domain/positionAt.ts`: posisi pada tanggal akhir. Hasil null berarti riwayat tidak cukup; layar menulis tanda hubung dan alasannya, bukan angka perkiraan. Kapasitas meja, tanaman mati, siklus gagal, dan invoice yang dibatalkan tidak menyimpan tanggalnya.
 - Saldo awal satu akun kini memuat transaksi sebelum periode. Kartu Pemasukan dan Pengeluaran mengikuti halamannya. Halaman kas dan Monitoring baru dibagi bila lebih dari 300 baris; di bawah itu cari, urut, filter, dan total memakai semua baris.
 
+## 16 celah pilihan (24 Des)
+- Semua butir "Celah antara pilihan dan yang ditampilkan" di rencana dikerjakan. Tautan membawa periode lewat `?dari=&sampai=` (`withRange`, `rangeFromUrl`). Tes: `tests/unit/celah_pilihan.test.tsx`.
+- Tugas dibuka pada "Belum Selesai", yang paling lama lewat tenggat di atas. Prakiraan 7 dan 30 hari dipilih lewat menu tanggal tabel.
+
 ## Langkah 1.1 rencana: cadangan (AKTIF di produksi sejak 24 Des 08.17 WIB, tayang di 2.2.11, deploy 6b2c7307a769016e1e16ee26)
 - `supabase/handoff/0019_daily_backup.sql`: skema `pagifarm_backup`, jadwal pg_cron 02.00 WIB, 14 hari terakhir plus salinan pertama tiap bulan selama 6 bulan, latihan pemulihan tiap kali, fungsi `restore` khusus administrator. Tidak perlu deploy Edge. Diterapkan lewat migrasi `daily_backup`; salinan pertama identik dengan data asli dan lolos latihan pemulihan.
 - Kartu Cadangan data di Pengaturan (Pemilik): tanggal terakhir lewat RPC `pf_backup_status`, unduh file, dan periksa file. Tanpa migrasi, kartu menulis "belum diaktifkan".

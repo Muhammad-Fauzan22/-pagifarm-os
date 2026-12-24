@@ -36,11 +36,12 @@ export const HarvestingPage: React.FC=()=>{
   const staff=useLiveQuery(()=>db.staff.toArray(),[]);
   const [pending,setPending]=useState<HarvestRecord|null>(null),[stockId,setStockId]=useState('');
   useEffect(()=>{
-    if(params.get('action')==='new'&&can('harvest.record')){
-      setTarget(null);setForm(newForm());setError('');setOpen(true);
-      const next=new URLSearchParams(params);next.delete('action');setParams(next,{replace:true});
+    if(params.get('action')==='new'&&can('harvest.record')&&cycles){
+      const area=params.get('area'),here=area?cycles.filter(c=>c.areaId===area&&!c.isArchived&&c.status!=='SELESAI'&&c.status!=='GAGAL'):[];
+      setTarget(null);setForm({...newForm(),plantingCycleId:here.length===1?here[0].id:''});setError('');setOpen(true);
+      const next=new URLSearchParams(params);next.delete('action');next.delete('area');setParams(next,{replace:true});
     }
-  },[params,setParams,can]);
+  },[params,setParams,can,cycles]);
   const rows=(harvests??[]).slice().sort((a,b)=>b.harvestDate.localeCompare(a.harvestDate));
   const openNew=()=>{setTarget(null);setForm(newForm());setError('');setOpen(true);};
   const tools=useRowTools<HarvestRecord>({name:'Panen', date:h=>h.harvestDate,create:can('harvest.record')?openNew:undefined,rows,id:h=>h.id,label:h=>h.harvestCode,open:edit,locked:(_,c)=>['Bruto','Layak Jual','Reject','Susut'].includes(c)?'Kolom “'+c+'” dihitung otomatis dari berat tiap grade.':['Batch / Area','Tanaman'].includes(c)?'Kolom “'+c+'” mengikuti catatan tanam yang dipanen.':undefined,editable:row=>mayEditOperational(currentUser,{kind:'harvest',row}),

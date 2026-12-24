@@ -15,6 +15,9 @@ import { generateCode, generateId } from '@/utils/id';
 import type { Incident, IncidentCategory, IncidentStatus, RiskLevel } from '@/types/entities';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
 
+import { ALL_DATES, dayOf, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
+import { DateMenu } from '@/components/ui/DateMenu';
+
 export const IncidentsPage: React.FC = () => {
   const { currentUser, notify, can } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -24,6 +27,7 @@ export const IncidentsPage: React.FC = () => {
   const historyAll = useLiveQuery(() => db.incidentHistory.toArray(), []);
 
   const [statusFilter, setStatusFilter] = useState('OPEN');
+  const [period, setPeriod] = useState<DateRange>(() => rangeFromUrl() ?? ALL_DATES);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedInc, setSelectedInc] = useState<Incident | null>(null);
   const [busy,setBusy]=useState(false);
@@ -61,6 +65,7 @@ export const IncidentsPage: React.FC = () => {
   const staffById = new Map(staff.map((s) => [s.id, s]));
 
   const filtered = incidents
+    .filter((i) => inDateRange(dayOf(i.detectedAt), period))
     .filter((i) => (statusFilter === 'OPEN' ? i.status !== 'SELESAI' : statusFilter === 'ALL' ? true : i.status === statusFilter))
     .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
 
@@ -152,7 +157,8 @@ export const IncidentsPage: React.FC = () => {
       />
 
       <Card padding="sm">
-        <div className="w-56">
+        <div className="flex flex-wrap items-center gap-2">
+          <DateMenu name="temuan" value={period} onChange={setPeriod} />
           <Select
             aria-label="Filter status temuan"
             value={statusFilter}

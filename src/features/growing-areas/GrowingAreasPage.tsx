@@ -17,7 +17,6 @@ import { Badge, Button, Card, Input, KpiCard, LoadingState, Modal, PageHeader, S
 export const GrowingAreasPage: React.FC = () => {
   const { can, notify, currentUser } = useApp();
   const areas = useLiveQuery(() => db.areas.toArray(), []);
-  const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<GrowingArea | null>(null);
   const [form, setForm] = useState({
@@ -33,7 +32,6 @@ export const GrowingAreasPage: React.FC = () => {
   const stats = calculateConfirmedCapacity(areas ?? []);
   const filtered = (areas ?? [])
     .filter((a) => !a.isArchived)
-    .filter((a) => `${a.code} ${a.name} ${a.zone}`.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => a.code.localeCompare(b.code));
 
   const openCreate = () => {
@@ -151,15 +149,6 @@ export const GrowingAreasPage: React.FC = () => {
       </div>
 
       <Card padding="none">
-        <div className="p-4 border-b border-line">
-          <div className="max-w-xs">
-            <Input
-              placeholder="Cari kode atau nama area..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
         <div className="overflow-x-auto">
           {tools.bar}<table className="w-full text-sm">
             <thead className="bg-canvas border-b border-line text-xs text-ink-secondary">

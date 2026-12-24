@@ -1,7 +1,7 @@
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 import { useRowTools } from '@/components/ui/useRowTools';
-import { ALL_DATES, cashSummaryForRange, inDateRange, type DateRange } from '@/domain/dateRange';
+import { ALL_DATES, cashSummaryForRange, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -38,13 +38,13 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
   const transactions = useLiveQuery(() => db.cashTransactions.toArray(), []);
 
   const [subTab, setSubTab] = useState<'LEDGER' | 'FIXED' | 'PAYROLL'>('LEDGER');
-  const [period,setPeriod]=useState<DateRange>(ALL_DATES);
+  const [period,setPeriod]=useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [ledgerPage,setLedgerPage]=useState(0);
   const [accountFilter, setAccountFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [busy,setBusy]=useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({
+  const freshForm = () => ({
     requestId:generateId(),
     transactionDate: getJakartaToday(),
     type: (view === 'expense' ? 'PENGELUARAN' : 'PEMASUKAN') as TransactionType,
@@ -55,19 +55,18 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     destinationAccountId: '',
     paymentMethod: 'TRANSFER_BANK' as CashTransaction['paymentMethod'],
   });
+  const [form, setForm] = useState(freshForm);
+  const [ownCategory, setOwnCategory] = useState(false);
+  const openNew = () => { setForm(freshForm()); setOwnCategory(false); setError(''); setModalOpen(true); };
 
   useEffect(() => {
     if (searchParams.get('action') === 'new' && can('finance.manage')) {
-      setForm((p) => ({
-        ...p,
-        type: view === 'expense' ? 'PENGELUARAN' : 'PEMASUKAN',
-        category: (view === 'expense' ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0]) as string,
-      }));
+      setForm(freshForm()); setOwnCategory(false); setError('');
       setModalOpen(true);
       searchParams.delete('action');
       setSearchParams(searchParams, { replace: true });
     }
-  }, [searchParams, setSearchParams, view, can]);
+  }, [searchParams, setSearchParams, view, can]); // eslint-disable-line react-hooks/exhaustive-deps -- isian awal hanya bergantung pada halaman
 
   const allTx=transactions??[],allAccounts=accounts??[];
   const scope=accountFilter==='ALL'?allTx:allTx.filter(t=>t.accountId===accountFilter||t.destinationAccountId===accountFilter);
@@ -81,10 +80,11 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
   const currentLedgerPage=Math.min(ledgerPage,ledgerPages-1);
   const ledgerRows=visibleTx.slice(currentLedgerPage*PAGE,(currentLedgerPage+1)*PAGE);
   const manage=can('finance.manage');
+  const categories=form.type==='PENGELUARAN'||form.type==='PEMASUKAN'?[...new Set<string>([...(form.type==='PENGELUARAN'?EXPENSE_CATEGORIES:INCOME_CATEGORIES),...allTx.filter(t=>t.type===form.type).map(t=>t.category),form.category])].filter(Boolean):null;
   const tools=useRowTools<CashTransaction>({
     name:titles[view],rows:ledgerRows,paged:ledgerPages>1,period:{value:period,onChange:r=>{setPeriod(r);setLedgerPage(0);}},id:t=>t.id,label:t=>t.transactionCode,
-    create:manage?()=>{setError('');setModalOpen(true);}:undefined,
-    duplicate:manage?t=>{setError('');setForm({requestId:generateId(),transactionDate:getJakartaToday(),type:t.type==='KOREKSI'?'PENGELUARAN':t.type,category:t.category,description:t.description,amountIdr:String(t.amountIdr),accountId:t.accountId,destinationAccountId:t.destinationAccountId??'',paymentMethod:t.paymentMethod});setModalOpen(true);}:undefined,
+    create:manage?openNew:undefined,
+    duplicate:manage?t=>{setError('');setOwnCategory(false);setForm({requestId:generateId(),transactionDate:getJakartaToday(),type:t.type==='KOREKSI'?'PENGELUARAN':t.type,category:t.category,description:t.description,amountIdr:String(t.amountIdr),accountId:t.accountId,destinationAccountId:t.destinationAccountId??'',paymentMethod:t.paymentMethod});setModalOpen(true);}:undefined,
     locked:()=>'Buku kas tidak diketik ulang supaya saldonya selalu cocok. Klik kanan, pilih Batalkan, lalu Duplikat baris untuk mencatat yang benar.',
     remove:manage?{
       verb:'Batalkan',note:'Dibuat transaksi pembalik sehingga saldo kembali seperti semula. Catatan asli tetap ada di buku kas.',
@@ -126,20 +126,11 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
     <div className="space-y-5">
       <PageHeader
         title={titles[view]}
-        subtitle="Seluruh nominal menggunakan aritmetika integer IDR. Transaksi yang disetujui tidak dihapus permanen melainkan dibalikkan (reversal)."
+        subtitle="Catatan uang masuk dan keluar. Transaksi yang salah dibatalkan, bukan dihapus, supaya saldonya tetap bisa ditelusuri."
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Select
-              aria-label="Filter akun kas"
-              value={accountFilter}
-              onChange={(e) => setAccountFilter(e.target.value)}
-              options={[
-                { value: 'ALL', label: 'Semua Akun (Konsolidasi)' },
-                ...accounts.map((a) => ({ value: a.id, label: a.name })),
-              ]}
-            />
             {can('finance.manage') && (
-              <Button onClick={() => { setError(''); setModalOpen(true); }}>
+              <Button onClick={openNew}>
                 <Plus className="w-4 h-4" /> Catat Transaksi
               </Button>
             )}
@@ -172,6 +163,15 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       {subTab === 'LEDGER' && (
       <>
       <FinancialAccountsPanel/>
+      <div className="w-full sm:w-72"><Select
+              label="Akun kas"
+              value={accountFilter}
+              onChange={(e) => setAccountFilter(e.target.value)}
+              options={[
+                { value: 'ALL', label: 'Semua Akun (Konsolidasi)' },
+                ...accounts.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+            /></div>
       <Dated title="Ringkasan kas" initial={ALL_DATES}>{range=><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{cards(range)}</div>}</Dated>
       <p className="text-xs text-ink-secondary">Jurnal kas historis diimpor dari transaksi Transfer di Excel. Saldo pembuka buku belum direkonsiliasi ke saldo bank; saldo akhir adalah saldo tercatat, bukan saldo rekening terverifikasi.</p>
 
@@ -261,7 +261,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
               label="Jenis Transaksi"
               value={form.type}
               onChange={(e) => {
-                const nextType = e.target.value as TransactionType;
+                const nextType = e.target.value as TransactionType; setOwnCategory(false);
                 setForm({
                   ...form,
                   type: nextType,
@@ -280,7 +280,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Kategori" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required />
+            {categories&&!ownCategory?<Select label="Kategori" value={form.category} onChange={(e) => { if (e.target.value === '+') { setOwnCategory(true); setForm({ ...form, category: '' }); } else setForm({ ...form, category: e.target.value }); }} options={[...categories.map((c) => ({ value: c, label: c })), { value: '+', label: 'Kategori baru…' }]} required />:<Input label={categories?'Nama kategori baru':'Kategori'} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required />}
             <Input label="Nominal (Rp)" type="number" min="1" value={form.amountIdr} onChange={(e) => setForm({ ...form, amountIdr: e.target.value })} required />
           </div>
           <Input label="Deskripsi" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />

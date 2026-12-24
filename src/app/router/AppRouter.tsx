@@ -107,10 +107,10 @@ export const AppRouter: React.FC = () => {
             <Route path="/piutang" element={guard('/piutang', 'Piutang', <ReceivablesPage />)} />
             <Route path="/pelatihan" element={guard('/pelatihan', 'Pelatihan & Bisdev', <TrainingPage />)} />
             <Route path="/kalender" element={<Navigate to="/#agenda" replace />} />
-            <Route path="/arus-kas" element={guard('/arus-kas', 'Arus Kas', <FinancePage view="cashflow" />)} />
-            <Route path="/pemasukan" element={guard('/pemasukan', 'Pemasukan', <FinancePage view="income" />)} />
-            <Route path="/pengeluaran" element={guard('/pengeluaran', 'Pengeluaran', <FinancePage view="expense" />)} />
-            <Route path="/analisis-keuangan" element={guard('/analisis-keuangan', 'Analisis Keuangan', <FinancePage view="analytics" />)} />
+            <Route path="/arus-kas" element={guard('/arus-kas', 'Arus Kas', <FinancePage key="cashflow" view="cashflow" />)} />
+            <Route path="/pemasukan" element={guard('/pemasukan', 'Pemasukan', <FinancePage key="income" view="income" />)} />
+            <Route path="/pengeluaran" element={guard('/pengeluaran', 'Pengeluaran', <FinancePage key="expense" view="expense" />)} />
+            <Route path="/analisis-keuangan" element={guard('/analisis-keuangan', 'Analisis Keuangan', <FinancePage key="analytics" view="analytics" />)} />
             <Route path="/laporan" element={guard('/laporan', 'Laporan', <ReportingPage />)} />
             <Route path="/impor" element={guard('/impor', 'Impor Data', <ImportPage />)} />
             <Route path="/riwayat-aktivitas" element={guard('/riwayat-aktivitas', 'Riwayat Aktivitas', <AuditPage />)} />

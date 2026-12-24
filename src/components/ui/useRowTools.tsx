@@ -12,7 +12,7 @@ import {CELL_MOVE,CELL_SAVED,cellHandle,saveCell,type CellHandle,type CellSaved}
 import {useCellRange} from './grid/useCellRange';
 import {cellText,dataCells,useGridView,type GridColumn} from './grid/useGridView';
 import {DateMenu} from './DateMenu';
-import {ALL_DATES,dayOf,inDateRange,isAllDates,type DateRange} from '@/domain/dateRange';
+import {ALL_DATES,dayOf,inDateRange,isAllDates,rangeFromUrl,type DateRange} from '@/domain/dateRange';
 
 type RemoveConfig<T>={verb?:RemoveVerb;note:string;askReason?:boolean;blocked?:(row:T)=>Blocked|undefined;confirm?:(row:T)=>string|undefined;run:(row:T,reason:string)=>Promise<unknown>;
  /** Urutan proses bila catatan saling bergantung, mis. pengemasan terbaru dahulu. */
@@ -64,7 +64,7 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
  const anchor=useRef<string|null>(null),press=useRef<ReturnType<typeof setTimeout>|null>(null),held=useRef(false);
  const idRef=useRef(id);idRef.current=id;
  const stableId=useCallback((r:T)=>idRef.current(r),[]);
- const [ownPeriod,setOwnPeriod]=useState<DateRange>(ALL_DATES);
+ const [ownPeriod,setOwnPeriod]=useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
  const dated=date&&!period&&!isAllDates(ownPeriod),rows=dated?allRows.filter(r=>inDateRange(dayOf(date(r)),ownPeriod)):allRows;
  const grid=useGridView(name,rows,stableId);
  const {table,columns}=grid,shown=grid.visible;
@@ -348,5 +348,5 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
   {dialog?.kind==='history'&&<RowHistoryDialog title={dialog.label} entityId={dialog.id} onClose={()=>setDialog(null)}/>}
   {dialog?.kind==='changes'&&<CellChangesDialog title={dialog.title} note={dialog.note} changes={dialog.changes} onClose={()=>setDialog(null)} onDone={saved=>{if(!saved.length)return;notify(saved.length+' sel disimpan.');setRedo([]);setUndo(old=>[...old.slice(-19),saved.map(({handle,from,to})=>({handle,from,to}))]);}}/>}
  </>;
- return {head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,dated:rows,selected};
+ return {head,cell,checkbox,menuHead,menuCell,menuButton,rowProps,overlay,bar,view:grid.view,dated:rows,query:grid.query,selected};
 }

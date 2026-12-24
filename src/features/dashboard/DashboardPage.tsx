@@ -49,7 +49,7 @@ import { Badge, Button, Card, KpiCard, LoadingState, PageHeader } from '@/compon
 import { OwnerAnnouncementCard } from '@/features/dashboard/OwnerAnnouncementCard';
 import { DashboardAnalytics } from '@/features/dashboard/DashboardAnalytics';
 import { DashboardCalendarWidget } from '@/features/dashboard/DashboardCalendarWidget';
-import { inDateRange, type DateRange } from '@/domain/dateRange';
+import { inDateRange, withRange, type DateRange } from '@/domain/dateRange';
 import { capacityOn, holesByZone, openIncidentsIn, openTasksIn, plantsOn, positionDate, receivableOn } from '@/domain/positionAt';
 import { Dated } from '@/components/ui/DateMenu';
 
@@ -59,6 +59,7 @@ const NO_HISTORY = 'Riwayat meja tidak tersimpan untuk tanggal ini';
 
 export const DashboardPage: React.FC = () => {
   // Di HP grafik dibuka lewat tombol agar ringkasan dan peringatan cepat terlihat.
+  const [allAlerts, setAllAlerts] = useState(false);
   const [charts, setCharts] = useState(() => window.matchMedia?.('(max-width:639px)').matches ? 0 : 1);
   const navigate = useNavigate();
   const { can } = useApp();
@@ -165,7 +166,7 @@ export const DashboardPage: React.FC = () => {
   // Harvest agenda (overdue, ready, approaching next 7 days)
   const areaById = new Map(areas.map((a) => [a.id, a]));
   const staffById = new Map(staff.map((s) => [s.id, s]));
-  const agendaCycles = activeCycles
+  const allAgenda = activeCycles
     .map((c) => ({
       cycle: c,
       readiness: classifyHarvestReadiness(c.originalEstimatedHarvestDate, today, 3),
@@ -175,8 +176,8 @@ export const DashboardPage: React.FC = () => {
       (a.cycle.originalEstimatedHarvestDate ?? '9999').localeCompare(
         b.cycle.originalEstimatedHarvestDate ?? '9999'
       )
-    )
-    .slice(0, 6);
+    );
+  const agendaCycles = allAgenda.slice(0, 6), harvestAgendaTotal = allAgenda.length;
 
   // Alerts
   const alerts = buildOperationalAlerts({
@@ -205,9 +206,8 @@ export const DashboardPage: React.FC = () => {
       .forEach((t) => expenseByCat.set(t.category, (expenseByCat.get(t.category) ?? 0) + cashLedgerAmount(t)));
     const expenseChartData = Array.from(expenseByCat.entries())
       .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 6);
-    return { cashSummary, totalReceivables, expenseChartData };
+      .sort((a, b) => b.value - a.value);
+    return { cashSummary, totalReceivables, expenseChartData: expenseChartData.slice(0, 6), expenseCategories: expenseChartData.length };
   };
 
   return (
@@ -252,14 +252,14 @@ export const DashboardPage: React.FC = () => {
           sublabel={`${openIncidents.filter((i) => i.riskLevel === 'TINGGI').length} risiko tinggi`}
           tone={openIncidents.some((i) => i.riskLevel === 'TINGGI') ? 'danger' : 'warning'}
           icon={<AlertTriangle className="w-4 h-4" />}
-          onClick={() => navigate('/temuan')}
+          onClick={() => navigate(withRange('/temuan', range))}
         />
         <KpiCard
           label="Sisa Estimasi Panen Periode"
           value={formatKg(estHarvestMonthKg)}
           sublabel="Target neto dikurangi panen dan sayur pelatihan"
           icon={<CalendarClock className="w-4 h-4" />}
-          onClick={() => navigate('/estimasi-panen')}
+          onClick={() => navigate(withRange('/estimasi-panen', range))}
         />
         <KpiCard
           label="Realisasi Panen Periode"
@@ -267,19 +267,19 @@ export const DashboardPage: React.FC = () => {
           sublabel="Total berat layak jual"
           tone="success"
           icon={<TrendingUp className="w-4 h-4" />}
-          onClick={() => navigate('/realisasi-panen')}
+          onClick={() => navigate(withRange('/realisasi-panen', range))}
         />
         <KpiCard
           label="Monitoring Periode"
           value={formatNumber(monitoring.filter((m) => inDateRange(m.inspectionDate, range)).length)}
           sublabel="Catatan inspeksi shift pagi/sore"
-          onClick={() => navigate('/monitoring')}
+          onClick={() => navigate(withRange('/monitoring', range))}
         />
         <KpiCard
           label="Tugas Belum Selesai"
           value={formatNumber(openTasks.length)}
           sublabel={`${openTasks.filter((t) => t.dueDate < at).length} melewati tenggat`}
-          onClick={() => navigate('/tugas')}
+          onClick={() => navigate(withRange('/tugas', range))}
         />
       </section>
       ); }}</Dated>
@@ -379,7 +379,7 @@ export const DashboardPage: React.FC = () => {
               onClick={() => navigate('/estimasi-panen')}
               className="text-xs font-medium text-forest hover:underline inline-flex items-center gap-1"
             >
-              Lihat semua <ArrowRight className="w-3.5 h-3.5" />
+              Lihat semua ({harvestAgendaTotal}) <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
           {agendaCycles.length === 0 ? (
@@ -447,7 +447,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              {alerts.slice(0, 6).map((alert) => (
+              {(allAlerts ? alerts : alerts.slice(0, 6)).map((alert) => (
                 <button
                   key={alert.id}
                   type="button"
@@ -474,6 +474,7 @@ export const DashboardPage: React.FC = () => {
                   <ArrowRight className="w-4 h-4 text-ink-muted shrink-0 mt-1" />
                 </button>
               ))}
+              {alerts.length > 6 && <Button variant="outline" size="sm" aria-expanded={allAlerts} onClick={() => setAllAlerts(!allAlerts)}>{allAlerts ? 'Ringkas' : `Lihat semua (${alerts.length})`}</Button>}
             </div>
           )}
         </Card>
@@ -513,7 +514,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           ); }}</Dated>
 
-          <Card><Dated to="/pengeluaran" title="Pengeluaran Terbesar" level={3}>{range => { const { expenseChartData } = financeFor(range); return expenseChartData.length ? (
+          <Card><Dated to="/pengeluaran" title="Pengeluaran Terbesar" level={3}>{range => { const { expenseChartData, expenseCategories } = financeFor(range); return expenseChartData.length ? (<>
+              {expenseCategories > 6 && <p className="text-xs text-ink-secondary mb-2">6 terbesar dari {expenseCategories} kategori. Klik judul untuk semuanya.</p>}
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={expenseChartData} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
@@ -529,7 +531,7 @@ export const DashboardPage: React.FC = () => {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            ) : <p className="py-8 text-center text-sm text-ink-muted">Belum ada pengeluaran pada periode ini.</p>; }}</Dated></Card>
+            </>) : <p className="py-8 text-center text-sm text-ink-muted">Belum ada pengeluaran pada periode ini.</p>; }}</Dated></Card>
         </section>
       )}
 

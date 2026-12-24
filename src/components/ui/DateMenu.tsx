@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,CalendarDays,ChevronDown} from 'lucide-react';
 import {Link} from 'react-router-dom';
-import {datePresets,isAllDates,isValidDateRange,monthToDate,rangeLabel,type DateRange} from '@/domain/dateRange';
+import {datePresets,isAllDates,isValidDateRange,monthToDate,rangeFromUrl,rangeLabel,withRange,type DateRange} from '@/domain/dateRange';
 import {Button,Input} from './index';
 
 /** Pilihan tanggal kecil yang menempel di satu grafik atau tabel. */
@@ -39,10 +39,10 @@ export function DateMenu({name,value,onChange,all=true,future=false}:{name:strin
 
 /** Grafik atau ringkasan dengan tanggalnya sendiri. Isi dihitung ulang hanya untuk bagian ini. */
 export function Dated({title,desc,to,initial,all,level=2,className='',children}:{title:string;desc?:ReactNode;to?:string;initial?:DateRange;all?:boolean;level?:2|3;className?:string;children:(range:DateRange)=>ReactNode}){
- const [range,setRange]=useState(()=>initial??monthToDate()),Title=level===2?'h2':'h3';
+ const [range,setRange]=useState(()=>rangeFromUrl()??initial??monthToDate()),Title=level===2?'h2':'h3';
  return <div className={className}>
   <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-   <div className="min-w-0"><Title className="text-base font-semibold text-ink">{to?<Link to={to} className="hover:underline">{title} <ArrowUpRight aria-hidden className="inline h-4 w-4 text-forest"/></Link>:title}</Title>{desc&&<p className="text-xs text-ink-muted">{desc}</p>}</div>
+   <div className="min-w-0"><Title className="text-base font-semibold text-ink">{to?<Link to={withRange(to,range)} className="hover:underline">{title} <ArrowUpRight aria-hidden className="inline h-4 w-4 text-forest"/></Link>:title}</Title>{desc&&<p className="text-xs text-ink-muted">{desc}</p>}</div>
    <DateMenu name={title} value={range} onChange={setRange} all={all}/>
   </div>
   {children(range)}

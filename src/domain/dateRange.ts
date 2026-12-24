@@ -33,6 +33,12 @@ export function cashSummaryForRange(accounts: FinancialAccount[], transactions: 
 
 /** Pilihan "Semua tanggal": rentang sangat lebar sehingga semua perhitungan memakai jalur yang sama. */
 export const ALL_DATES: DateRange = { start: '1900-01-01', end: '2999-12-31' };
+/** Periode yang dibawa tautan dari halaman lain, supaya isi halaman tujuan sama dengan angka yang diklik. */
+export function rangeFromUrl(search: string = window.location.search): DateRange | null {
+  const p = new URLSearchParams(search), range = { start: p.get('dari') ?? '', end: p.get('sampai') ?? '' };
+  return isValidDateRange(range) ? range : null;
+}
+export const withRange = (to: string, range: DateRange) => isAllDates(range) ? to : `${to}${to.includes('?') ? '&' : '?'}dari=${range.start}&sampai=${range.end}`;
 export const isAllDates = (r: DateRange) => r.start === ALL_DATES.start && r.end === ALL_DATES.end;
 export const rangeLabel = (r: DateRange) => isAllDates(r) ? 'Semua tanggal' : r.start === r.end ? formatDateShort(r.start) : `${formatDateShort(r.start)} – ${formatDateShort(r.end)}`;
 const shiftDays = (date: string, days: number) => new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);

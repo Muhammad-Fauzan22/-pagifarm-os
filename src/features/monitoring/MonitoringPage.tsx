@@ -9,7 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { monitoringInRange, monitoringStatusLabel, monitoringPlantLabel } from '@/domain/monitoringHistory';
-import { ALL_DATES, type DateRange } from '@/domain/dateRange';
+import { ALL_DATES, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import { db } from '@/repositories/local/db';
 import { correctMonitoringTx, createMonitoringLogV2Tx, removeOperationalRowTx } from '@/repositories/local/store';
 import { useApp } from '@/app/providers/AppContext';
@@ -18,11 +18,11 @@ import { MonitoringMeasurementFields } from './MonitoringMeasurementFields';
 import { MonitoringRecapPanel } from './MonitoringRecapPanel';
 import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { generateId } from '@/utils/id';
-import { formatDateShort, formatTimeWib, getJakartaToday } from '@/utils/format';
+import { formatDateShort, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
 import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 
 const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore' | 'nutrientAddedMl' | 'phUpAddedMl' | 'phDownAddedMl' | 'phAfter' | 'ppmAfter'> => ({
-    inspectionDate: getJakartaToday(), shift: 'PAGI', areaId,
+    inspectionDate: getJakartaToday(), shift: currentShift(), areaId,
     ...emptyMonitoringConditions(), pestObservation: '', correctiveAction: '', notes: '',
   });
 
@@ -32,7 +32,7 @@ export const MonitoringPage: React.FC = () => {
   const logs = useLiveQuery(() => db.monitoringLogs.toArray(), []);
   const areas = useLiveQuery(() => db.areas.toArray(), []);
 
-  const [range, setRange] = useState<DateRange>(ALL_DATES);
+  const [range, setRange] = useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
   const [areaFilter, setAreaFilter] = useState('');
   const [page, setPage] = useState(0);
   const [view, setView] = useState<'catatan' | 'rekap' | 'grafik'>('catatan');
@@ -71,7 +71,7 @@ export const MonitoringPage: React.FC = () => {
   const currentPage = Math.min(page, pages - 1);
   const pageRows = sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const openNew = () => {
-    setForm(freshForm(areas?.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? ''));
+    setForm(freshForm(areaFilter || (areas?.find(a => !a.isArchived && a.verificationStatus !== 'provisional')?.id ?? '')));
     setMeasurements(emptyMeasurementForm());
     setError('');
     setModalOpen(true);
