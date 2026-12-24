@@ -1,11 +1,9 @@
 {
-  "version": "2.2.20",
+  "version": "2.2.21",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Peta Kebun: tiap meja punya satu status. Ketuk mejanya untuk melihat alasannya.",
-    "Saat pH atau PPM di luar batas, petugas melihat langkah kebun yang harus dilakukan.",
-    "Penanaman menampilkan alur dari semai sampai panen.",
-    "Monitoring di HP terbuka dengan daftar meja yang belum dicatat.",
-    "Beranda menulis masalah penting satu per satu dengan waktu pembaruannya."
+    "Aplikasi bisa dibuka tanpa internet untuk Monitoring, Peta Kebun, dan Penanaman.",
+    "Catatan monitoring terkirim sendiri saat internet kembali.",
+    "HP hanya menyimpan data meja, tanaman, dan monitoring, paling lama 3 hari. Salinannya terhapus saat keluar akun."
   ]
 }
