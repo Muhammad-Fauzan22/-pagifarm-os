@@ -15,12 +15,18 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
 - Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
 
-## Setelah 2.2.9 (belum tayang, frontend saja)
+## 2.2.10 (tayang 23 Des dari `release/2.2.10`, deploy 6b2be832f216295c2af40a4a; frontend saja, sebelumnya 6b2bdf8c4d5c60a7b0b4bd2c)
 - 2.2.9 tayang dari branch `release/2.2.9`, tanpa kartu rekening invoice karena Edge produksi masih v18. Urutan berikutnya: login Supabase oleh Muhammad, deploy Edge, baru frontend dengan kartu rekening.
 - Atas izin Muhammad, data produksi dikosongkan (versi 91 ke 92; akun dan 54 meja dipertahankan) dan arsip Excel lama dihapus. Cadangan ada di luar repo, folder `CADANGAN_PRIVAT_2026-12-23` (berisi data pelanggan, jangan dibagikan).
 - Semua tabel memakai `useRowTools`; halaman dengan pemeriksaan awal memakai `SharedTable`. Klik dua kali mengedit di sel atau menjelaskan alasan (`locked`), formulir hanya dari menu.
 - `RemoveDialog`: `blocked` boleh berisi penjelasan, tautan, dan `cascade`. Hapus semai bersama catatan tanamnya memakai perintah yang sudah ada, satu per satu; bila yang kedua gagal, yang pertama tetap terhapus dan dialog menyebutkan alasannya.
 - `npm run qa:kenyamanan`: 26 halaman, laptop dan HP, sekitar 20 detik, hanya mencetak masalah.
+
+## Langkah 1.1 rencana: cadangan (kode selesai, BELUM aktif di produksi)
+- `supabase/handoff/0019_daily_backup.sql`: skema `pagifarm_backup`, jadwal pg_cron 02.00 WIB, 14 hari terakhir plus salinan pertama tiap bulan selama 6 bulan, latihan pemulihan tiap kali, fungsi `restore` khusus administrator. Tidak perlu deploy Edge. Perlu izin Muhammad.
+- Kartu Cadangan data di Pengaturan (Pemilik): tanggal terakhir lewat RPC `pf_backup_status`, unduh file, dan periksa file. Tanpa migrasi, kartu menulis "belum diaktifkan".
+- Batasan: cadangan harian berada di database yang sama; salinan luar harus diunduh Pemilik. Isi website (CMS) dan akun masuk Supabase Auth tidak ikut.
+- `npm run qa:cadangan` menguji SQL di Postgres sementara (PGlite, `PF_PGLITE_MODULE`).
 
 ## Belum selesai
 - Beranda di laptop masih lebih dari 5 layar (batas skrip); peringatan sengaja tidak dipangkas. Di HP grafik dibuka lewat tombol, dan Monitoring memakai tabel bersama.

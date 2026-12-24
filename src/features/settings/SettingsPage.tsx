@@ -2,6 +2,7 @@ import {TrainingMaster} from '@/features/training/BookingPanel';
 import { appEnv } from '@/lib/env';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
 import { UpdateSettings } from '@/features/updates/UpdateShell';
+import { BackupSettings } from './BackupSettings';
 import { HarvestGradeSettings } from "./HarvestGradeSettings";
 import React, { useState } from 'react';
 import { RefreshCw, Trash2, Database, LogOut, ShieldCheck, Info } from 'lucide-react';
@@ -136,6 +137,7 @@ export const SettingsPage: React.FC = () => {
         <div>Integrasi AI Opsional: <strong className="text-ink">Nonaktif secara default (tidak wajib)</strong></div>
       </Card>
 
+      <BackupSettings />
       <UpdateSettings />
       <DynamicOptionsEditor />
       <HarvestGradeSettings />

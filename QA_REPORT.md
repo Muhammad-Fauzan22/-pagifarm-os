@@ -33,3 +33,10 @@
 | Panjang halaman di HP (Beranda, Monitoring) | LULUS setelah diperbaiki |
 | Panjang Beranda di laptop | SEDIKIT di atas batas 5 layar |
 | iPhone fisik, mode cloud setelah login, peran selain Owner | BELUM DIUJI |
+
+## 24 Desember 2026 | langkah 1.1 cadangan
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, unit/regresi | LULUS, 281 tes |
+| SQL di Postgres sementara: salin, rusak lalu pulihkan utuh, tolak salinan rusak, masa simpan, hak akses | LULUS (data sintetis) |
+| pg_cron, database asli, kartu dalam mode cloud sungguhan | BELUM DIUJI, menunggu izin |
