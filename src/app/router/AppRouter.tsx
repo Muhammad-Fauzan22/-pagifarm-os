@@ -5,6 +5,7 @@ import { LoadingState, Card } from '@/components/ui';
 import { RequirePermission } from '@/components/auth/RequirePermission';
 import { ROUTE_PERMISSIONS } from '@/app/router/routePermissions';
 import { useApp } from '@/app/providers/AppContext';
+import { notebookReady } from '@/app/serverReady';
 import { getSupabaseProductionStatus } from '@/repositories/supabase';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { SetupOwnerPage } from '@/features/auth/SetupOwnerPage';
@@ -36,10 +37,13 @@ const UsersPage = lazy(() => import('@/features/user-management/UsersPage'));
 const WebsiteManagerPage = lazy(() => import('@/features/website/WebsiteManagerPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallationPage = lazy(() => import('@/features/installation/InstallationPage'));
+const NotesPage = lazy(() => import('@/features/notes/NotesPage'));
+const PricesPage = lazy(() => import('@/features/prices/PricesPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage'));
 
 /** Halaman yang dipakai di kebun. Diunduh lebih dulu supaya tetap terbuka saat sinyal hilang. */
 const FIELD_PAGES = [
+  () => import('@/features/notes/NotesPage'),
   () => import('@/features/dashboard/DashboardPage'), () => import('@/features/monitoring/MonitoringPage'), () => import('@/features/area-detail/AreaDetailPage'),
   () => import('@/features/farm-map/FarmMapPage'), () => import('@/features/planting/PlantingPage'), () => import('@/features/tasks/TasksPage'), () => import('@/features/incidents/IncidentsPage'),
 ];
@@ -131,6 +135,8 @@ export const AppRouter: React.FC = () => {
             <Route path="/website" element={guard('/website', 'Website', <WebsiteManagerPage />)} />
             <Route path="/pengaturan" element={guard('/pengaturan', 'Pengaturan', <SettingsPage />)} />
             <Route path="/pengaturan/instalasi" element={guard('/pengaturan/instalasi', 'Instalasi Aplikasi', <InstallationPage />)} />
+            {notebookReady && <Route path="/catatan" element={guard('/catatan', 'Catatan', <NotesPage />)} />}
+            {notebookReady && <Route path="/harga" element={guard('/harga', 'Daftar Harga', <PricesPage />)} />}
             <Route path="/notifikasi" element={guard('/notifikasi', 'Notifikasi', <NotificationsPage />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

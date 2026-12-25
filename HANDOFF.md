@@ -51,7 +51,13 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
-## Putaran ringkas UI/UX (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+## Slogan Pagi Farm (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- "Fresh from farm to your table" dari Muhammad, satu sumber di `src/domain/brand.ts`, tanpa simbol ™ atau ®. Tampil di halaman masuk, kaki invoice PDF dan Word, dan surat jalan. Tes: `tests/unit/slogan.test.ts`.
+- Warna merek mengikuti logo dan Instagram: hijau #047A2F dan #09622F, kuning matahari #F9DD46 hanya sebagai hiasan (halaman masuk, garis invoice dan surat jalan). Sumbernya `src/design-system/tokens.css` dan `tokens.ts`, keduanya harus sama.
+- Status berhasil/lunas/aman digeser ke hijau kebiruan supaya berbeda dari hijau merek. Waspada, bahaya, dan warna denah tidak berubah. Bahasa aplikasi tetap "Anda".
+- Isi awal website (`awal.json`, b763f78) digabung dari thread isi website.
+
+## Putaran ringkas UI/UX (25 Des, tayang di 2.2.25, frontend saja)
 - Build rilis butuh `VITE_SERVER_READY=21` dan `VITE_INCIDENT_PHOTOS=1`. Tidak ada perubahan Edge atau SQL.
 - `Tabs` (`src/components/ui/Tabs.tsx`): satu baris yang bisa digeser di HP. Dipakai Penjualan, Persediaan, Arus Kas, Laporan, Pelatihan, Monitoring, Piutang, Pengaturan.
 - `useRowTools` di HP: pencarian dan satu tombol menu (isi menu sama). Kartu mengikuti gulungan halaman, 15 pertama lalu "Tampilkan lebih banyak"; unduh, salin, dan pilih semua tetap memakai semua baris.
@@ -95,7 +101,7 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Daftar menu pindah ke `src/app/layouts/navigation.ts`, panduan tiap halaman ke `src/domain/pageGuides.ts` (panduan yang sudah diubah Pemilik tetap dipakai).
 
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.2.24 (cabang `release/2.2.24`, deploy Netlify 6b2d9893ad7856a686f76150), 25 Des 2026 WIB: kartu di HP untuk semua tabel, tindak lanjut temuan singkat, saringan warna Peta Kebun, 24 panduan Website Manager. Sumber panduan pakcoy (3b76bde) sudah digabung untuk rilis berikutnya. Server asli `pagifarm-api` versi 21. Setiap rilis dibangun dengan VITE_SERVER_READY=21 dan VITE_INCIDENT_PHOTOS=1. Rollback aplikasi: 2.2.23 deploy 6b2d9521097ba90f5c5b1060; 2.2.22 deploy 6b2d676cd0fae238610b0c92; 2.2.21 deploy 6b2d5ca2959567e27272818c. Rollback server: bundel commit f21cd8d.
+- Tayang: 2.2.25 (cabang `release/2.2.25`, 2032b88; deploy Netlify 6b2da6324d49c9e92d585964), 25 Des 2026 WIB: menu tabel HP satu tombol, 15 baris per tahap, bagian Piutang dan Pengaturan, tombol Catat pembayaran, tema gelap, sumber panduan pakcoy terbaru. Server asli `pagifarm-api` versi 21. Setiap rilis dibangun dengan VITE_SERVER_READY=21 dan VITE_INCIDENT_PHOTOS=1. Rollback aplikasi: 2.2.24 deploy 6b2d9893ad7856a686f76150; 2.2.23 deploy 6b2d9521097ba90f5c5b1060; 2.2.22 deploy 6b2d676cd0fae238610b0c92; 2.2.21 deploy 6b2d5ca2959567e27272818c. Rollback server: bundel commit f21cd8d.
 - SQL 0023 (ringkasan pagi 07.00-08.59 WIB) terpasang di server asli 25 Des 2026, izin Muhammad 24 Des 21:42 UTC dengan syarat: notifikasi lain harus tetap jalan sepanjang hari (`due_messages` = fungsi lama, utuh). Perintah batal di akhir berkas 0023. Saat dipasang belum ada HP yang terdaftar, jadi pengiriman ke HP sungguhan belum terbukti.
 - Data asli tersimpan lewat server 20 pada 24 Des 2026 16:42 UTC (versi data 93), jadi menyimpan ke data asli terbukti jalan.
 - SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.

@@ -1,3 +1,4 @@
+import { notebookReady } from '@/app/serverReady';
 import type React from 'react';
 import {
   Activity,
@@ -27,6 +28,8 @@ import {
   Users,
   Wallet,
   Warehouse,
+  StickyNote,
+  Tags,
 } from 'lucide-react';
 import type { Permission } from '@/domain/policies';
 
@@ -52,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Beranda', to: '/', icon: LayoutDashboard, words: 'dashboard ringkasan kalender agenda' },
       { label: 'Peta Kebun', to: '/peta-kebun', icon: Map, permission: 'map.view', words: 'meja denah kebun' },
+      ...(notebookReady ? [{ label: 'Catatan', to: '/catatan', icon: StickyNote, permission: 'dashboard.view' as const, words: 'keep memo ingat hari kerja tukang pekerja absen' }] : []),
     ],
   },
   {
@@ -82,6 +86,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Penjualan', to: '/penjualan', icon: ShoppingBag, permission: 'sales.view', words: 'pesanan order invoice surat jalan' },
       { label: 'Pelanggan', to: '/pelanggan', icon: Users, permission: 'customers.view', words: 'pembeli customer tarif' },
+      ...(notebookReady ? [{ label: 'Daftar Harga', to: '/harga', icon: Tags, permission: 'sales.view' as const, words: 'harga jual beli riwayat naik turun' }] : []),
       { label: 'Piutang', to: '/piutang', icon: Receipt, permission: 'receivables.view', words: 'tagihan invoice faktur pembayaran' },
       { label: 'Pelatihan', to: '/pelatihan', icon: GraduationCap, permission: 'training.view', words: 'booking kunjungan paket' },
     ],

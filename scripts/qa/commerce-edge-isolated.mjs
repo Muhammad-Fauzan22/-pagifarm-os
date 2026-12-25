@@ -162,5 +162,19 @@ try{
   await save({});assert.equal((await get()).expiryDate,'2027-02-01');await save({expiryDate:'2027-03-01'});assert.equal((await get()).expiryDate,'2027-03-01');await save({expiryDate:'besok'},400);await save({expiryDate:null});assert.equal((await get()).expiryDate,undefined);
   console.log('PASS item expiry date saved, kept when absent, validated and cleared');
  }
+ {
+  const tables=async token=>(await req('snapshot',[],token,null)).data.settings[0].worktables,put=(group,values,token='qa-owner',status,old)=>{const id=old?.id??randomUUID();return req('saveWorktableRow',[{group,id,expectedUpdatedAt:old?.updatedAt??null,values:values??{},archive:!values}],token,version,...(status?[status]:[]));};
+  const note=(o={})=>({date:today,title:'Rahasia QA',body:'isi',color:'putih',pinned:0,shared:0,by:'qa-owner',...o});
+  await put('notes',note());await put('notes',note({title:'Bersama QA',shared:1}));await put('notes',note({title:'Milik operator',by:'qa-op'}),'qa-op');await put('notes',note({by:'qa-owner'}),'qa-op',403);
+  assert.deepEqual((await tables('qa-op')).notes.map(r=>r.values.title).sort(),['Bersama QA','Milik operator']);assert(!JSON.stringify((await req('snapshot',[],'qa-owner',null)).data).includes('Milik operator'));
+  const day={date:today,until:today,worker:'Pak QA',days:1,job:'',by:'qa-op'};
+  await put('workdays',day,'qa-op');await put('workdays',{...day,worker:'pak  qa',days:.5},'qa-op',400);await put('workdays',{...day,by:'qa-owner'},'qa-owner',400);
+  await put('prices',{date:today,kind:'sayur',ref:'crop',name:'QA only',unit:'kg',priceIdr:20000,note:'',by:'qa-op'},'qa-op',403);await put('prices',{date:today,kind:'sayur',ref:'crop',name:'QA only',unit:'kg',priceIdr:20000,note:'',by:'qa-owner'});assert.equal((await tables('qa-op')).prices,undefined);
+  await put('checks',{date:today,key:'foto-website',by:'qa-op'},'qa-op',403);await put('checks',{date:today,key:'foto-website',by:'qa-owner'});
+  const pkg=priceIdr=>({id:'pkg-harga',name:'Private QA',syllabus:'',basis:'peserta',priceIdr,facilities:[],active:true}),setPkg=async n=>req('setTrainingPackageTx',[{expectedUpdatedAt:(await req('snapshot',[],'qa-owner',null)).data.settings[0].updatedAt,pkg:pkg(n)}]);
+  await setPkg(500000);await setPkg(550000);await setPkg(550000);
+  assert.deepEqual((await tables('qa-owner')).prices.filter(r=>r.values.ref==='pkg-harga').map(r=>r.values.priceIdr).sort(),[500000,550000]);
+  console.log('PASS private notes stay private, work days cannot be counted twice, prices are remembered when packages change');
+ }
  if(process.env.PF_IMPORT_BROWSER)await (await import("./import-browser.mjs")).exercise(handler);
 }finally{await fs.rm(dir,{recursive:true,force:true});}

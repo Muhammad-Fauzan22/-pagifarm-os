@@ -19,7 +19,7 @@ export interface ExcelReportOptions {
 
 const headerCell = (value: string): Cell => ({
   value, type: String, fontWeight: 'bold', textColor: '#FFFFFF',
-  backgroundColor: '#164B35', align: 'left', alignVertical: 'center', height: 24,
+  backgroundColor: '#09622F', align: 'left', alignVertical: 'center', height: 24,
 });
 
 // Explicit scalar types prevent formula/link objects from being interpreted as Excel instructions.
@@ -39,7 +39,7 @@ export function reportSheets(options: ExcelReportOptions): Sheet<FileContent>[] 
   if (options.summaryPairs?.length) {
     const data: Row[] = [
       [headerCell('Indikator'), headerCell('Nilai')],
-      [{ value: options.title, type: String, fontWeight: 'bold', fontSize: 14, textColor: '#164B35' }, null],
+      [{ value: options.title, type: String, fontWeight: 'bold', fontSize: 14, textColor: '#09622F' }, null],
       [reportCell(options.subtitle), null],
       [null, null],
       ...options.summaryPairs.map(([label, value]) => [reportCell(label), reportCell(value, '#,##0')]),

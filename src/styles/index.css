@@ -70,7 +70,7 @@
    tables/maps. Keep action and form controls reachable above iOS safe areas. */
 html { -webkit-text-size-adjust: 100%; }
 body { margin:0; }
-.pf-auth { min-height:100svh; background: radial-gradient(ellipse at 15% 10%, var(--pf-brand-surface), transparent 62%), var(--pf-canvas); }
+.pf-auth { min-height:100svh; background: radial-gradient(ellipse at 50% -10%, color-mix(in oklab,var(--pf-brand-sun) 30%,transparent), transparent 55%), radial-gradient(ellipse at 15% 90%, var(--pf-brand-surface), transparent 62%), var(--pf-canvas); }
 .pf-auth-card { border-radius:24px; padding:28px; box-shadow:0 18px 55px #122e2420; }
 .pf-app main { min-width:0; }
 .pf-app header { padding-top: env(safe-area-inset-top, 0px); }
@@ -116,7 +116,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
  .pf-substrip {top:calc(var(--bar) + var(--context) + 4.25rem);z-index:11}
  .pf-app main :is(.overflow-x-auto,.overflow-auto):has(>table){max-height:clamp(13rem,calc(100dvh - var(--bar) - var(--context) - 8rem),68dvh);overflow:auto;scroll-padding-top:4.5rem;scroll-padding-bottom:1rem}
  .pf-app main table>thead {position:sticky;top:0;z-index:4;background:var(--pf-canvas,#faf9f4);box-shadow:0 1px 0 #ccd7cf}
- .pf-app main :focus-visible {outline:2px solid #087266;outline-offset:2px;scroll-margin-top:calc(var(--bar) + var(--context) + 1rem);scroll-margin-bottom:6rem}
+ .pf-app main :focus-visible {outline:2px solid var(--pf-focus-ring);outline-offset:2px;scroll-margin-top:calc(var(--bar) + var(--context) + 1rem);scroll-margin-bottom:6rem}
  .pf-app main:has(.pf-strip) :focus-visible {scroll-margin-top:calc(var(--bar) + var(--context) + 9rem)}
  .pf-app main table :focus-visible {scroll-margin-top:1rem}
  .pf-app main table tr:focus-within {background:var(--pf-brand-surface)}
@@ -190,14 +190,14 @@ button, a, input, select, textarea { touch-action: manipulation; }
 /* Tema gelap: latar status ikut gelap supaya tulisannya tetap terbaca. */
 [data-theme="dark"] :is(.bg-red-50,.bg-red-50\/40){background-color:color-mix(in oklab,var(--pf-status-danger) 14%,var(--pf-surface))}
 [data-theme="dark"] :is(.bg-amber-50,.bg-amber-50\/40,.bg-amber-100){background-color:color-mix(in oklab,var(--pf-status-warning) 14%,var(--pf-surface))}
-[data-theme="dark"] :is(.bg-emerald-50,.bg-emerald-50\/40){background-color:color-mix(in oklab,var(--pf-status-success) 14%,var(--pf-surface))}
+[data-theme="dark"] :is(.bg-teal-50,.bg-teal-50\/40){background-color:color-mix(in oklab,var(--pf-status-success) 14%,var(--pf-surface))}
 [data-theme="dark"] :is(.bg-blue-50,.bg-sky-50){background-color:color-mix(in oklab,var(--pf-status-info) 14%,var(--pf-surface))}
 [data-theme="dark"] .border-red-200{border-color:color-mix(in oklab,var(--pf-status-danger) 40%,var(--pf-surface))}
 [data-theme="dark"] :is(.border-amber-200,.border-amber-300){border-color:color-mix(in oklab,var(--pf-status-warning) 40%,var(--pf-surface))}
-[data-theme="dark"] .border-emerald-200{border-color:color-mix(in oklab,var(--pf-status-success) 40%,var(--pf-surface))}
+[data-theme="dark"] .border-teal-200{border-color:color-mix(in oklab,var(--pf-status-success) 40%,var(--pf-surface))}
 [data-theme="dark"] :is(.border-blue-200,.border-sky-200){border-color:color-mix(in oklab,var(--pf-status-info) 40%,var(--pf-surface))}
 [data-theme="dark"] :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900){color:var(--pf-status-warning)}
 [data-theme="dark"] :is(.text-red-600,.text-red-700){color:var(--pf-status-danger)}
-[data-theme="dark"] .text-emerald-900{color:var(--pf-status-success)}
+[data-theme="dark"] .text-teal-900{color:var(--pf-status-success)}
 [data-theme="dark"] .text-sky-700{color:var(--pf-status-info)}
 .recharts-default-tooltip{background:var(--pf-surface)!important;border-color:var(--pf-line)!important;color:var(--pf-ink)}

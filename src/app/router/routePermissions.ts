@@ -36,4 +36,6 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   '/pengaturan': 'settings.manage',
   '/pengaturan/instalasi': null,
   '/notifikasi': null,
+  '/catatan': 'dashboard.view',
+  '/harga': 'sales.view',
 };

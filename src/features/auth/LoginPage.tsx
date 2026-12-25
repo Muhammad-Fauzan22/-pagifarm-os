@@ -1,3 +1,4 @@
+import { SLOGAN } from '@/domain/brand';
 import { CURRENT_RELEASE } from '@/domain/appRelease';
 import { appEnv } from '@/lib/env';
 import React, { useState } from 'react';
@@ -36,7 +37,8 @@ export const LoginPage: React.FC = () => {
           </div>
           <div>
             <h1 className="text-xl font-bold text-forest">PagiFarm OS{appEnv.appEnv==='staging'?' — STAGING':''}</h1>
-            <p className="text-xs text-ink-muted">
+            <p lang="en" className="text-sm italic text-forest">{SLOGAN}</p>
+            <p className="mt-1 text-xs text-ink-muted">
               Sistem Manajemen Kebun Hidroponik Terintegrasi · Bogor
             </p>
           </div>

@@ -25,13 +25,13 @@ export const oklchCss = ({ l, c, h }: OklchColor): string =>
 export const primitiveTokens = {
   color: {
     botanical: {
-      50: { l: 0.962, c: 0.019, h: 183.0 },
+      50: { l: 0.965, c: 0.022, h: 150 },
       100: { l: 0.918, c: 0.036, h: 152.0 },
-      200: { l: 0.842, c: 0.055, h: 183.0 },
-      400: { l: 0.625, c: 0.105, h: 183.0 },
+      200: { l: 0.860, c: 0.080, h: 150 },
+      400: { l: 0.592, c: 0.165, h: 147 },
       600: { l: 0.445, c: 0.098, h: 155.0 },
-      700: { l: 0.365, c: 0.065, h: 188.0 },
-      800: { l: 0.295, c: 0.055, h: 188.0 },
+      700: { l: 0.506, c: 0.145, h: 148.0 },
+      800: { l: 0.436, c: 0.113, h: 151.2 },
       900: { l: 0.215, c: 0.042, h: 158.0 },
     },
     neutral: {
@@ -48,8 +48,9 @@ export const primitiveTokens = {
       950: { l: 0.142, c: 0.011, h: 158.0 },
     },
     status: {
-      successLight: { l: 0.465, c: 0.115, h: 152.0 },
-      successDark: { l: 0.725, c: 0.135, h: 152.0 },
+      // Sengaja kebiruan supaya "aman/lunas" tidak rancu dengan hijau merek.
+      successLight: { l: 0.460, c: 0.085, h: 200 },
+      successDark: { l: 0.780, c: 0.105, h: 195 },
       warningLight: { l: 0.515, c: 0.125, h: 68.0 },
       warningDark: { l: 0.790, c: 0.130, h: 74.0 },
       dangerLight: { l: 0.495, c: 0.178, h: 25.0 },
@@ -140,11 +141,11 @@ export const semanticColors: Record<'light' | 'dark', SemanticColorSet> = {
     textMuted: { l: 0.715, c: 0.018, h: 152.0 },
     borderDefault: { l: 0.295, c: 0.016, h: 156.0 },
     borderStrong: { l: 0.580, c: 0.024, h: 155.0 },
-    brand: { l: 0.705, c: 0.105, h: 183.0 },
-    brandHover: { l: 0.760, c: 0.108, h: 183.0 },
-    brandSurface: { l: 0.255, c: 0.042, h: 183.0 },
+    brand: { l: 0.740, c: 0.150, h: 149 },
+    brandHover: { l: 0.790, c: 0.150, h: 149 },
+    brandSurface: { l: 0.265, c: 0.050, h: 150 },
     textOnBrand: { l: 0.165, c: 0.025, h: 158.0 },
-    focusRing: { l: 0.770, c: 0.108, h: 183.0 },
+    focusRing: { l: 0.790, c: 0.150, h: 149 },
     statusSuccess: primitiveTokens.color.status.successDark,
     statusWarning: primitiveTokens.color.status.warningDark,
     statusDanger: primitiveTokens.color.status.dangerDark,

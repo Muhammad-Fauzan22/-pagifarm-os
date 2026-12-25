@@ -1,10 +1,11 @@
+import { SLOGAN } from '@/domain/brand';
 import type { jsPDF as JsPdf } from 'jspdf';
 import type { CellDef, RowInput } from 'jspdf-autotable';
 import type { InvoiceDocument } from '@/domain/invoiceDocument';
 import { formatCurrency } from '@/utils/format';
 
 type Rgb = [number, number, number];
-const DARK: Rgb = [20, 83, 45], GREEN: Rgb = [30, 121, 52], CREAM: Rgb = [251, 249, 240], SOFT: Rgb = [231, 243, 231];
+const DARK: Rgb = [9, 98, 47], GREEN: Rgb = [4, 122, 47], CREAM: Rgb = [251, 249, 240], SOFT: Rgb = [231, 243, 231];
 const INK: Rgb = [23, 43, 33], MUTED: Rgb = [92, 108, 98], LINE: Rgb = [205, 219, 208];
 const M = 15, BOTTOM = 18;
 
@@ -23,6 +24,7 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   // Kepala dokumen
   doc.setFillColor(...CREAM); doc.rect(0, 0, width, 40, 'F');
   doc.setFillColor(...DARK); doc.rect(0, 40, width, 1.2, 'F');
+  doc.setFillColor(249, 221, 70); doc.rect(0, 41.2, width, 0.8, 'F');
   if (logo) doc.addImage(logo, 'PNG', width - M - 28, 5, 28, 29.9);
   font(18, DARK, true); doc.text(model.category, M, 18);
   font(12, GREEN, true); doc.text(model.title, M, 26);
@@ -119,6 +121,7 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page); font(7.5, MUTED);
     doc.text(model.number, M, height - 9);
+    font(8.5, GREEN); doc.setFont('helvetica', 'italic'); doc.text(SLOGAN, width / 2, height - 9, { align: 'center' }); font(7.5, MUTED);
     doc.text(`Halaman ${page} dari ${pages}`, width - M, height - 9, { align: 'right' });
   }
   doc.setProperties({ title: `${model.title} ${model.number}`, creator: 'PagiFarm OS' });

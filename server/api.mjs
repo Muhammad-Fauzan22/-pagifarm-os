@@ -31,8 +31,9 @@ import { parseCmsMutation } from '../src/domain/websiteCms.ts';
 import { cmsRpcError } from '../src/domain/catalogMapping.ts';
 import { monitoringV2Schema } from '../src/domain/monitoringMeasurements.ts';
 import { mayRunConcurrently, SAVE_ATTEMPTS } from '../src/domain/concurrentSave.ts';
-import { checkRequest } from '../src/domain/purchaseRequests.ts';
-import { parseWorkrow, updateWorktable, visibleWorktables, worktableDefinition } from '../src/domain/worktables.ts';
+import { getJakartaToday } from '../src/utils/format.ts';
+import { rememberPrices } from '../src/domain/priceBook.ts';
+import { checkWorkrow, parseWorkrow, updateWorktable, visibleWorktables, worktableDefinition } from '../src/domain/worktables.ts';
 import { projectStaff, projectSharedSettings, readCommandEnvelope } from '../src/domain/cloudBoundary.ts';
 
 const CORS = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json'};
@@ -55,6 +56,8 @@ const id=v=>txt(v,120);
 const record=async(table,key)=>{const r=await db[table].get(id(key));if(!r)fail('Data referensi tidak ditemukan.');return r;};
 const publicUser=projectStaff;
 const tableNames=db.tables.map(t=>t.name).filter(n=>!['syncQueue','authSessions','loginAttempts'].includes(n));
+/** Harga paket dan tarif pelanggan yang berubah ikut dicatat ke Daftar Harga, apa pun perintah yang mengubahnya. */
+const withPrices=(before,after,actor)=>rememberPrices(before,after,actor.id,getJakartaToday(),now(),generateId);
 async function hydrate(state) {
  await db.transaction('rw',db.tables,async()=>{for(const t of db.tables){await t.clear();if(state[t.name]?.length) await t.bulkPut(state[t.name]);}});
 }
@@ -85,7 +88,7 @@ async function filterSnapshot(state,u) {
   if(!visible(u,name))continue;
   let rows=state[name]||[];
   if(name==='staff')rows=rows.filter(r=>!u.mustChangePassword||r.id===u.id).map(r=>publicUser(r,r.id===u.id||can(u,'users.manage')));
-  if(name==='settings')rows=rows.map(r=>({...projectSharedSettings(r),...(can(u,'receivables.manage')||can(u,'finance.manage')?{paymentMapping:r.paymentMapping}:{}),...(can(u,'receivables.view')||can(u,'sales.view')||can(u,'training.view')?{invoiceProfile:r.invoiceProfile}:{}),...(can(u,'training.view')?{trainingPackages:r.trainingPackages}:{}),worktables:visibleWorktables(r.worktables||{},permission=>can(u,permission))}));
+  if(name==='settings')rows=rows.map(r=>({...projectSharedSettings(r),...(can(u,'receivables.manage')||can(u,'finance.manage')?{paymentMapping:r.paymentMapping}:{}),...(can(u,'receivables.view')||can(u,'sales.view')||can(u,'training.view')?{invoiceProfile:r.invoiceProfile}:{}),...(can(u,'training.view')?{trainingPackages:r.trainingPackages}:{}),worktables:visibleWorktables(r.worktables||{},permission=>can(u,permission),u.id)}));
   if(name==='tasks'&&!can(u,'tasks.manage'))rows=rows.filter(t=>t.assignedToId===u.id);
   if(name==='notifications')rows=rows.filter(t=>targeted(t,u,state.staff||[],true) && !(t.taskId&&t.scheduledAt&&(state.tasks||[]).some(x=>x.id===t.taskId&&['SELESAI','DIBATALKAN'].includes(x.status))));
   if(name==='agendaEvents')rows=rows.filter(t=>!t.cancelledAt&&(t.category!=='PERSONAL'||t.creatorId===u.id));
@@ -273,7 +276,7 @@ async function run(admin,actor,command,args){
  case 'saveWorktableRow':{
   const p=parseWorkrow(a);need(worktableDefinition(p.group).write);
   const cfg=await db.settings.toCollection().first();if(!cfg)fail('Pengaturan belum tersedia.');
-  if(p.group==='requests')checkRequest((cfg.worktables?.requests||[]).find(r=>r.id===p.id),p.archive?null:p.values,{id:actor.id,canDecide:can(actor,'purchasing.manage')});
+  checkWorkrow(cfg.worktables||{},p,{id:actor.id,isOwner:actor.role==='OWNER',can:x=>can(actor,x)},getJakartaToday());
   if(p.group==='subscriptions'&&!p.archive){if(p.values.weekday>7)fail('Hari kirim tidak valid.');await record('salesOrders',p.values.orderId);}
   const stamp=now(),next=updateWorktable(cfg.worktables||{},p,stamp);
   await db.transaction('rw',db.settings,db.auditLogs,async()=>{
@@ -375,7 +378,7 @@ async function handle(req){
    // Bila orang lain menyimpan di sela-sela, seluruh perintah diulang di atas data terbaru, bukan ditimpa.
    let base=ver,current=state,by=actor;
    for(let attempt=1;;attempt++){
-    const result=await run(admin,by,command,args),next=await serialize();
+    const result=await run(admin,by,command,args),next=withPrices(current,await serialize(),by);
     if(JSON.stringify(next).length>6000000)fail('Batas data pilot tercapai. Hubungi administrator untuk pengarsipan.',507);
     const saved=await admin.from('pf_runtime_state').update({payload:{...current,...next},version:base+1,updated_at:now()}).eq('id',1).eq('version',base).select('version').maybeSingle();
     if(saved.error)fail('Gagal menyimpan perubahan.',503);
@@ -389,7 +392,7 @@ async function handle(req){
   }
   if(body.version!==ver)fail('Data telah berubah. Perbarui halaman dan coba kembali.',409);
   const result=await run(admin,actor,command,args);
-  const next=await serialize();
+  const next=withPrices(state,await serialize(),actor);
   try{await save(next);}catch(e){if(command==='createUserTx'&&result?.id)await admin.auth.admin.deleteUser(result.id);throw e;}
   const updated=await db.staff.get(actor.id);
   return reply({user:publicUser(updated),version:ver+1,snapshotAt:now(),result,data:await filterSnapshot(next,updated)});

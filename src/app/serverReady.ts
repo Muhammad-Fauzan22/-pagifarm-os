@@ -5,3 +5,5 @@ const serverHas=(version:number)=>!isCloud||Number(import.meta.env.VITE_SERVER_R
 export const serverReady=serverHas(19);
 /** Tanggal kedaluwarsa barang. */
 export const expiryReady=serverHas(21);
+/** Daftar Harga, Catatan, Hari kerja, dan tanda sudah dicek. */
+export const notebookReady=serverHas(22);
