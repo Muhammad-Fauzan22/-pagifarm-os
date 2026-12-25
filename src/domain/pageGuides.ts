@@ -35,6 +35,8 @@ export const DEFAULT_PAGE_GUIDES:Record<string,PageGuideEntry>=Object.fromEntrie
  guide('komoditas','Komoditas','Daftar sayuran, umur panen, bobot, serta batas aman pH dan PPM.','Batas aman dipakai di formulir monitoring, grafik, dan peringatan di Beranda.',TABLE),
  guide('pengguna','Pengguna','Akun tim, perannya, dan apa saja yang boleh dibuka.','Nonaktifkan akun orang yang sudah tidak bekerja, jangan dipakai bersama.'),
  guide('website','Website','Ubah isi website PagiFarm. Perubahan baru terlihat pengunjung setelah diterbitkan.'),
- guide('notifikasi','Pemberitahuan','Arahan dan pengingat untuk Anda.','Ketuk satu pemberitahuan untuk membuka halamannya.'),
+ guide('notifikasi','Pemberitahuan','Arahan dan pengingat untuk Anda.','Ketuk satu pemberitahuan untuk membuka halamannya.','Bagian “Perlu diperbarui” berisi data yang masih kosong, sementara, atau sudah lama tidak dicek.'),
+ guide('catatan','Catatan','Tulis hal yang perlu diingat. Catatan hanya terlihat oleh Anda, kecuali dibagikan ke tim.','Daftar centang bisa langsung dicentang dari kartunya.','Di bagian Hari kerja, total tiap pekerja dihitung sendiri sesuai tanggal yang dipilih.'),
+ guide('harga','Daftar Harga','Harga dicatat bersama tanggal mulai berlakunya, jadi harga lama tetap bisa dilihat.','Ganti “Harga pada tanggal” untuk melihat harga pada hari itu.','Harga paket pelatihan dan tarif pelanggan masuk riwayat sendiri saat diubah.'),
  guide('instalasi','Instal Aplikasi','Pasang PagiFarm OS di layar utama HP atau laptop supaya terbuka seperti aplikasi biasa.'),
 ]);

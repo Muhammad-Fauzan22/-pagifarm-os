@@ -2,6 +2,8 @@ import {db} from '@/repositories/local/db';
 import type {Permission} from '@/domain/policies';
 import type {StaffProfile} from '@/types/entities';
 import type {SearchEntry} from '@/domain/globalSearch';
+import {notebookReady} from '@/app/serverReady';
+import {mayReadNote,workTotals} from '@/domain/notebook';
 import {NAV_GROUPS,QUICK_ACTIONS} from '@/app/layouts/navigation';
 import {formatCurrency,formatDateShort} from '@/utils/format';
 
@@ -26,6 +28,7 @@ export async function dataEntries(can:(p:Permission)=>boolean,user:StaffProfile)
   load(planting,()=>db.nurseryBatches.toArray()),load(can('harvest.view'),()=>db.harvestRecords.toArray()),load(planting,()=>db.crops.toArray()),load(can('purchasing.manage'),()=>db.suppliers.toArray()),load(can('purchasing.manage'),()=>db.purchases.toArray()),
   load(can('training.view'),()=>db.trainingEvents.toArray()),load(can('dashboard.view'),()=>db.agendaEvents.toArray()),load(can('users.manage'),()=>db.staff.toArray()),load(can('finance.view'),()=>db.cashTransactions.toArray()),db.areas.toArray(),
  ]);
+ const tables=notebookReady&&can('dashboard.view')?(await db.settings.toCollection().first())?.worktables:undefined;
  const buyer=new Map(customers.map(c=>[c.id,c.name])),code=new Map(names.map(a=>[a.id,a.code])),veg=new Map(crops.map(c=>[c.id,c.varietyName])),seller=new Map(suppliers.map(s=>[s.id,s.name]));
  return [
   ...areas.filter(a=>!a.isArchived).sort((a,b)=>a.code.localeCompare(b.code,'id',{numeric:true})).map(a=>({id:a.id,kind:'Meja',title:'Meja '+a.code,detail:line(a.name!==a.code&&a.name!=='Meja '+a.code&&a.name,cycles.filter(c=>c.areaId===a.id&&!c.isArchived&&!['SELESAI','GAGAL'].includes(c.status)).map(c=>c.varietyNameSnapshot).join(', ')),to:'/meja/'+encodeURIComponent(a.id)})),
@@ -44,6 +47,8 @@ export async function dataEntries(can:(p:Permission)=>boolean,user:StaffProfile)
   ...newest(events.filter(e=>!e.archivedAt),e=>e.eventDate).map(e=>({id:e.id,kind:'Pelatihan',title:e.title,detail:formatDateShort(e.eventDate),words:line(e.packageName,e.historicalReference?.organization),to:'/pelatihan'})),
   ...newest(agenda.filter(e=>!e.cancelledAt&&!e.source&&(e.category!=='PERSONAL'||e.creatorId===user.id)),e=>e.date).map(e=>({id:e.id,kind:'Agenda',title:e.title,detail:line(formatDateShort(e.date),e.time?.replace(':','.')),words:e.notes,to:'/?agenda='+e.date+'#agenda'})),
   ...newest(cash,t=>t.transactionDate).map(t=>({id:t.id,kind:'Arus Kas',title:t.description||t.category,detail:line(formatDateShort(t.transactionDate),formatCurrency(t.amountIdr)),words:line(t.category,t.transactionCode),to:find('/arus-kas',t.transactionCode)+`&dari=${t.transactionDate}&sampai=${t.transactionDate}`})),
+  ...newest((tables?.notes??[]).filter(r=>!r.archivedAt&&mayReadNote(r,user.id)),r=>String(r.values.date)).map(r=>{const title=String(r.values.title)||String(r.values.body).split('\n')[0].replace(/^\[( |x)\] ?/,'').slice(0,60)||'Catatan';return {id:r.id,kind:'Catatan',title,detail:formatDateShort(String(r.values.date)),words:String(r.values.body),to:find('/catatan',title)};}),
+  ...workTotals((tables?.workdays??[]).filter(r=>!r.archivedAt)).map(t=>({id:'hari-kerja-'+t.worker,kind:'Hari kerja',title:t.worker,detail:t.days.toLocaleString('id-ID')+' hari, terakhir '+formatDateShort(t.last),words:t.jobs.join(' ')+' tukang pekerja',to:'/catatan?bagian=hari-kerja&cari='+encodeURIComponent(t.worker)})),
   ...staff.filter(s=>s.isActive).map(s=>({id:s.id,kind:'Pengguna',title:s.fullName,detail:s.username,to:find('/pengguna',s.fullName)})),
  ];
 }

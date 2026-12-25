@@ -1,3 +1,4 @@
+import {listPrices,packGrams,priceRows,type Price} from '@/domain/priceBook';
 import {Tabs} from '@/components/ui/Tabs';
 import {askConfirm} from '@/components/ui/confirm';
 import {InvoiceEditorDialog} from '@/features/receivables/InvoiceEditorDialog';
@@ -15,7 +16,7 @@ import {printDeliveryNote} from '@/services/reporting/deliveryNotePdf';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {findTariff} from '@/domain/commercialWorkflow';
 import type {Customer} from '@/types/entities';
-import React, { useEffect,useState } from 'react';
+import React, { useEffect,useMemo,useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRowTools } from '@/components/ui/useRowTools';
 import { MoreFields } from '@/components/ui/MoreFields';
@@ -38,6 +39,8 @@ import { AccessDenied,Badge,Button,Card,ErrorBanner,Input,LoadingState,Modal,Pag
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 const newLine=()=>({key:generateId(),cropVarietyId:'',inventoryItemId:'',mode:'kg',quantity:'',packWeight:'',price:''});
 const applyTariff=(line:ReturnType<typeof newLine>,customer?:Customer)=>{const t=findTariff(customer,line.cropVarietyId);return {...line,mode:t?.basis??'kg',packWeight:String(t?.packWeightGrams??''),price:t?String(t.unitPriceIdr):'',quantity:''};};
+/** Tarif pelanggan dulu, lalu Daftar Harga pada tanggal pesanan. */
+const priced=(line:ReturnType<typeof newLine>,customer:Customer|undefined,book:Price[],date:string)=>{const l=applyTariff(line,customer),p=l.price||!l.cropVarietyId?undefined:listPrices(book,l.cropVarietyId,date)[0];return p?{...l,mode:packGrams(p.unit)?'pack' as const:'kg' as const,packWeight:String(packGrams(p.unit)??''),price:String(p.priceIdr)}:l;};
 const newForm=()=>({requestId:generateId(),customerId:'',orderDate:getJakartaToday(),deliveryDate:'',items:[newLine()],discountIdr:'0',deliveryFeeIdr:'0',notes:''});
 const lineInput=(line:ReturnType<typeof newLine>):SaleLineInput=>{
  const pack=line.mode==='pack',packCount=pack?Number(line.quantity):null,packWeightGrams=pack?Number(line.packWeight):null;
@@ -55,6 +58,7 @@ export const SalesPage:React.FC=()=>{
  const [returning,setReturning]=useState<SalesOrder|null>(null);
  const [grouping,setGrouping]=useState<SalesOrder[]|null>(null);
  const stock=useLiveQuery(()=>db.inventoryItems.toArray(),[]);
+ const book=useMemo(()=>priceRows(settings?.worktables),[settings]);
  const navigate=useNavigate();
  const [tab,setTab]=useState<'VEG'|'SUBS'|'HYDRO'>('VEG'),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [form,setForm]=useState(newForm);
@@ -134,16 +138,16 @@ export const SalesPage:React.FC=()=>{
    <form className="space-y-4" onSubmit={save}>
     {error&&<ErrorBanner message={error}/>}
     {editing&&<p className="text-sm text-ink-secondary">Hanya pesanan yang belum dibayar atau dikirim dapat dikoreksi. Nomor pesanan dan faktur tetap; histori asli tersimpan.</p>}
-    <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={async e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!await askConfirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.','Ganti pelanggan'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>applyTariff(l,customerById.get(id)))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
+    <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={async e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!await askConfirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.','Ganti pelanggan'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>priced(l,customerById.get(id),book,f.orderDate))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
     <Input label="Rencana Pengiriman" type="date" required disabled={busy} min={form.orderDate} value={form.deliveryDate} onChange={e=>setForm({...form,deliveryDate:e.target.value})}/>
     {form.items.map((l,i)=><Card key={l.key} className="space-y-3" padding="sm">
       <div className="flex justify-between items-center"><strong className="text-sm">Item {i+1}</strong><Button variant="ghost" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter(x=>x.key!==l.key)}))} aria-label={'Hapus item '+(i+1)}><Trash2 className="w-4 h-4"/></Button></div>
-      <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={async e=>{const cropVarietyId=e.target.value;if(l.cropVarietyId&&(l.price||l.quantity)&&!await askConfirm('Ganti komoditas dan gunakan tarif yang sesuai?','Ganti komoditas'))return;editLine(l.key,applyTariff({...l,cropVarietyId,inventoryItemId:''},customerById.get(form.customerId)));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
+      <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={async e=>{const cropVarietyId=e.target.value;if(l.cropVarietyId&&(l.price||l.quantity)&&!await askConfirm('Ganti komoditas dan gunakan tarif yang sesuai?','Ganti komoditas'))return;editLine(l.key,priced({...l,cropVarietyId,inventoryItemId:''},customerById.get(form.customerId),book,form.orderDate));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
       <div className="grid pf-pair grid-cols-2 gap-3">
-       <Select label="Satuan jual" disabled={busy} value={l.mode} onChange={e=>editLine(l.key,{mode:e.target.value,quantity:'',packWeight:'',price:''})} options={[{value:'kg',label:'Per kg'},{value:'pack',label:'Per pack'}]}/>
+       <Select label="Satuan jual" disabled={busy} value={l.mode} onChange={e=>{const mode=e.target.value as 'kg'|'pack',p=listPrices(book,l.cropVarietyId,form.orderDate).find(x=>!!packGrams(x.unit)===(mode==='pack'));editLine(l.key,{mode,quantity:'',packWeight:String(p&&packGrams(p.unit)||''),price:p?String(p.priceIdr):''});}} options={[{value:'kg',label:'Per kg'},{value:'pack',label:'Per pack'}]}/>
        <Input label={l.mode==='pack'?'Jumlah pack':'Berat (kg)'} hint={l.mode==='pack'?packHint(l):undefined} type="number" required disabled={busy} step={l.mode==='pack'?'1':'0.001'} min={l.mode==='pack'?'1':'0.001'} value={l.quantity} onChange={e=>editLine(l.key,{quantity:e.target.value})}/>
        {l.mode==='pack'&&<Input label="Berat per pack (gram)" hint="Isi gram per kemasan, bukan kilogram." type="number" required disabled={busy} min="1" step="1" value={l.packWeight} onChange={e=>editLine(l.key,{packWeight:e.target.value})}/>}
-       <Input label={l.mode==='pack'?'Harga per pack (Rp)':'Harga per kg (Rp)'} type="number" required disabled={busy} min="1" step="1" value={l.price} onChange={e=>editLine(l.key,{price:e.target.value})} hint="Terisi otomatis dari tarif pelanggan, dan boleh diubah."/>
+       <Input label={l.mode==='pack'?'Harga per pack (Rp)':'Harga per kg (Rp)'} type="number" required disabled={busy} min="1" step="1" value={l.price} onChange={e=>editLine(l.key,{price:e.target.value})} hint="Terisi otomatis dari tarif pelanggan atau Daftar Harga, dan boleh diubah."/>
       </div>
     </Card>)}
     <Button variant="outline" disabled={busy||form.items.length>=30} onClick={()=>setForm(f=>({...f,items:[...f.items,applyTariff(newLine(),customerById.get(f.customerId))]}))}><Plus className="w-4 h-4"/> Tambah Item</Button>
