@@ -24,7 +24,7 @@ const base=awal as unknown as Parameters<typeof withDefaults>[1];
 
 function Manager(){
  const {currentUser,notify}=useApp(),owner=currentUser.role==='OWNER',staff=useLiveQuery(()=>db.staff.toArray(),[]);
- const [draft,setDraft]=useState<CmsDraft|null>(null),[error,setError]=useState(''),[working,setWorking]=useState(0),[tab,setTab]=useState<Tab>('Halaman'),[asking,setAsking]=useState(false),[extra,setExtra]=useState<Record<string,string>>({});
+ const [draft,setDraft]=useState<CmsDraft|null>(null),[error,setError]=useState(''),[working,setWorking]=useState(0),[tab,setTab]=useState<Tab>(()=>TABS.find(t=>t===new URLSearchParams(location.search).get('bagian'))??'Halaman'),[asking,setAsking]=useState(false),[extra,setExtra]=useState<Record<string,string>>({});
  const now=useRef<CmsDraft|null>(null),queue=useRef<Promise<unknown>>(Promise.resolve());
  const accept=useCallback((d:CmsDraft)=>{now.current=d;setDraft(d);},[]);
  const load=useCallback(()=>{setError('');return readDraft().then(accept).catch(e=>setError(messageOf(e)));},[accept]);

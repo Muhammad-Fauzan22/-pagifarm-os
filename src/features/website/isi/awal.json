@@ -3,7 +3,7 @@
   "home": {
    "title": "PagiFarm Bogor: Sayur Hidroponik dan Pelatihan",
    "description": "Fresh from farm to your table. Sayur hidroponik segar dan pelatihan hidroponik di Bogor. Pilih sayur atau program, lalu pesan lewat WhatsApp.",
-   "image": "/images/farm/fresh-greens-flatlay.webp",
+   "image": "/images/farm/hero-greenhouse.webp",
    "sections": [
     {
      "id": "pembuka",
@@ -11,8 +11,8 @@
      "eyebrow": "Kebun hidroponik di Bogor",
      "title": "Fresh from farm to your table",
      "text": "Belanja sayur hidroponik segar, atau datang dan belajar menanamnya sendiri bersama kami.",
-     "image": "/images/kebun/selada-panen.webp",
-     "alt": "Selada yang baru dipanen di kebun PagiFarm, akarnya masih menempel",
+     "image": "/images/farm/hero-greenhouse.webp",
+     "alt": "Meja tanam pakcoy muda di greenhouse PagiFarm",
      "primary": {
       "label": "Belanja sayur",
       "path": "/belanja"
@@ -209,12 +209,62 @@
      "text": ""
     },
     {
+     "id": "galeri",
+     "type": "gallery",
+     "title": "Belajar langsung di kebun",
+     "text": "",
+     "items": [
+      {
+       "image": "/images/kebun/rombongan.webp",
+       "alt": "Rombongan peserta berfoto di depan papan nama Pagi Farm",
+       "caption": "Kunjungan rombongan"
+      },
+      {
+       "image": "/images/kebun/praktik-semai.webp",
+       "alt": "Peserta menyemai benih pada nampan rockwool",
+       "caption": "Praktik menyemai"
+      },
+      {
+       "image": "/images/kebun/panen-peserta.webp",
+       "alt": "Peserta memanen pakcoy di kebun PagiFarm",
+       "caption": "Praktik panen"
+      },
+      {
+       "image": "/images/kebun/akar-selada.webp",
+       "alt": "Pemandu memperlihatkan selada beserta akarnya",
+       "caption": "Mengenal akar tanaman"
+      },
+      {
+       "image": "/images/kebun/pemateri.webp",
+       "alt": "Pemateri menjelaskan hidroponik kepada peserta",
+       "caption": "Sesi materi"
+      },
+      {
+       "image": "/images/kebun/instansi.webp",
+       "alt": "Foto bersama peserta pelatihan instansi di saung",
+       "caption": "Pelatihan untuk instansi"
+      }
+     ]
+    },
+    {
+     "id": "cerita",
+     "type": "text",
+     "title": "Cerita dari peserta",
+     "text": "Dengar langsung pengalaman peserta kelas hidroponik di kebun kami.",
+     "image": "",
+     "alt": "",
+     "button": {
+      "label": "Tonton di TikTok",
+      "path": "https://www.tiktok.com/@pagifarmofficial_/video/7719862046757801236"
+     }
+    },
+    {
      "id": "sekolah",
      "type": "text",
      "title": "Merencanakan kunjungan sekolah?",
      "text": "Kami siapkan ide belajar sebelum, selama, dan sesudah kunjungan, lengkap dengan hal yang perlu disampaikan panitia.",
-     "image": "/images/kebun/semai.webp",
-     "alt": "Deretan bibit pada rockwool di kebun PagiFarm",
+     "image": "/images/kebun/kunjungan-sekolah.webp",
+     "alt": "Siswa mengikuti kunjungan belajar di saung PagiFarm",
      "button": {
       "label": "Baca panduan kunjungan",
       "path": "/panduan/kunjungan-kebun-untuk-sekolah"
@@ -399,8 +449,8 @@
        "title": "Nutrisi dan pemantauan",
        "meta": "1.000–1.200 PPM, pH 5,5–6,5",
        "text": "Larutan nutrisi dialirkan ke akar. Kepekatan dan pH diukur supaya tetap pada rentang yang sesuai untuk sayuran daun.",
-       "image": "/images/kebun/pakcoy.webp",
-       "alt": "Pakcoy tumbuh rapat di kebun PagiFarm"
+       "image": "/images/kebun/ukur-ph.webp",
+       "alt": "Mengukur pH larutan dengan alat ukur di PagiFarm"
       },
       {
        "title": "Panen dan pengemasan",
@@ -416,6 +466,29 @@
      "type": "videos",
      "title": "Lihat kebun lebih dekat",
      "text": ""
+    },
+    {
+     "id": "suasana",
+     "type": "gallery",
+     "title": "Suasana kebun",
+     "text": "",
+     "items": [
+      {
+       "image": "/images/kebun/jalan-kebun.webp",
+       "alt": "Jalan setapak di samping greenhouse PagiFarm",
+       "caption": "Jalan menuju greenhouse"
+      },
+      {
+       "image": "/images/kebun/meja-bibit.webp",
+       "alt": "Bibit yang baru dipindahkan memenuhi meja tanam",
+       "caption": "Bibit baru pindah tanam"
+      },
+      {
+       "image": "/images/farm/hero-greenhouse.webp",
+       "alt": "Meja tanam pakcoy muda di greenhouse PagiFarm",
+       "caption": "Pakcoy muda"
+      }
+     ]
     },
     {
      "id": "coba",
@@ -685,7 +758,7 @@
     "title": "Cara Menyemai Benih Sayur di Rockwool",
     "category": "Mulai Menanam",
     "summary": "Langkah menyemai pakcoy, selada, dan bayam di rockwool, dari membasahi media sampai bibit siap pindah tanam.",
-    "image": "/images/kebun/semai.webp",
+    "image": "/images/kebun/praktik-semai.webp",
     "sections": [
      {
       "heading": "Yang perlu disiapkan",
@@ -1055,7 +1128,7 @@
     "title": "Tabel PPM dan pH Sayuran Hidroponik",
     "category": "Nutrisi dan Alat Ukur",
     "summary": "Patokan EC, PPM, dan pH untuk pakcoy, bayam, selada, kale, dan basil, serta alasan angka PPM dua alat bisa berbeda.",
-    "image": "/images/farm/fresh-greens-flatlay.webp",
+    "image": "/images/kebun/ukur-larutan.webp",
     "sections": [
      {
       "heading": "Tabel patokan",
@@ -1093,7 +1166,7 @@
     "title": "Memahami AB Mix, PPM, dan pH untuk Pemula",
     "category": "Nutrisi dan Alat Ukur",
     "summary": "Dari mana angka 1.000–1.200 PPM berasal, kenapa pH 5,5–6,5 penting, dan apa yang terjadi kalau dua angka itu salah.",
-    "image": "/images/farm/training-table.webp",
+    "image": "/images/kebun/ukur-larutan.webp",
     "sections": [
      {
       "heading": "Apa itu AB Mix?",
@@ -1169,7 +1242,7 @@
     "title": "Cara Kalibrasi TDS dan pH Meter",
     "category": "Nutrisi dan Alat Ukur",
     "summary": "Alat ukur yang tidak dikalibrasi memberi angka palsu. Panduan langkah demi langkah untuk TDS dan pH meter, plus kapan harus mengulang.",
-    "image": "/images/farm/kit-studio.webp",
+    "image": "/images/kebun/ukur-ph.webp",
     "sections": [
      {
       "heading": "Kenapa kalibrasi penting?",
@@ -1495,7 +1568,7 @@
     "title": "Kunjungan Kebun Hidroponik untuk Sekolah: Ide Belajar dan Persiapannya",
     "category": "Di Balik PagiFarm",
     "summary": "Ide kegiatan sebelum, selama, dan sesudah kunjungan, serta hal yang perlu disiapkan guru dan panitia.",
-    "image": "/images/kebun/pindah-tanam.webp",
+    "image": "/images/kebun/kunjungan-sekolah.webp",
     "sections": [
      {
       "heading": "Apa yang bisa dipelajari di kebun?",

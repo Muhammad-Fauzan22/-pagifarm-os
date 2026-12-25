@@ -10,6 +10,8 @@ import {NotificationsPage} from '@/features/notifications/NotificationsPage';
 import {listPrices,priceKey,priceOn,priceRows,rememberPrices} from '@/domain/priceBook';
 import {asChecklist,toggleLine,workTotals} from '@/domain/notebook';
 import {checkWorkrow,parseWorkrow,visibleWorktables,type WorkRow,type WorkValues,type Worktables,type WorktableKey} from '@/domain/worktables';
+import awal from '@/features/website/isi/awal.json';
+import {CONTENT_PICKS} from '@/features/website/isi/pilihanKonten';
 import {checkedUntilNow,dataUpdates} from '@/domain/dataUpdates';
 import {addCalendarDays,getJakartaToday} from '@/utils/format';
 const app=vi.hoisted(()=>({currentUser:{id:'qa',fullName:'QA',isActive:true,role:'OWNER'},can:()=>true,notify:vi.fn(),isOnline:true,dataMode:'demo'}));
@@ -78,6 +80,10 @@ it('daftar yang perlu diperbarui berkurang setelah diisi atau ditandai sudah dic
  expect(keys()).toEqual(expect.arrayContaining(['harga-sayur','harga-lama','paket-pelatihan','batas-air','skala-ppm','foto-website','harga-website']));expect(keys(['crops.manage'])).toEqual(['batas-air']);expect(keys([])).toEqual([]);
  render(<MemoryRouter initialEntries={['/notifikasi?bagian=perbarui']}><NotificationsPage/></MemoryRouter>);const list=await screen.findByRole('list',{name:'Data yang perlu diperbarui'}),n=within(list).getAllByRole('listitem').length;
  fireEvent.click(within(list).getByRole('button',{name:'Sudah dicek: Ganti foto produk di website'}));await waitFor(()=>expect(within(screen.getByRole('list',{name:'Data yang perlu diperbarui'})).getAllByRole('listitem')).toHaveLength(n-1));expect(screen.queryByText('Ganti foto produk di website')).toBeNull();
+});
+it('setiap konten pilihan punya kunci sah, dan membuka bagian Website Manager yang ada',()=>{
+ expect(new Set(CONTENT_PICKS.map(p=>p.key)).size).toBe(CONTENT_PICKS.length);
+ for(const p of CONTENT_PICKS){expect(()=>check({},'checks',{date:today,key:p.key,by:'qa'},as('qa','OWNER'))).not.toThrow();const q=new URLSearchParams(p.to.split('?')[1]);expect(['Halaman','Produk','Pelatihan','Panduan']).toContain(q.get('bagian'));if(q.has('halaman'))expect(Object.keys(awal.pages)).toContain(q.get('halaman'));}
 });
 it('konten yang dipilihkan ditinjau sekali, dan hanya oleh yang mengurus website',()=>{
  const pick={key:'konten-foto-pakcoy',title:'Tinjau foto Pakcoy',detail:'',to:'/website'} as const,d={settings:{id:'s'},crops:[],customers:[],areas:[],items:[],today,pricesReady:true,picks:[pick]} as never;

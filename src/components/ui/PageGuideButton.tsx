@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { HelpCircle, Pencil, Check, X } from 'lucide-react';
+import { GUIDE_PICTURES } from './guidePictures';
 import { getPageGuide, type PageGuideEntry } from '@/domain/dynamicOptions';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/repositories/local/db';
@@ -149,6 +150,12 @@ export const PageGuideButton: React.FC<PageGuideButtonProps> = ({
                     <li key={idx}>{tip}</li>
                   ))}
                 </ul>
+                {GUIDE_PICTURES[pageKey] && <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {GUIDE_PICTURES[pageKey].map(p => <figure key={p.src}>
+                    <img src={p.src} alt="" loading="lazy" className="h-36 w-full rounded-input border border-line object-cover" />
+                    <figcaption className="mt-1 text-xs text-ink-secondary">{p.text}</figcaption>
+                  </figure>)}
+                </div>}
                 <div className="mt-4 flex items-center justify-between gap-2">
                   {canEdit ? (
                     <button

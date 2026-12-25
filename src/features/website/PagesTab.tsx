@@ -13,7 +13,7 @@ import {useKept} from './useKept';
 import {useWide} from './useWide';
 
 export function PagesTab(){
- const {groups,save}=useSite(),wide=useWide(),[page,setPage]=useState<SitePage>('home');
+ const {groups,save}=useSite(),wide=useWide(),[page,setPage]=useState<SitePage>(()=>sitePages.find(p=>p===new URLSearchParams(location.search).get('halaman'))??'home');
  const saved=groups.pages.find(e=>e.id===page)!.data as unknown as PageContent,kept=useKept<PageContent>('halaman-'+page,saved),value=kept.value;
  const [open,setOpen]=useState<string|null>(null),[look,setLook]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[adding,setAdding]=useState<SectionType|''>('');
  const put=(sections:PageSection[])=>kept.set({...value,sections});
