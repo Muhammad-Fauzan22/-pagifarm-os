@@ -51,6 +51,10 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Environment `VITE_*` tidak tersedia pada build Netlify (deploy 6b2bcd445feb207621260034 gagal, tidak tayang). Rilis memakai salinan sementara dengan `.env.production` berisi nilai publik yang sama dengan aplikasi sebelumnya. Sebaiknya atur variabel itu di Netlify.
 - Staging Edge v4 belum mengenal booking dan faktur gabungan.
 
+## Slogan Pagi Farm (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+- "Fresh from farm to your table" dari Muhammad, satu sumber di `src/domain/brand.ts`, tanpa simbol ™ atau ®. Tampil di halaman masuk, kaki invoice PDF dan Word, dan surat jalan. Tes: `tests/unit/slogan.test.ts`.
+- Berikutnya: menyamakan tampilan dengan media sosial Pagi Farm, menunggu ringkasan identitas dari thread isi website. Dirilis bersama.
+
 ## Putaran ringkas UI/UX (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
 - Build rilis butuh `VITE_SERVER_READY=21` dan `VITE_INCIDENT_PHOTOS=1`. Tidak ada perubahan Edge atau SQL.
 - `Tabs` (`src/components/ui/Tabs.tsx`): satu baris yang bisa digeser di HP. Dipakai Penjualan, Persediaan, Arus Kas, Laporan, Pelatihan, Monitoring, Piutang, Pengaturan.

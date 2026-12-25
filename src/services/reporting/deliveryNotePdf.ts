@@ -1,3 +1,4 @@
+import { SLOGAN } from '@/domain/brand';
 import type {jsPDF as JsPdf} from 'jspdf';
 import type {DeliveryNote} from '@/domain/deliveryNote';
 import {loadLogo} from './printInvoice';
@@ -21,7 +22,7 @@ export async function renderDeliveryNote(note:DeliveryNote,logo?:string):Promise
  if(notes.length){doc.text(notes,M,y);y+=notes.length*4.4+4;}
  font(8.5,MUTED);doc.text('Mohon periksa barang saat diterima dan tulis jumlahnya bila berbeda.',M,y);y+=9;
  const w=(inner-20)/3;['Disiapkan oleh','Pengirim','Penerima'].forEach((label,i)=>{const x=M+i*(w+10);font(9);doc.text(label,x,y);doc.setDrawColor(...MUTED);doc.setLineWidth(0.2);doc.line(x,y+23,x+w,y+23);font(8,MUTED);doc.text('Nama dan tanda tangan',x,y+27);});
- const pages=doc.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);font(7.5,MUTED);doc.text(note.number,M,height-9);doc.text(`Halaman ${p} dari ${pages}`,width-M,height-9,{align:'right'});}
+ const pages=doc.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);font(7.5,MUTED);doc.text(note.number,M,height-9);font(8.5,GREEN);doc.setFont('helvetica','italic');doc.text(SLOGAN,width/2,height-9,{align:'center'});font(7.5,MUTED);doc.text(`Halaman ${p} dari ${pages}`,width-M,height-9,{align:'right'});}
  doc.setProperties({title:'Surat Jalan '+note.number,creator:'PagiFarm OS'});return doc;
 }
 export async function printDeliveryNote(note:DeliveryNote){(await renderDeliveryNote(note,await loadLogo())).save(note.number+'.pdf');}

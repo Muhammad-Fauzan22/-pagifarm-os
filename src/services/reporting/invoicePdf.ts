@@ -1,3 +1,4 @@
+import { SLOGAN } from '@/domain/brand';
 import type { jsPDF as JsPdf } from 'jspdf';
 import type { CellDef, RowInput } from 'jspdf-autotable';
 import type { InvoiceDocument } from '@/domain/invoiceDocument';
@@ -119,6 +120,7 @@ export async function renderInvoicePdf(model: InvoiceDocument, logo?: string): P
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page); font(7.5, MUTED);
     doc.text(model.number, M, height - 9);
+    font(8.5, GREEN); doc.setFont('helvetica', 'italic'); doc.text(SLOGAN, width / 2, height - 9, { align: 'center' }); font(7.5, MUTED);
     doc.text(`Halaman ${page} dari ${pages}`, width - M, height - 9, { align: 'right' });
   }
   doc.setProperties({ title: `${model.title} ${model.number}`, creator: 'PagiFarm OS' });

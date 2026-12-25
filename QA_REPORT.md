@@ -101,3 +101,10 @@
 | Buka tanpa internet, server tiruan | LULUS |
 | Panjang halaman HP (data contoh): Beranda 4304 ke 2681 px, Pengaturan 3923 ke 1025 px | Diukur |
 | Server asli dengan akun asli, HP fisik | BELUM DIUJI |
+
+## 25 Desember 2026 | slogan
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, 460 tes unit, build demo dan mode server | LULUS |
+| Invoice PDF, invoice Word (dibuka di LibreOffice), surat jalan, halaman masuk lebar HP | Dilihat, rapi |
+| Microsoft Word, cetak kertas | BELUM DIUJI |

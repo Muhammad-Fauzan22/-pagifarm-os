@@ -1,3 +1,4 @@
+import { SLOGAN } from '@/domain/brand';
 import {strToU8,zipSync} from 'fflate';
 import type {InvoiceDocument} from '@/domain/invoiceDocument';
 import {formatCurrency} from '@/utils/format';
@@ -36,7 +37,7 @@ export function renderInvoiceDocx(m:InvoiceDocument,logo?:string):Uint8Array{
   '_rels/.rels':strToU8(`${DECL}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`),
   'word/_rels/document.xml.rels':strToU8(`${DECL}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/>${logo?`<Relationship Id="rId1" Type="${REL}/image" Target="media/logo.png"/>`:''}</Relationships>`),
   'word/styles.xml':strToU8(`${DECL}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`),
-  'word/document.xml':strToU8(`${DECL}<w:document ${NS}><w:body>${xml}${p('',{after:0})}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`),
+  'word/document.xml':strToU8(`${DECL}<w:document ${NS}><w:body>${xml}${p('',{after:120})}${p(SLOGAN,{color:GREEN,size:9,align:'center',after:0})}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`),
  };
  if(logo)files['word/media/logo.png']=Uint8Array.from(atob(logo.slice(logo.indexOf(',')+1)),c=>c.charCodeAt(0));
  return zipSync(files);
