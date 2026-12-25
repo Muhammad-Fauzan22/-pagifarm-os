@@ -22,7 +22,7 @@ import {
 import { formatCurrency, formatDateShort, getJakartaToday } from '@/utils/format';
 import { generateId } from '@/utils/id';
 import type { Invoice, Payment } from '@/types/entities';
-import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { AccessDenied, Badge, Button,CancelButton, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 export const ReceivablesPage: React.FC = () => {
   const { currentUser, can, notify } = useApp();
@@ -252,7 +252,7 @@ export const ReceivablesPage: React.FC = () => {
             </div>
             <Input label="Catatan" value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setSelectedInv(null)}>Batal</Button>
+              <CancelButton onClick={() => setSelectedInv(null)}>Batal</CancelButton>
               <Button type="submit" disabled={busy||!resolveAccount(accounts,settings?.paymentMapping,payForm.method)}>Simpan Pembayaran</Button>
             </div>
           </form>

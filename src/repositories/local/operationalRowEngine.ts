@@ -15,7 +15,7 @@ export async function editOperationalRowTx(input:OperationalEditInput,actor:Staf
   const old=selected.row;
   if((old.updatedAt??old.createdAt)!==v.expectedUpdatedAt)throw Object.assign(new Error('Data sudah berubah. Buka ulang editor.'),{status:409});
   if(v.fields.responsibleId!==old.responsibleId){
-   if(!['OWNER','MANAGER'].includes(actor.role))throw Object.assign(new Error('Penggantian PIC memerlukan Owner atau Manager.'),{status:403});
+   if(!['OWNER','MANAGER'].includes(actor.role))throw Object.assign(new Error('Penggantian PIC hanya bisa dilakukan pemilik atau manajer.'),{status:403});
    const staff=await db.staff.get(v.fields.responsibleId);if(!staff?.isActive)throw new Error('PIC tidak aktif atau tidak ditemukan.');
   }
   const stamp=new Date(Math.max(Date.now(),(Date.parse(old.updatedAt??old.createdAt)||0)+1)).toISOString();

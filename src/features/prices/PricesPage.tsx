@@ -1,3 +1,4 @@
+import {NoCrops} from '@/components/ui/NoCrops';
 import {useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useLiveQuery} from 'dexie-react-hooks';
@@ -6,7 +7,7 @@ import {useApp} from '@/app/providers/AppContext';
 import {db} from '@/repositories/local/db';
 import {historyOf,livePrices,newestFirst,packGrams,PRICE_KINDS,priceKey,priceOn,priceRows,saleUnit,type Price} from '@/domain/priceBook';
 import {saveWorkrow} from '@/features/worktables/saveWorkrow';
-import {Badge,Button,Card,ErrorBanner,Input,LoadingState,Modal,PageHeader,Select} from '@/components/ui';
+import {Badge,Button,CancelButton,Card,ErrorBanner,Input,LoadingState,Modal,PageHeader,Select} from '@/components/ui';
 import {Tabs} from '@/components/ui/Tabs';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {formatCurrency,formatDateShort,getJakartaToday} from '@/utils/format';
@@ -56,11 +57,11 @@ export function PricesPage(){
   <Modal open={!!look} title={look?'Riwayat '+look.name:''} onClose={()=>setLook(null)}>{look&&<ul className="divide-y divide-line">{(historyOf(book,look.key).length?historyOf(book,look.key):[look]).map(p=><li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm"><span>{since(p)}{p.note&&<span className="block text-xs text-ink-secondary">{p.note}</span>}</span><span className="text-right"><strong className="tabular-nums">{formatCurrency(p.priceIdr)}</strong> {unitText(p.unit)}{change(p)&&<span className="block text-xs text-ink-secondary">{change(p)}</span>}</span></li>)}</ul>}</Modal>
   <Modal open={!!draft} title="Harga baru" onClose={()=>{if(!busy)setDraft(null);}}>{draft&&<form className="space-y-3" onSubmit={e=>void save(e)}>{error&&<ErrorBanner message={error}/>}
    <Select label="Jenis" value={draft.kind} onChange={e=>setDraft({...draft,kind:e.target.value as Draft['kind']})} options={[{value:'sayur',label:PRICE_KINDS.sayur},{value:'lain',label:'Lainnya, misalnya bibit atau jasa'}]}/>
-   {draft.kind==='sayur'?<><Select label="Sayuran" required value={draft.ref} onChange={e=>setDraft({...draft,ref:e.target.value})} options={[{value:'',label:'Pilih sayuran'},...active.map(c=>({value:c.id,label:c.varietyName}))]}/><div className="grid grid-cols-2 gap-3"><Select label="Dijual per" value={draft.basis} onChange={e=>setDraft({...draft,basis:e.target.value as 'kg'|'pack'})} options={[{value:'kg',label:'Kilogram'},{value:'pack',label:'Pack'}]}/>{draft.basis==='pack'&&<Input label="Gram per pack" type="number" required min={1} step={1} value={draft.grams} onChange={e=>setDraft({...draft,grams:e.target.value})}/>}</div></>
+   {draft.kind==='sayur'?<>{!active.length&&<NoCrops/>}<Select label="Sayuran" required value={draft.ref} onChange={e=>setDraft({...draft,ref:e.target.value})} options={[{value:'',label:'Pilih sayuran'},...active.map(c=>({value:c.id,label:c.varietyName}))]}/><div className="grid grid-cols-2 gap-3"><Select label="Dijual per" value={draft.basis} onChange={e=>setDraft({...draft,basis:e.target.value as 'kg'|'pack'})} options={[{value:'kg',label:'Kilogram'},{value:'pack',label:'Pack'}]}/>{draft.basis==='pack'&&<Input label="Gram per pack" type="number" required min={1} step={1} value={draft.grams} onChange={e=>setDraft({...draft,grams:e.target.value})}/>}</div></>
    :<div className="grid grid-cols-2 gap-3"><Input label="Nama" required maxLength={200} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/><Input label="Satuan" required maxLength={40} placeholder="Contoh: pcs" value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})}/></div>}
    <div className="grid grid-cols-2 gap-3"><Input label="Harga (Rp)" type="number" required min={1} step={1} value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})} hint={last?'Harga saat itu '+formatCurrency(last.priceIdr):undefined}/><Input label="Berlaku mulai" type="date" required value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></div>
    <Input label="Keterangan (boleh kosong)" maxLength={200} placeholder="Contoh: harga benih naik" value={draft.note} onChange={e=>setDraft({...draft,note:e.target.value})}/>
-   <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setDraft(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
   </form>}</Modal>
  </div>;
 }

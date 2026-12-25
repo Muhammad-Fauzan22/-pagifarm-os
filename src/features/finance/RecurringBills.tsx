@@ -8,7 +8,7 @@ import {EXPENSE_CATEGORIES} from '@/domain/constants';
 import {cashV2Schema} from '@/domain/commerceV2';
 import {bills,periodLabel,periodOf,type Bill} from '@/domain/recurringBills';
 import type {CashTransaction,FinancialAccount} from '@/types/entities';
-import {Badge,Button,Card,ErrorBanner,Input,Modal,Select} from '@/components/ui';
+import {Badge,Button,CancelButton,Card,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {formatCurrency,formatDateShort,getJakartaToday} from '@/utils/format';
 
 const shift=(kind:Bill['kind'],p:string,by:number)=>{const d=new Date((kind==='fixed'?p+'-01':p)+'T00:00:00Z');if(kind==='fixed')d.setUTCMonth(d.getUTCMonth()+by);else d.setUTCDate(d.getUTCDate()+7*by);return d.toISOString().slice(0,kind==='fixed'?7:10);};
@@ -36,7 +36,7 @@ export function RecurringBills({kind,cash,accounts}:{kind:Bill['kind'];cash:Cash
    <div className="grid gap-3 sm:grid-cols-2"><Input label="Jumlah dibayar (Rp)" type="number" min="1" step="1" required disabled={busy} value={pay.amount} onChange={e=>setPay({...pay,amount:e.target.value})} hint={pay.bill.extra?'Bonus '+formatCurrency(Number(pay.bill.extra))+' belum termasuk.':undefined}/><Input label="Tanggal bayar" type="date" required max={getJakartaToday()} disabled={busy} value={pay.date} onChange={e=>setPay({...pay,date:e.target.value})}/>
     <Select label="Dari akun kas" required disabled={busy} value={pay.account} onChange={e=>setPay({...pay,account:e.target.value})} options={[{value:'',label:'Pilih akun kas'},...active.map(a=>({value:a.id,label:a.name}))]}/><Select label="Cara bayar" disabled={busy} value={pay.method} onChange={e=>setPay({...pay,method:e.target.value as CashTransaction['paymentMethod']})} options={[{value:'TRANSFER_BANK',label:'Transfer bank'},{value:'TUNAI',label:'Tunai'},{value:'QRIS',label:'QRIS'},{value:'EWALLET',label:'E-wallet'}]}/></div>
    <Select label="Kategori" disabled={busy} value={pay.category} onChange={e=>setPay({...pay,category:e.target.value})} options={[...new Set([...EXPENSE_CATEGORIES,pay.category])].map(c=>({value:c,label:c}))}/>
-   <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={()=>setPay(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan ke Kas'}</Button></div>
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setPay(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan ke Kas'}</Button></div>
   </form>}</Modal>
  </Card>;
 }

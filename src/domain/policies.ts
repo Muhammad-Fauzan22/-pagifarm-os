@@ -171,7 +171,7 @@ export interface PermissionGroup {
 export const PERMISSION_GROUPS: PermissionGroup[] = [
   { id:'koordinasi', title:'Pemberitahuan, Agenda & Pelatihan', items:[
     {key:'notifications.view',label:'Lihat pemberitahuan',description:'Baca arahan yang ditujukan kepada akun/perannya. Atasan tetap memiliki akses pengawasan.'},
-    {key:'notifications.create',label:'Buat & jadwalkan pemberitahuan',description:'Tulis, kirim, dan jadwalkan arahan; pemberian izin ini hanya oleh Owner.'},
+    {key:'notifications.create',label:'Buat & jadwalkan pemberitahuan',description:'Tulis, kirim, dan jadwalkan arahan; pemberian izin ini hanya oleh Pemilik.'},
     {key:'agenda.manage',label:'Kelola agenda bersama',description:'Buat dan batalkan agenda kebun; catatan personal tetap privat.'},
     {key:'training.view',label:'Lihat data pelatihan',description:'Lihat rincian pelatihan termasuk perhitungan biaya dan pendapatan.'},
     {key:'training.manage',label:'Isi & ubah data pelatihan',description:'Tambah, revisi, dan arsipkan program pelatihan.'},
@@ -180,7 +180,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     id: 'ringkasan',
     title: 'Ringkasan & Peta Kebun',
     items: [
-      { key: 'dashboard.view', label: 'Lihat Dashboard', description: 'Ringkasan KPI kebun harian' },
+      { key: 'dashboard.view', label: 'Lihat Beranda', description: 'Ringkasan KPI kebun harian' },
       { key: 'map.view', label: 'Lihat Peta Kebun', description: 'Akses denah interaktif & data area' },
       { key: 'areas.manage', label: 'Kelola & Verifikasi Meja', description: 'Ubah status, kapasitas, dan label fisik meja' },
     ],
@@ -242,7 +242,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { key: 'import.manage', label: 'Impor Data', description: 'Unggah CSV/Excel massal' },
       { key: 'audit.view', label: 'Lihat Riwayat Aktivitas', description: 'Pantau log audit perubahan data' },
       { key: 'users.manage', label: 'Manajemen Pengguna', description: 'Buat akun, ubah peran, atur kuasa akses' },
-      {key:'cms.manage',label:'Kelola draf website',description:'Edit konten publik di draf. Hanya Owner dapat Publish.'},
+      {key:'cms.manage',label:'Kelola draf website',description:'Edit konten publik di draf. Hanya Pemilik yang bisa menayangkan.'},
       { key: 'settings.manage', label: 'Pengaturan Sistem', description: 'Ubah parameter ambang monitoring & profil kebun' },
     ],
   },

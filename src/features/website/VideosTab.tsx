@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Plus} from 'lucide-react';
-import {Badge,Button,Card,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
+import {Badge,Button,CancelButton,Card,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
 import {InlineEditableCell} from '@/components/ui/InlineEditableCell';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {cmsSchemas,emptyPost,videoPages,type CmsPost} from '@/domain/websiteCms';
@@ -41,5 +41,5 @@ export function VideosTab(){
    <fieldset><legend className="text-[13px] font-medium text-ink">Tampil di halaman</legend><div className="grid grid-cols-2">{videoPages.map(p=><label key={p} className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" checked={form.pages.includes(p)} onChange={e=>setForm({...form,pages:e.target.checked?[...form.pages,p]:form.pages.filter(x=>x!==p)})}/>{PAGES[p]}</label>)}</div></fieldset>
    <div className="grid grid-cols-2 gap-4"><Select label="Bentuk video" value={form.data.format} options={[{value:'vertical',label:'Tegak'},{value:'landscape',label:'Mendatar'}]} onChange={e=>put({format:e.target.value as CmsPost['format']})}/><Select label="Di website" value={form.data.status} options={STATUS} onChange={e=>put({status:e.target.value as CmsPost['status']})}/></div>
    {error&&<ErrorBanner message={error}/>}
-   <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setForm(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan draf'}</Button></div></form>}</Modal></div>;
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setForm(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan draf'}</Button></div></form>}</Modal></div>;
 }

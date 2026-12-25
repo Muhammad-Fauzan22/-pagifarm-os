@@ -116,3 +116,12 @@
 | qa:kenyamanan, buka tanpa internet (server tiruan) | LULUS |
 | Beranda, denah, penjualan, halaman masuk, invoice PDF dan Word, surat jalan | Dilihat |
 | HP fisik, server asli dengan akun asli, cetak kertas | BELUM DIUJI |
+
+## 25 Desember 2026 | temuan audit APP-001 sampai APP-025 (cabang claude/project-thread-xfn5k8)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build | LULUS |
+| Unit/regresi | LULUS, 475 tes di 80 file (`tests/unit/temuan_audit.test.tsx` baru) |
+| Tampilan 1280 x 800, data contoh, Pemilik | Dilihat di Monitoring, Penanaman, Realisasi Panen, Persediaan, Arus Kas, Persemaian, Komoditas. Beberapa tabel lebar (Penanaman, Penjualan) masih bisa digeser untuk kolom terakhir |
+| Bundle Edge, database, produksi | Tidak diubah |
+| Mode cloud setelah login, HP fisik | BELUM DIUJI |

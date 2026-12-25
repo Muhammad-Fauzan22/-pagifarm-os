@@ -15,7 +15,7 @@ import { hasPermission } from '@/domain/policies';
 import { formatDateShort, getJakartaToday } from '@/utils/format';
 import type { FarmTask, TaskPriority, TaskStatus } from '@/types/entities';
 import { selectableRow } from '@/components/ui/selectableRow';
-import { Badge, Button, Card, ErrorBanner, Textarea, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, ErrorBanner, Textarea, Input, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 import { ALL_DATES, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import { DateMenu } from '@/components/ui/DateMenu';
@@ -117,7 +117,7 @@ export const TasksPage: React.FC = () => {
         subtitle="Daftar pekerjaan harian, pengecekan rutin, dan tindak lanjut lapangan."
         actions={
           can('tasks.manage') && (
-            <Button onClick={() => { setEditing(null);setError('');setForm({ title: '', description: '', assignedToId: staff.find(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides))?.id ?? '', dueDate: today, dueTime:'17:00', reminder:'', priority: 'SEDANG', repeat: '', steps: '' }); setModalOpen(true); }}>
+            <Button onClick={() => { setEditing(null);setError('');setForm({ title: '', description: '', assignedToId: '', dueDate: today, dueTime:'17:00', reminder:'', priority: 'SEDANG', repeat: '', steps: '' }); setModalOpen(true); }}>
               <Plus className="w-4 h-4" /> Tambah Tugas
             </Button>
           )
@@ -213,18 +213,19 @@ export const TasksPage: React.FC = () => {
             label="Ditugaskan Kepada"
             value={form.assignedToId}
             onChange={(e) => setForm({ ...form, assignedToId: e.target.value })}
-            options={staff.filter(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides)).map((s) => ({ value: s.id, label: s.fullName }))}
+            required
+            options={[{value:'',label:'Pilih anggota tim'},...staff.filter(s=>s.isActive&&hasPermission(s.role,'tasks.view',!!s.financeDelegated,s.permissionOverrides)).map((s) => ({ value: s.id, label: s.fullName }))]}
           />
           <MoreFields key={editing?.id??String(modalOpen)} summary={[form.repeat?REPEAT_LABELS[form.repeat]:'Tidak diulang',form.steps.trim()?form.steps.trim().split('\n').length+' langkah kerja':'pengingat dan langkah kerja'].join(', ')}>
             <Input label="Pengingat khusus (WIB, opsional)" type="datetime-local" value={form.reminder} onChange={e=>setForm({...form,reminder:e.target.value})}/>
           {serverReady&&<><Select label="Ulangi" value={form.repeat} onChange={e=>setForm({...form,repeat:e.target.value as RepeatEvery|''})} options={[{value:'',label:'Tidak diulang'},...Object.entries(REPEAT_LABELS).map(([value,label])=>({value,label}))]} hint={form.repeat?'Jadwal berikutnya dibuat otomatis setelah tugas ini ditandai selesai.':undefined}/>
           <Textarea label="Langkah kerja (satu baris satu langkah)" rows={3} placeholder={'Matikan pompa\nBersihkan saringan\nNyalakan lagi pompa'} value={form.steps} onChange={e=>setForm({...form,steps:e.target.value})}/></>}
           </MoreFields>
-          <p className="text-xs text-ink-muted">Pegawai menerima pemberitahuan penugasan setelah sinkronisasi. Pengingat khusus mengganti pengingat default Owner.</p>
+          <p className="text-xs text-ink-muted">Pegawai menerima pemberitahuan penugasan setelah sinkronisasi. Pengingat khusus mengganti pengingat bawaan dari Pemilik.</p>
           </fieldset>
           {editing&&editable&&<Textarea label="Alasan koreksi" value={reason} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={500} disabled={busy} required/>}
           <div className="flex justify-end gap-2">
-            <Button type="button" disabled={busy} variant="outline" onClick={() => setModalOpen(false)}>Tutup</Button>
+            <CancelButton disabled={busy} onClick={() => setModalOpen(false)}>{editing&&!editable?'Tutup':'Batal'}</CancelButton>
             {editable&&<Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Tugas':'Simpan Tugas'}</Button>}
           </div>
         </form>

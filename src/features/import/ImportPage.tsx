@@ -23,7 +23,7 @@ export default function ImportPage(){
  if(document.querySelector('[data-import-grid] input')){setError('Tekan Enter atau Escape di sel yang sedang diubah sebelum menyimpan.');return;}
  if(!await askConfirm('Simpan '+rows.length+' baris '+title+'? '+(kind==='cash'?'Transaksi akan dibukukan ke akun kas yang dipilih.':''),'Simpan'))return;
  setBusy(true);setError('');
- try{const result=await cloudCommand<{count:number}>('importBatch',[{kind,rows}]);notify(result.count+' baris tersimpan di Supabase.');setRows([]);}
+ try{const result=await cloudCommand<{count:number}>('importBatch',[{kind,rows}]);notify(result.count+' baris tersimpan.');setRows([]);}
  catch(e){setError((e as Error).message);}finally{setBusy(false);}
  };
  return <div className="space-y-4"><PageHeader title="Impor Data" subtitle="XLSX satu lembar atau CSV UTF-8, maksimal 100 baris dan 2 MB."/>
@@ -38,5 +38,5 @@ export default function ImportPage(){
  <div className="overflow-auto max-h-[55vh]"><table data-import-grid className="text-sm w-full"><thead className="sticky top-0 bg-canvas"><tr>{['Baris','Validasi',...headers].map(h=><th key={h} className="p-2 text-left">{h}</th>)}</tr></thead>
  <tbody>{rows.map((r,i)=><tr className="border-b border-line" key={i}><td>{i+2}</td><td className="min-w-36">{checked[i].error||'Valid'}</td>{r.map((v,j)=><td key={j} className="min-w-32 p-2"><InlineEditableCell preview label={headers[j]+' baris '+(i+2)} value={v} required={false} editable={!busy} onSave={async value=>{setError('');setRows(old=>old.map((a,n)=>n===i?a.map((x,m)=>m===j?value:x):a));}}/></td>)}</tr>)}</tbody></table></div>
  <p className="text-xs">Perubahan pratinjau hanya berlaku di halaman ini. Seluruh baris harus valid sebelum disimpan.</p>
- <Button disabled={!isCloud||!refs||busy||!!bad||!isOnline} onClick={save}>{busy?'Menyimpan…':'Simpan ke Supabase'}</Button></Card>}</div>;
+ <Button disabled={!isCloud||!refs||busy||!!bad||!isOnline} onClick={save}>{busy?'Menyimpan…':'Simpan data'}</Button></Card>}</div>;
 }

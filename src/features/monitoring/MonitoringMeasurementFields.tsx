@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Input } from '@/components/ui';
-import { measurementLabels, type MeasurementKey, type MeasurementForm } from '@/domain/monitoringMeasurements';
+import { measurementLabels, measurementProblem, type MeasurementKey, type MeasurementForm } from '@/domain/monitoringMeasurements';
 import { lastReading, limitState, limitsText, waterNumber, type Metric, type WaterStandard } from '@/domain/waterLimits';
 import { formatDateShort } from '@/utils/format';
 
@@ -15,14 +15,14 @@ export function MonitoringMeasurementFields({ value, onChange, disabled = false,
   const note = (key: MeasurementKey) => {
     const metric = METRIC[key], limits = metric && guide?.limits[metric], text = metric && limits && limitsText(limits, metric);
     if (!limits || !text) return null;
-    const typed = value[key].trim(), state = /^\d+(?:[.,]\d+)?$/.test(typed) ? limitState(Number(typed.replace(',', '.')), limits) : null;
+    const typed = value[key].trim(), state = !measurementProblem(key, typed) && /^\d+(?:[.,]\d+)?$/.test(typed) ? limitState(Number(typed.replace(',', '.')), limits) : null;
     return <p aria-live="polite" className={'mt-1 text-xs ' + (state === 'rendah' || state === 'tinggi' ? 'font-medium text-status-danger' : state ? 'text-status-success' : 'text-ink-secondary')}>
       {state === 'rendah' || state === 'tinggi' ? OUTSIDE[state] + ' (' + text + ')' : state ? 'Di dalam batas aman' : 'Aman ' + text}
     </p>;
   };
   const field = (key: MeasurementKey) => <div className="min-w-0"><Input
     id={'measurement-' + key} label={measurementLabels[key]} inputMode="decimal" type="text"
-    placeholder="Belum diukur" value={value[key]} disabled={disabled}
+    placeholder="Belum diukur" error={measurementProblem(key, value[key])} value={value[key]} disabled={disabled}
     onChange={e => onChange({...value, [key]: e.target.value})} />{note(key)}</div>;
   const last = guide?.last;
   return <fieldset disabled={disabled} className="space-y-3 min-w-0">

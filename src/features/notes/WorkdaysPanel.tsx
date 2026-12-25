@@ -5,7 +5,7 @@ import {sameWorker,workSpan,workTotals,type WorkerTotal} from '@/domain/notebook
 import {whatsAppShare} from '@/domain/invoicePayment';
 import type {WorkRow,WorkValues} from '@/domain/worktables';
 import {saveWorkrow} from '@/features/worktables/saveWorkrow';
-import {Button,Card,ErrorBanner,Input,Modal} from '@/components/ui';
+import {Button,CancelButton,Card,ErrorBanner,Input,Modal} from '@/components/ui';
 import {InlineEditableCell} from '@/components/ui/InlineEditableCell';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {formatDateShort,getJakartaToday} from '@/utils/format';
@@ -48,7 +48,7 @@ export function WorkdaysPanel({rows,staffName,who}:{rows:WorkRow[];staffName:(id
    <div className="grid grid-cols-2 gap-3"><Input label="Dari" type="date" required max={today} value={draft.date} onChange={e=>setDraft(dates(draft,e.target.value,draft.date===draft.until?e.target.value:draft.until))}/><Input label="Sampai" type="date" required min={draft.date} max={today} value={draft.until} onChange={e=>setDraft(dates(draft,draft.date,e.target.value))}/></div>
    <Input label="Jumlah hari" type="number" required min={0.5} step={0.5} max={workSpan(draft.date,draft.until)||undefined} value={draft.days} onChange={e=>setDraft({...draft,days:e.target.value})} hint="Kurangi hari libur. Setengah hari ditulis 0,5."/>
    <Input label="Pekerjaan (boleh kosong)" maxLength={200} placeholder="Contoh: pasang rangka meja" value={draft.job} onChange={e=>setDraft({...draft,job:e.target.value})}/>
-   <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setDraft(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
   </form>}</Modal>
  </div>;
 }

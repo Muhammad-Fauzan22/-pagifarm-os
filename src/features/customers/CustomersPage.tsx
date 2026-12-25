@@ -13,7 +13,7 @@ import { CUSTOMER_CATEGORY_LABELS } from '@/domain/constants';
 import { customerSchema } from '@/domain/validation';
 import { generateCode, generateId } from '@/utils/id';
 import type { Customer, CustomerCategory } from '@/types/entities';
-import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { AccessDenied, Badge, Button,CancelButton, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 export const CustomersPage: React.FC = () => {
   const { can, notify, currentUser } = useApp();
@@ -163,7 +163,7 @@ export const CustomersPage: React.FC = () => {
           </div>)}
           <Button variant="outline" onClick={()=>setTariffs(a=>[...a,{cropVarietyId:null,basis:'kg',packWeightGrams:null,unitPriceIdr:0}])}>Tambah tarif</Button></Card>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit" disabled={saving}>Simpan</Button>
           </div>
         </form>

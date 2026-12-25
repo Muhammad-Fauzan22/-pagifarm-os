@@ -12,7 +12,7 @@ import { useApp } from '@/app/providers/AppContext';
 import { generateId } from '@/utils/id';
 import { formatNumber } from '@/utils/format';
 import type { CropVariety, VerificationStatus } from '@/types/entities';
-import { Badge, Button, Card, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, EmptyState, Input, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 const noLimits={phMin:'',phMax:'',ppmMin:'',ppmMax:''};
 
@@ -114,7 +114,7 @@ export const CropsPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Komoditas & Varietas"
-        subtitle="Umur panen, bobot, dan jarak tanam tiap sayuran untuk menghitung perkiraan panen. Tanaman yang sudah berjalan tidak ikut berubah."
+        subtitle="Umur panen, bobot, dan batas aman air tiap sayuran untuk menghitung perkiraan panen. Tanaman yang sudah berjalan tidak ikut berubah."
         actions={
           can('crops.manage') && (
             <Button onClick={() => { setEditing(null); setModalOpen(true); }}>
@@ -141,6 +141,7 @@ export const CropsPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
+            {!rows.length && <tr><td colSpan={14}><div className="sticky left-0 max-w-[880px] whitespace-normal"><EmptyState title="Belum ada komoditas" description="Sayuran di sini dipakai untuk memilih tanaman di Persemaian, Penanaman, Penjualan, dan Daftar Harga." action={manage && <Button onClick={() => { setEditing(null); setModalOpen(true); }}><Plus className="w-4 h-4" /> Tambah Varietas</Button>} /></div></td></tr>}
             {tools.view.map((c) => (
               <tr key={c.id} {...tools.rowProps(c)}>{tools.cell(c)}
                 <td className="px-4 py-2.5">
@@ -180,13 +181,13 @@ export const CropsPage: React.FC = () => {
             <Input label="Nama Varietas" value={form.varietyName} onChange={(e) => setForm({ ...form, varietyName: e.target.value })} required />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Input label="Durasi Semai (hari)" type="number" value={form.nurseryDays} onChange={(e) => setForm({ ...form, nurseryDays: e.target.value })} />
-            <Input label="Durasi Panen (hari)" type="number" value={form.harvestDays} onChange={(e) => setForm({ ...form, harvestDays: e.target.value })} />
-            <Input label="Target Bobot (gram)" type="number" value={form.targetWeightGrams} onChange={(e) => setForm({ ...form, targetWeightGrams: e.target.value })} />
+            <Input label="Durasi Semai (hari)" type="number" min="1" max="365" value={form.nurseryDays} onChange={(e) => setForm({ ...form, nurseryDays: e.target.value })} />
+            <Input label="Durasi Panen (hari)" type="number" min="1" max="365" value={form.harvestDays} onChange={(e) => setForm({ ...form, harvestDays: e.target.value })} />
+            <Input label="Target Bobot (gram)" type="number" min="1" value={form.targetWeightGrams} onChange={(e) => setForm({ ...form, targetWeightGrams: e.target.value })} />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Input label="Daya Hidup (%)" type="number" value={form.expectedSurvivalPct} onChange={(e) => setForm({ ...form, expectedSurvivalPct: e.target.value })} />
-            <Input label="Susut Panen (%)" type="number" value={form.expectedLossPct} onChange={(e) => setForm({ ...form, expectedLossPct: e.target.value })} />
+            <Input label="Daya Hidup (%)" type="number" min="0" max="100" step="0.01" value={form.expectedSurvivalPct} onChange={(e) => setForm({ ...form, expectedSurvivalPct: e.target.value })} />
+            <Input label="Susut Panen (%)" type="number" min="0" max="100" step="0.01" value={form.expectedLossPct} onChange={(e) => setForm({ ...form, expectedLossPct: e.target.value })} />
             <Select
               label="Verifikasi"
               value={form.verificationStatus}
@@ -197,9 +198,9 @@ export const CropsPage: React.FC = () => {
               ]}
             />
           </div>
-          {serverReady && <fieldset className="space-y-2"><legend className="text-sm font-medium text-ink">Batas aman air</legend><p className="text-xs text-ink-secondary">Meja yang keluar dari batas ini muncul di Dashboard. Kosongkan bila belum yakin.</p><div className="grid pf-pair grid-cols-2 sm:grid-cols-4 gap-3">{LIMITS.map(([k, l, max, step]) => <Input key={k} label={l} type="number" min={0} max={max} step={step} value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} />)}</div></fieldset>}
+          {serverReady && <fieldset className="space-y-2"><legend className="text-sm font-medium text-ink">Batas aman air</legend><p className="text-xs text-ink-secondary">Meja yang keluar dari batas ini muncul di Beranda. Kosongkan bila belum yakin.</p><div className="grid pf-pair grid-cols-2 sm:grid-cols-4 gap-3">{LIMITS.map(([k, l, max, step]) => <Input key={k} label={l} type="number" min={0} max={max} step={step} value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} />)}</div></fieldset>}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit">Simpan</Button>
           </div>
         </form>

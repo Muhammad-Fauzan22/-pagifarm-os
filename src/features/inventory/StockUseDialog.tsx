@@ -2,7 +2,7 @@ import {useState,type FormEvent} from 'react';
 import {Plus,RotateCcw,Trash2} from 'lucide-react';
 import {useApp} from '@/app/providers/AppContext';
 import {recordInventoryMovementTx} from '@/repositories/local/store';
-import {Button,ErrorBanner,Input,Modal,Select} from '@/components/ui';
+import {Button,CancelButton,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {formatQty,lastUse,stepFor,stockQuantity} from '@/domain/stockWork';
 import type {InventoryItem,InventoryMovement,MonitoringLog} from '@/types/entities';
 import {formatNumber,getJakartaToday} from '@/utils/format';
@@ -52,6 +52,6 @@ export function StockUseDialog({items,movements,monitoring=[],start,onClose}:{it
   <Input label={k.note} maxLength={500} required={kind!=='USE'} disabled={busy} value={notes} onChange={e=>setNotes(e.target.value)}/>
   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilihan cepat">{k.presets.map(p=><button key={p} type="button" disabled={busy} aria-pressed={notes===p} onClick={()=>setNotes(p)} className={'rounded-full border px-3 py-1.5 text-xs font-medium '+(notes===p?'bg-forest text-on-brand border-forest':'border-line text-ink-secondary')}>{p}</button>)}</div>
   {waiting>0&&<p className="text-xs text-ink-secondary">{waiting} barang belum muncul di pilihan karena stok awalnya belum dihitung. Isi lewat Hitung Stok.</p>}
-  <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
+  <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={onClose}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
  </form></Modal>;
 }

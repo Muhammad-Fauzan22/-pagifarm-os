@@ -118,6 +118,7 @@ export const ForecastingPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
+            {!filtered.length && <tr><td colSpan={11} className="p-6 text-center text-ink-secondary">{(cycles ?? []).length ? 'Tidak ada tanaman untuk pilihan ini.' : 'Belum ada perkiraan panen. Perkiraan muncul setelah pindah tanam dicatat di Penanaman.'}</td></tr>}
             {tools.view.map(({ cycle, readiness }) => (
               <tr key={cycle.id} {...tools.rowProps({cycle,readiness})}>{tools.cell({cycle,readiness})}
                 <td className="px-4 py-2.5 font-medium">{formatDateShort(cycle.originalEstimatedHarvestDate)}</td>
