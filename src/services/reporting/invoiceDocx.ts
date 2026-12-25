@@ -3,7 +3,7 @@ import {strToU8,zipSync} from 'fflate';
 import type {InvoiceDocument} from '@/domain/invoiceDocument';
 import {formatCurrency} from '@/utils/format';
 
-const DARK='14532D',GREEN='1E7934',SOFT='E7F3E7',MUTED='5C6C62',LINE='CDDBD0';
+const DARK='09622F',GREEN='047A2F',SOFT='E7F3E7',MUTED='5C6C62',LINE='CDDBD0';
 // Word menolak berkas yang memuat karakter kendali, jadi karakter itu dibuang.
 const esc=(s:string)=>[...s].filter(c=>c>=' '||c==='\t').join('').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 type Style={bold?:boolean;color?:string;size?:number;align?:'left'|'right'|'center';after?:number;keep?:boolean};

@@ -108,3 +108,11 @@
 | typecheck, lint, 460 tes unit, build demo dan mode server | LULUS |
 | Invoice PDF, invoice Word (dibuka di LibreOffice), surat jalan, halaman masuk lebar HP | Dilihat, rapi |
 | Microsoft Word, cetak kertas | BELUM DIUJI |
+
+## 25 Desember 2026 | warna merek
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, 460 tes unit (termasuk kontras WCAG AA terang dan gelap), build demo dan mode server | LULUS |
+| qa:kenyamanan, buka tanpa internet (server tiruan) | LULUS |
+| Beranda, denah, penjualan, halaman masuk, invoice PDF dan Word, surat jalan | Dilihat |
+| HP fisik, server asli dengan akun asli, cetak kertas | BELUM DIUJI |

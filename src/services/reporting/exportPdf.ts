@@ -24,7 +24,7 @@ export async function exportToPdf(options: PdfReportOptions): Promise<void> {
 
   const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
   // Brand header
-  doc.setFillColor(22, 75, 53);
+  doc.setFillColor(9, 98, 47);
   doc.rect(0, 0, pageWidth, 24, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(14);
@@ -59,7 +59,7 @@ export async function exportToPdf(options: PdfReportOptions): Promise<void> {
       doc.text(item.label, x, startY + 6);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(22, 75, 53);
+      doc.setTextColor(9, 98, 47);
       doc.text(item.value, x, startY + 12);
       doc.setFont('helvetica', 'normal');
     });
@@ -79,7 +79,7 @@ export async function exportToPdf(options: PdfReportOptions): Promise<void> {
       lineWidth: 0.1,
     },
     headStyles: {
-      fillColor: [22, 75, 53],
+      fillColor: [9, 98, 47],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
     },

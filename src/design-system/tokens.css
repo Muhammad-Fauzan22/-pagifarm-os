@@ -5,7 +5,10 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --pf-chart-main: #164B35;
+  /* Kuning matahari di logo. Hanya hiasan, tidak pernah dipakai sebagai status. */
+  --pf-brand-sun: #F9DD46;
+
+  --pf-chart-main: #09622F;
   --pf-chart-text: #53675C;
   --pf-chart-grid: #E0E7E2;
   --pf-chart-bad: #C43D3D;
@@ -21,15 +24,15 @@
   --pf-line: oklch(0.895 0.012 152);
   --pf-line-strong: oklch(0.560 0.024 155);
 
-  --pf-brand: oklch(0.365 0.065 188);
-  --pf-brand-hover: oklch(0.295 0.055 188);
-  --pf-brand-secondary: oklch(0.625 0.105 183);
-  --pf-brand-soft: oklch(0.842 0.055 183);
-  --pf-brand-surface: oklch(0.962 0.019 183);
+  --pf-brand: oklch(0.506 0.145 148.0);
+  --pf-brand-hover: oklch(0.436 0.113 151.2);
+  --pf-brand-secondary: oklch(0.592 0.165 147);
+  --pf-brand-soft: oklch(0.860 0.080 150);
+  --pf-brand-surface: oklch(0.965 0.022 150);
   --pf-on-brand: oklch(1 0 150);
-  --pf-focus-ring: oklch(0.365 0.065 188);
+  --pf-focus-ring: oklch(0.506 0.145 148.0);
 
-  --pf-status-success: oklch(0.465 0.115 152);
+  --pf-status-success: oklch(0.460 0.085 200);
   --pf-status-warning: oklch(0.515 0.125 68);
   --pf-status-danger: oklch(0.495 0.178 25);
   --pf-status-info: oklch(0.455 0.132 252);
@@ -78,15 +81,15 @@
   --pf-line: oklch(0.295 0.016 156);
   --pf-line-strong: oklch(0.580 0.024 155);
 
-  --pf-brand: oklch(0.705 0.105 183);
-  --pf-brand-hover: oklch(0.760 0.108 183);
-  --pf-brand-secondary: oklch(0.725 0.135 152);
-  --pf-brand-soft: oklch(0.420 0.075 155);
-  --pf-brand-surface: oklch(0.255 0.042 183);
+  --pf-brand: oklch(0.740 0.150 149);
+  --pf-brand-hover: oklch(0.790 0.150 149);
+  --pf-brand-secondary: oklch(0.740 0.150 149);
+  --pf-brand-soft: oklch(0.420 0.090 150);
+  --pf-brand-surface: oklch(0.265 0.050 150);
   --pf-on-brand: oklch(0.165 0.025 158);
-  --pf-focus-ring: oklch(0.770 0.108 183);
+  --pf-focus-ring: oklch(0.790 0.150 149);
 
-  --pf-status-success: oklch(0.725 0.135 152);
+  --pf-status-success: oklch(0.780 0.105 195);
   --pf-status-warning: oklch(0.790 0.130 74);
   --pf-status-danger: oklch(0.710 0.165 24);
   --pf-status-info: oklch(0.740 0.120 248);

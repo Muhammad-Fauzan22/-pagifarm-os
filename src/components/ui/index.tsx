@@ -106,7 +106,7 @@ export const Badge: React.FC<{
 }> = ({ children, tone = 'neutral', className }) => {
   const tones = {
     neutral: 'bg-canvas text-ink-secondary border-line',
-    success: 'bg-emerald-50 text-status-success border-emerald-200',
+    success: 'bg-teal-50 text-status-success border-teal-200',
     warning: 'bg-amber-50 text-status-warning border-amber-200',
     danger: 'bg-red-50 text-status-danger border-red-200',
     info: 'bg-blue-50 text-status-info border-blue-200',

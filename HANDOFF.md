@@ -53,9 +53,11 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 
 ## Slogan Pagi Farm (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
 - "Fresh from farm to your table" dari Muhammad, satu sumber di `src/domain/brand.ts`, tanpa simbol ™ atau ®. Tampil di halaman masuk, kaki invoice PDF dan Word, dan surat jalan. Tes: `tests/unit/slogan.test.ts`.
-- Berikutnya: menyamakan tampilan dengan media sosial Pagi Farm, menunggu ringkasan identitas dari thread isi website. Dirilis bersama.
+- Warna merek mengikuti logo dan Instagram: hijau #047A2F dan #09622F, kuning matahari #F9DD46 hanya sebagai hiasan (halaman masuk, garis invoice dan surat jalan). Sumbernya `src/design-system/tokens.css` dan `tokens.ts`, keduanya harus sama.
+- Status berhasil/lunas/aman digeser ke hijau kebiruan supaya berbeda dari hijau merek. Waspada, bahaya, dan warna denah tidak berubah. Bahasa aplikasi tetap "Anda".
+- Isi awal website (`awal.json`, b763f78) digabung dari thread isi website.
 
-## Putaran ringkas UI/UX (25 Des, cabang `claude/project-thread-ftginq`, BELUM tayang, frontend saja)
+## Putaran ringkas UI/UX (25 Des, tayang di 2.2.25, frontend saja)
 - Build rilis butuh `VITE_SERVER_READY=21` dan `VITE_INCIDENT_PHOTOS=1`. Tidak ada perubahan Edge atau SQL.
 - `Tabs` (`src/components/ui/Tabs.tsx`): satu baris yang bisa digeser di HP. Dipakai Penjualan, Persediaan, Arus Kas, Laporan, Pelatihan, Monitoring, Piutang, Pengaturan.
 - `useRowTools` di HP: pencarian dan satu tombol menu (isi menu sama). Kartu mengikuti gulungan halaman, 15 pertama lalu "Tampilkan lebih banyak"; unduh, salin, dan pilih semua tetap memakai semua baris.

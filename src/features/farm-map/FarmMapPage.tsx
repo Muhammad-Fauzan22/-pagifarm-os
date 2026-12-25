@@ -623,7 +623,7 @@ export const FarmMapPage: React.FC = () => {
                       </span>
                       {/* Subtle Greenhouse D outline */}
                       <div
-                        className="absolute rounded-lg border border-dashed border-emerald-400/70 bg-emerald-50/40 pointer-events-none"
+                        className="absolute rounded-lg border border-dashed border-teal-400/70 bg-teal-50/40 pointer-events-none"
                         style={{
                           left: `${(516 / MAP_CANVAS_WIDTH) * 100}%`,
                           top: `${(316 / canvasHeight) * 100}%`,

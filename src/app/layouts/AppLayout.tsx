@@ -246,7 +246,7 @@ export const AppLayout: React.FC = () => {
               className={clsx('inline-flex text-xs whitespace-nowrap font-medium px-1 sm:px-2 py-1 rounded-full border',
                 !isOnline || sync.startsWith('Gagal') ? 'bg-amber-50 text-amber-900 border-amber-200'
                 : sync==='Menyimpan'||sync==='Memuat' ? 'bg-canvas text-ink-secondary border-line'
-                : 'bg-emerald-50 text-emerald-900 border-emerald-200')}>
+                : 'bg-teal-50 text-teal-900 border-teal-200')}>
               {!isOnline?'Offline':uploading?'Mengunggah…':dataMode==='supabase'?sync:'Lokal'}
             </span>
 
