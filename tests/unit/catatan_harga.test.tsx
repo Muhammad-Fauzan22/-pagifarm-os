@@ -10,7 +10,7 @@ import {NotificationsPage} from '@/features/notifications/NotificationsPage';
 import {listPrices,priceKey,priceOn,priceRows,rememberPrices} from '@/domain/priceBook';
 import {asChecklist,toggleLine,workTotals} from '@/domain/notebook';
 import {checkWorkrow,parseWorkrow,visibleWorktables,type WorkRow,type WorkValues,type Worktables,type WorktableKey} from '@/domain/worktables';
-import {dataUpdates} from '@/domain/dataUpdates';
+import {checkedUntilNow,dataUpdates} from '@/domain/dataUpdates';
 import {addCalendarDays,getJakartaToday} from '@/utils/format';
 const app=vi.hoisted(()=>({currentUser:{id:'qa',fullName:'QA',isActive:true,role:'OWNER'},can:()=>true,notify:vi.fn(),isOnline:true,dataMode:'demo'}));
 vi.mock('@/app/providers/AppContext',()=>({useApp:()=>app}));vi.setConfig({testTimeout:60000});
@@ -78,4 +78,10 @@ it('daftar yang perlu diperbarui berkurang setelah diisi atau ditandai sudah dic
  expect(keys()).toEqual(expect.arrayContaining(['harga-sayur','harga-lama','paket-pelatihan','batas-air','skala-ppm','foto-website','harga-website']));expect(keys(['crops.manage'])).toEqual(['batas-air']);expect(keys([])).toEqual([]);
  render(<MemoryRouter initialEntries={['/notifikasi?bagian=perbarui']}><NotificationsPage/></MemoryRouter>);const list=await screen.findByRole('list',{name:'Data yang perlu diperbarui'}),n=within(list).getAllByRole('listitem').length;
  fireEvent.click(within(list).getByRole('button',{name:'Sudah dicek: Ganti foto produk di website'}));await waitFor(()=>expect(within(screen.getByRole('list',{name:'Data yang perlu diperbarui'})).getAllByRole('listitem')).toHaveLength(n-1));expect(screen.queryByText('Ganti foto produk di website')).toBeNull();
+});
+it('konten yang dipilihkan ditinjau sekali, dan hanya oleh yang mengurus website',()=>{
+ const pick={key:'konten-foto-pakcoy',title:'Tinjau foto Pakcoy',detail:'',to:'/website'} as const,d={settings:{id:'s'},crops:[],customers:[],areas:[],items:[],today,pricesReady:true,picks:[pick]} as never;
+ expect(dataUpdates(d,p=>p==='cms.manage')[0]).toMatchObject({...pick,action:'Ganti'});expect(dataUpdates(d,()=>false)).toEqual([]);
+ const values={date:today,key:pick.key,by:'qa'};expect(()=>check({},'checks',values,as('qa','MANAGER',['cms.manage']))).not.toThrow();expect(()=>check({},'checks',values,as('qa'))).toThrow('Akses');expect(()=>check({},'checks',{...values,key:'konten-<x>'},as('qa','OWNER'))).toThrow('tidak dikenal');expect(()=>check({},'checks',{...values,key:'toString'},as('qa','OWNER'))).toThrow('tidak dikenal');
+ expect([...checkedUntilNow([row({...values,date:day(-400)}),row({...values,key:'meja',date:day(-400)})],today)]).toEqual([pick.key]);
 });
