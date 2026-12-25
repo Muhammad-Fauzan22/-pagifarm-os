@@ -171,8 +171,8 @@
      "id": "pembuka",
      "type": "hero",
      "eyebrow": "Pelatihan dan kunjungan kebun",
-     "title": "Belajar dengan tangan sendiri.",
-     "text": "Semai, pindah tanam, sampai panen. Pilih program, tentukan tanggal, lalu daftar lewat WhatsApp.",
+     "title": "Bermain, belajar, atau berbisnis?",
+     "text": "Mulai dari nol sampai praktik langsung di kebun: semai, pindah tanam, dan panen. Pilih program, tentukan tanggal, lalu daftar lewat WhatsApp.",
      "image": "/images/kebun/pindah-tanam.webp",
      "alt": "Peserta memindahkan bibit ke lubang tanam di kebun PagiFarm"
     },
@@ -261,8 +261,8 @@
      "id": "pembuka",
      "type": "hero",
      "eyebrow": "Kemitraan",
-     "title": "Jual sayurnya, tanpa pusing stoknya.",
-     "text": "Untuk reseller di Bogor Raya, usaha kuliner, sekolah, dan instansi.",
+     "title": "Jual sayurnya, dapat cuannya!",
+     "text": "Cukup fokus jualan, urusan sayur segar kami yang siapkan. Untuk reseller di Bogor Raya, usaha kuliner, sekolah, dan instansi.",
      "image": "/images/kebun/pakcoy.webp",
      "alt": "Pakcoy siap panen di kebun PagiFarm",
      "primary": {
