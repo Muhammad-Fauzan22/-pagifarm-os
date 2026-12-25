@@ -1,3 +1,4 @@
+import { MissingData } from '@/components/ui/MissingData';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { mayEditOperational } from '@/domain/operationalRows';
@@ -14,12 +15,14 @@ import { removeHarvestTx, recordHarvestV2Tx, postPendingHarvestStockTx, editHarv
 import { useApp } from '@/app/providers/AppContext';
 import { gradeDisposition, calculateGradeMass, gramsFromKg, harvestGrades, gradeLabels, type GradeWeights, type HarvestGrade } from '@/domain/productionV2';
 import { formatDateShort, formatKg, formatNumber, formatPercent, getJakartaToday } from '@/utils/format';
-import { Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select, Textarea} from '@/components/ui';
 import type { HarvestRecord } from '@/types/entities';
 import { generateId } from '@/utils/id';
 
 const newForm=()=>({requestId:generateId(),plantingCycleId:'',harvestDate:getJakartaToday(),weights:{A:'',B:'',OFF:'',ROMPESAN:''} as Record<HarvestGrade,string>,inventoryItemId:'',closeCycle:false,notes:''});
-const kg=(g:number|null|undefined)=>g==null?'—':formatKg(g/1000,3);
+const kg=(g:number|null|undefined)=>g==null?'—':formatKg(g/1000,g%100?3:1);
+/** Bagian grade A dan B dari berat bruto. */
+const gradeText=(w:GradeWeights|null|undefined)=>{const all=w?harvestGrades.reduce((s,k)=>s+w[k],0):0;return w&&all?'Grade A '+formatPercent(w.A/all*100)+' · Grade B '+formatPercent(w.B/all*100):undefined;};
 const bucketLabels={saleable:'Layak jual',reject:'Tidak layak',loss:'Rompesan dan susut'};
 export const HarvestingPage: React.FC=()=>{
   const {currentUser,can,notify}=useApp();
@@ -69,6 +72,7 @@ export const HarvestingPage: React.FC=()=>{
   const savePending=async(e:React.FormEvent)=>{e.preventDefault();if(!pending||busy)return;setBusy(true);setError('');try{await postPendingHarvestStockTx({harvestId:pending.id,inventoryItemId:stockId},currentUser);notify('Panen sudah masuk stok.');setPending(null);}catch(err){setError(err instanceof Error?err.message:'Gagal memasukkan ke stok.');}finally{setBusy(false);}};
   const totalGross=tools.dated.reduce((s,h)=>s+h.grossWeightGrams,0);
   const totalSaleable=tools.dated.reduce((s,h)=>s+h.saleableWeightGrams,0);
+  const graded=tools.dated.filter(h=>h.gradeWeights),gradeTotals=Object.fromEntries(harvestGrades.map(k=>[k,graded.reduce((s,h)=>s+h.gradeWeights![k],0)])) as GradeWeights;
   const save=async(e:React.FormEvent)=>{
     e.preventDefault();if(busy)return;setError('');
     if(!gradeWeights||!totals||totals.grossWeightGrams<=0){setError('Isi berat valid lebih dari nol. Gunakan maksimal 3 desimal kg.');return;}
@@ -80,7 +84,7 @@ export const HarvestingPage: React.FC=()=>{
   };
   return <div className="space-y-5">
     <PageHeader title="Realisasi Panen" subtitle="Catat berat panen per grade, lalu masukkan yang layak jual ke stok." actions={can('harvest.record')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Catat Panen</Button>}/>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} tone="success"/><KpiCard label="Bagian Tidak Layak" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Rompesan dan Susut" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} sublabel={gradeText(gradeTotals)} tone="success"/><KpiCard label="Bagian Tidak Layak" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Rompesan dan Susut" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
     <Card padding="none" className="overflow-x-auto">{tools.bar}{tools.cards(h=>({title:(areaById.get(h.areaId)?.code??'—')+' · '+(cycleById.get(h.plantingCycleId)?.varietyNameSnapshot??h.harvestCode),amount:kg(h.saleableWeightGrams),detail:formatDateShort(h.harvestDate)+' · bruto '+kg(h.grossWeightGrams)+' · '+h.harvestCode,badges:<Badge tone={h.inventoryPosted?'success':'warning'}>{h.inventoryPosted?'Masuk stok':'Belum masuk stok'}</Badge>,action:h.recordingVersion===2&&!h.inventoryPosted&&h.saleableWeightGrams>0&&can('inventory.manage')&&<Button size="sm" variant="outline" onClick={()=>{setError('');setStockId('');setPending(h);}}>Masukkan ke stok</Button>}))}<table className="w-full text-sm whitespace-nowrap">
       <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal','Batch / Area','Tanaman','Grade A','Grade B','Off Grade','Rompesan','Bruto','Layak Jual','Tidak Layak','Susut','Stok','Catatan'].map(h=><th key={h} className="px-4 py-3 text-left font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
       <tbody className="divide-y divide-line">{tools.view.map(h=><tr key={h.id} {...tools.rowProps(h)}>{tools.cell(h)}
@@ -96,11 +100,12 @@ export const HarvestingPage: React.FC=()=>{
       <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={target?"Edit "+target.harvestCode:"Catat Realisasi Panen"}>
       <form onSubmit={save} className="space-y-4">
         {error&&<ErrorBanner message={error}/>}
+        {!target&&!active.length&&<MissingData text="Belum ada tanaman yang bisa dipanen. Catat pindah tanamnya dulu." to={can('planting.view')?'/penanaman':undefined} label="Buka Penanaman"/>}
         <Select label="Siklus Tanam" required disabled={busy||!!target} value={form.plantingCycleId} onChange={e=>setForm({...form,plantingCycleId:e.target.value})} options={[{value:'',label:'Pilih siklus'},...cycles.filter(c=>active.includes(c)||c.id===target?.plantingCycleId).map(c=>({value:c.id,label:c.batchCode+' — '+(areaById.get(c.areaId)?.code??'')+' ('+c.varietyNameSnapshot+')'}))]}/>
         <Input label="Tanggal Panen" type="date" max={getJakartaToday()} required disabled={busy} value={form.harvestDate} onChange={e=>setForm({...form,harvestDate:e.target.value})}/>
         <p className="text-xs text-ink-secondary">Masukkan kg aktual. Kosong berarti tidak ada berat pada grade tersebut. Jumlah tanaman tidak diperkirakan dari berat.</p>
         <div className="grid grid-cols-2 gap-3">{harvestGrades.map(k=><Input key={k} label={gradeLabels[k]+' (kg)'} inputMode="decimal" placeholder="0" disabled={busy} value={form.weights[k]} hint={bucketLabels[disposition[k]]} onChange={e=>setForm({...form,weights:{...form.weights,[k]:e.target.value}})}/>)}</div>
-        <Card className="grid grid-cols-2 gap-2 text-sm">{[['Bruto',totals?.grossWeightGrams],['Layak jual',totals?.saleableWeightGrams],['Tidak layak',totals?.rejectedWeightGrams],['Rompesan dan susut',totals?.lossWeightGrams]].map(([label,g])=><div key={String(label)}>{label}: <strong>{kg(g as number|undefined)}</strong></div>)}</Card>
+        <Card className="grid grid-cols-2 gap-2 text-sm">{[['Bruto',totals?.grossWeightGrams],['Layak jual',totals?.saleableWeightGrams],['Tidak layak',totals?.rejectedWeightGrams],['Rompesan dan susut',totals?.lossWeightGrams]].map(([label,g])=><div key={String(label)}>{label}: <strong>{kg(g as number|undefined)}</strong></div>)}{gradeText(gradeWeights)&&<div className="col-span-2 text-ink-secondary">{gradeText(gradeWeights)}</div>}</Card>
         {!target?<Select label="Stok tujuan (opsional)" disabled={busy} value={form.inventoryItemId} onChange={e=>setForm({...form,inventoryItemId:e.target.value})} options={[{value:'',label:'Simpan dulu, stok belum ditambah'},...eligibleItems.map(i=>({value:i.id,label:i.name+' · stok '+kg(i.currentStock*(i.unit==='kg'?1000:1))}))]} hint="Pilih hanya item hasil panen yang benar. Berat layak jual akan masuk stok item tersebut. Konversi ke satuan gudang otomatis."/>:<p className="text-sm">Stok tujuan: {items.find(i=>i.id===target.inventoryItemId)?.name??"Belum masuk stok"}. Koreksi berat layak jual mengubah saldo sebesar selisih aktual.</p>}
         <label className="flex gap-2 items-start text-sm"><input type="checkbox" disabled={busy||!!target} checked={form.closeCycle} onChange={e=>setForm({...form,closeCycle:e.target.checked})}/>Tutup siklus hanya jika seluruh tanaman di area siklus telah selesai.</label>
         <Textarea label="Catatan (opsional)" maxLength={500} disabled={busy} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/>
@@ -108,7 +113,7 @@ export const HarvestingPage: React.FC=()=>{
           <Select label="Penanggung Jawab" value={pic} disabled={busy||!["OWNER","MANAGER"].includes(currentUser.role)} onChange={e=>setPic(e.target.value)} options={(staff??[]).filter(s=>s.isActive||s.id===pic).map(s=>({value:s.id,label:s.fullName}))}/>
           <ReasonField label="Alasan koreksi" value={reason} onChange={setReason} disabled={busy}/>
         </>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy||(!target&&!active.length)||(!!target&&reason.trim().length<5)}>{busy?'Menyimpan…':target?'Simpan Koreksi':'Simpan Panen'}</Button></div>
+        <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setOpen(false)}>Batal</CancelButton><Button type="submit" disabled={busy||(!target&&!active.length)||(!!target&&reason.trim().length<5)}>{busy?'Menyimpan…':target?'Simpan Koreksi':'Simpan Panen'}</Button></div>
       </form>
     </Modal>
     <Modal open={!!pending} onClose={()=>{if(!busy)setPending(null);}} title="Masukkan panen ke stok">
@@ -116,7 +121,7 @@ export const HarvestingPage: React.FC=()=>{
         {error&&<ErrorBanner message={error}/>}
         <p className="text-sm">{pending.harvestCode}: {kg(pending.saleableWeightGrams)} berat layak jual. Mutasi dicatat pada hari ini, dengan keterangan tanggal panennya.</p>
         <Select label="Item Stok Tujuan" required disabled={busy} value={stockId} onChange={e=>setStockId(e.target.value)} options={[{value:'',label:'Pilih item yang benar'},...eligibleItems.map(i=>({value:i.id,label:i.name+' · stok '+kg(i.currentStock*(i.unit==='kg'?1000:1))}))]}/>
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setPending(null)}>Batal</Button><Button type="submit" disabled={busy||!stockId}>{busy?'Menyimpan…':'Masukkan ke stok'}</Button></div>
+        <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setPending(null)}>Batal</CancelButton><Button type="submit" disabled={busy||!stockId}>{busy?'Menyimpan…':'Masukkan ke stok'}</Button></div>
       </form>}
     </Modal>
   </div>;

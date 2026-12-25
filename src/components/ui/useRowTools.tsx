@@ -34,6 +34,8 @@ export type RowToolsConfig<T>={
  open?:(row:T)=>void;
  /** Klik dua kali membuka baris. Hanya untuk tabel ringkasan yang barisnya memang tautan. */
  openOnDouble?:boolean;
+ /** Judul kolom yang awalnya disembunyikan di layar laptop supaya tabel tidak perlu digeser. */
+ hiddenAtFirst?:string[];
  /** Alasan sebuah kolom tidak bisa diketik, dalam bahasa sehari-hari. */
  locked?:(row:T,column:string)=>string|undefined;
  editable?:(row:T)=>boolean;remove?:RemoveConfig<T>;
@@ -55,7 +57,7 @@ const CARD_PAGE=15;
 const icon=(I:typeof Copy)=><I size={16}/>;
 const shownValue=(h:CellHandle,value:string)=>h.options?.find(o=>o.value===value)?.label??value;
 
-export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,paged,open,openOnDouble,locked,editable,remove,create,duplicate,actions,bulk,historyId}:RowToolsConfig<T>){
+export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,paged,open,openOnDouble,locked,editable,remove,create,duplicate,actions,bulk,historyId,hiddenAtFirst}:RowToolsConfig<T>){
  const {notify,can}=useApp();
  const [picked,setPicked]=useState<ReadonlySet<string>>(new Set());
  const [menu,setMenu]=useState<MenuState|null>(null);
@@ -69,7 +71,7 @@ export function useRowTools<T>({name,rows:allRows,date,future,period,id,label,pa
  const stableId=useCallback((r:T)=>idRef.current(r),[]);
  const [ownPeriod,setOwnPeriod]=useState<DateRange>(()=>rangeFromUrl()??ALL_DATES);
  const dated=date&&!period&&!isAllDates(ownPeriod),rows=dated?allRows.filter(r=>inDateRange(dayOf(date(r)),ownPeriod)):allRows;
- const grid=useGridView(name,rows,stableId),phone=usePhone(),[asTable,setAsTable]=useState(false);
+ const grid=useGridView(name,rows,stableId,hiddenAtFirst),phone=usePhone(),[asTable,setAsTable]=useState(false);
  const [limit,setLimit]=useState(CARD_PAGE),[withCards,setWithCards]=useState(false);
  useEffect(()=>{if(hasCards.current&&!withCards)setWithCards(true);}); // eslint-disable-line react-hooks/exhaustive-deps -- kartu baru diketahui setelah halaman selesai memuat
  const {table,columns}=grid,shown=grid.visible;

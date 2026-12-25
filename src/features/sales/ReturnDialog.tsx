@@ -4,7 +4,7 @@ import {recordSalesReturnTx,reverseSalesReturnTx} from '@/repositories/local/sto
 import {activeReturns,returnValue,returnableGrams} from '@/domain/salesReturns';
 import {formatQty} from '@/domain/stockWork';
 import type {SalesOrder} from '@/types/entities';
-import {Button,Card,ErrorBanner,Input,Modal} from '@/components/ui';
+import {Button,CancelButton,Card,ErrorBanner,Input,Modal} from '@/components/ui';
 import {ReasonField} from '@/components/ui/ReasonField';
 import {formatCurrency,formatDateShort,getJakartaToday} from '@/utils/format';
 import {generateId} from '@/utils/id';
@@ -25,7 +25,7 @@ export function ReturnDialog({order,outstandingIdr,onClose}:{order:SalesOrder;ou
    {check('Masih layak jual','Barangnya kembali menambah stok hasil panen.',restock,setRestock,!can('inventory.manage'))}
    {check('Potong tagihan',outstandingIdr>0?'Nilai retur '+formatCurrency(value)+', sisa tagihan '+formatCurrency(outstandingIdr)+'.':'Invoice sudah lunas. Bila uangnya dikembalikan, catat di Pengeluaran.',credit,setCredit,outstandingIdr<=0)}
    <ReasonField label="Alasan retur" options={['Kualitas tidak sesuai','Salah kirim','Barang rusak di jalan']} disabled={busy} value={reason} onChange={setReason}/>
-   <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan Retur'}</Button></div>
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={onClose}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan Retur'}</Button></div>
   </form>:<p className="text-sm text-ink-secondary">Semua barang yang terkirim sudah dicatat sebagai retur.</p>}
  </div></Modal>;
 }

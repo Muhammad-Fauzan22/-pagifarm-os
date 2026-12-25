@@ -32,7 +32,7 @@ import { MonitoringAnalyticsPanel } from './MonitoringAnalyticsPanel';
 import { monitoringRound } from '@/domain/monitoringRound';
 import { generateId } from '@/utils/id';
 import { formatDateShort, formatNumber, formatTimeWib, getJakartaToday, currentShift } from '@/utils/format';
-import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore' | 'nutrientAddedMl' | 'phUpAddedMl' | 'phDownAddedMl' | 'phAfter' | 'ppmAfter'> => ({
     inspectionDate: getJakartaToday(), shift: currentShift(), areaId,
@@ -40,6 +40,9 @@ const freshForm = (areaId = ''): Omit<MonitoringV2Input, 'phBefore' | 'ppmBefore
   });
 
 const amount = (label: string, text: string) => { if (!text.trim()) return null; const n = parseIndonesianNumber(text); if (n === null) throw new Error(label + ': masukkan angka.'); return n; };
+
+/** Takaran jarang dibaca di tabel, jadi di layar laptop kolomnya dibuka lewat tombol "Tampilkan semua kolom". */
+const EXTRA_COLUMNS = [measurementLabels.nutrientAddedMl, measurementLabels.phUpAddedMl, measurementLabels.phDownAddedMl];
 
 export const MonitoringPage: React.FC = () => {
   const { currentUser, isOnline, notify, can } = useApp();
@@ -65,6 +68,7 @@ export const MonitoringPage: React.FC = () => {
   const [error, setError] = useState('');
   const errorRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
   const [measurements, setMeasurements] = useState(emptyMeasurementForm);
   const [form, setForm] = useState(() => freshForm());
   const [around, setAround] = useState({ waterTempC: '', waterAddedL: '', weather: '' });
@@ -118,7 +122,7 @@ export const MonitoringPage: React.FC = () => {
   };
   const labelOf = (l: MonitoringLog) => (areaById.get(l.areaId)?.code ?? l.areaId) + ' · ' + formatDateShort(l.inspectionDate) + ' ' + formatTimeWib(l.inspectionTime);
   const saveCell = async (l: MonitoringLog, fields: MonitoringCorrectionPatch) => { await correctMonitoringTx({ id: l.id, expectedUpdatedAt: l.updatedAt, requestId: generateId(), reason: CELL_EDIT_REASON, fields }, currentUser); };
-  const tools = useRowTools<MonitoringLog>({name:'Monitoring',create:can('monitoring.record')?openNew:undefined,paged:pages>1,period:{value:range,onChange:next=>{setRange(next);setPage(0);}},
+  const tools = useRowTools<MonitoringLog>({name:'Monitoring',create:can('monitoring.record')?openNew:undefined,paged:pages>1,hiddenAtFirst:EXTRA_COLUMNS,period:{value:range,onChange:next=>{setRange(next);setPage(0);}},
     rows: pageRows, id: (l) => l.id,
     label: labelOf,
     open: setEditing, editable: (l) => mayCorrectMonitoring(currentUser, l),
@@ -136,6 +140,7 @@ export const MonitoringPage: React.FC = () => {
   const skip = () => { if (round.next) { setForm({ ...freshForm(round.next.id), inspectionDate: form.inspectionDate, shift: form.shift }); setMeasurements(emptyMeasurementForm()); setAround(a => ({ waterTempC: '', waterAddedL: '', weather: a.weather })); setError(''); requestAnimationFrame(() => document.getElementById('measurement-phBefore')?.focus()); } };
   const guideFor = (areaId: string) => ({ last: lastReading(logs, areaId, form.inspectionDate), limits: sharedLimits(cropsOnArea(areaId, cycles, crops)) });
   const round = monitoringRound(areas, [...logs, ...pending.map(p => p.input)], form.inspectionDate, form.shift, form.areaId);
+  const unchecked = areas.filter(a => !a.isArchived && a.verificationStatus === 'provisional').length;
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const onward = (e.nativeEvent as SubmitEvent).submitter?.dataset.next === '1' ? round.next : undefined;
@@ -146,6 +151,7 @@ export const MonitoringPage: React.FC = () => {
       const parsed = monitoringV2Schema.safeParse({...form, ...parseMeasurementForm(measurements), ...(serverReady ? { waterTempC: amount('Suhu air', around.waterTempC), waterAddedL: amount('Air ditambah', around.waterAddedL), weather: around.weather || null } : {})});
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Validasi gagal.');
       const waiting = await saveMonitoring(parsed.data, currentUser, !isOnline) === 'ditunda';
+      setSavedCount(n => n + 1);
       setMeasurements(emptyMeasurementForm());
       // Cuaca sama untuk semua meja di putaran yang sama; suhu dan air berbeda tiap meja.
       setAround(a => ({ waterTempC: '', waterAddedL: '', weather: onward ? a.weather : '' }));
@@ -241,7 +247,7 @@ export const MonitoringPage: React.FC = () => {
 
       {view === 'catatan' && tools.overlay}
       {editing&&<MonitoringRowEditor key={editing.id} log={editing} areas={areas} actor={currentUser} onClose={()=>setEditing(null)} onSaved={()=>notify('Koreksi monitoring disimpan.')}/>}
-      <Modal open={modalOpen} onClose={() => { if (!saving) setModalOpen(false); }} title="Catat monitoring">
+      <Modal open={modalOpen} savedKey={form.areaId + ':' + savedCount} onClose={() => { if (!saving) setModalOpen(false); }} title="Catat monitoring">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div ref={errorRef} tabIndex={-1}><ErrorBanner message={error} /></div>}
           <Select
@@ -250,7 +256,7 @@ export const MonitoringPage: React.FC = () => {
             onChange={(e) => setForm({ ...form, areaId: e.target.value })}
             options={areas.filter((a) => !a.isArchived && a.verificationStatus !== 'provisional').sort((a, b) => a.code.localeCompare(b.code, 'id', { numeric: true })).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
           />
-          <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}</p>
+          <p role="status" className="text-xs text-ink-secondary">{round.done} dari {round.total} meja sudah dicatat pada {form.shift === 'PAGI' ? 'pagi' : 'sore'} {formatDateShort(form.inspectionDate)}.{round.recorded && <strong className="block text-status-warning">Meja ini sudah dicatat pada shift ini.</strong>}{unchecked > 0 && <span className="block">{unchecked} meja yang belum terverifikasi tidak ikut dihitung.</span>}</p>
           <details className="rounded-input border border-line p-3" open={form.inspectionDate !== getJakartaToday() || undefined}>
             <summary className="cursor-pointer text-sm font-medium">{form.shift === 'PAGI' ? 'Pagi' : 'Sore'}, {form.inspectionDate === getJakartaToday() ? 'hari ini' : formatDateShort(form.inspectionDate)} <span className="font-normal text-ink-secondary">· ubah</span></summary>
             <div className="mt-3">
@@ -315,7 +321,7 @@ export const MonitoringPage: React.FC = () => {
             </div>
           </details>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>Tutup</Button>
+            <CancelButton variant="ghost" disabled={saving} onClick={() => setModalOpen(false)}>Batal</CancelButton>
             {round.next && !Object.values(measurements).some(v => v.trim()) && <Button type="button" variant="ghost" disabled={saving} onClick={skip}>Lewati</Button>}
             {/* Di urutan pertama supaya tombol Enter juga lanjut ke meja berikutnya. */}
             {round.next && <Button type="submit" data-next="1" className="order-last" disabled={saving}>Simpan, lanjut {round.next.code}</Button>}

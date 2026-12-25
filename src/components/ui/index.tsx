@@ -1,7 +1,9 @@
 import { createPortal } from 'react-dom';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useContext, useEffect, useId, useRef, useState } from 'react';
 import { IntegerInput } from './IntegerInput';
-import { isIntegerField } from '@/domain/integerText';
+import { groupInteger, isIntegerField } from '@/domain/integerText';
+import { takeInvalid } from './fieldMessage';
+import { ModalLeave } from './modalLeave';
 import { ModalUpdateNotice } from '@/features/updates/ModalUpdateNotice';
 import { X, AlertCircle, Inbox } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -127,7 +129,7 @@ export const Badge: React.FC<{
 };
 
 const FIELD_HINTS: Array<[RegExp,string]> = [
-  [/tanggal/i,'Pilih tanggal kejadian yang sebenarnya.'],
+  [/tanggal/i,'Isi tanggal kejadian yang sebenarnya.'],
   [/jam|waktu/i,'Gunakan waktu WIB (24 jam).'],
   [/nama item|nama barang/i,'Gunakan nama sesuai stok atau nota.'],
   [/nama pelanggan/i,'Nama orang atau organisasi pembeli.'],
@@ -135,25 +137,46 @@ const FIELD_HINTS: Array<[RegExp,string]> = [
   [/berat|\(kg\)/i,'Contoh: 2,5'],
   [/jumlah|kuantitas/i,'Isi jumlahnya'],
   [/catatan|keterangan|deskripsi/i,'Tuliskan informasi tambahan yang membantu tim.'],
-  [/area|meja/i,'Pilih kode sesuai denah kebun.'],
-  [/penanggung jawab|ditugaskan|pic/i,'Pilih pegawai yang menangani aktivitas.'],
-  [/kategori/i,'Pilih kelompok yang paling sesuai.'],
-  [/pemasok/i,'Pilih pemasok yang tercatat.'],
-  [/pelanggan/i,'Pilih pihak yang membeli atau memesan.'],
-  [/komoditas|varietas/i,'Pilih jenis tanaman yang digunakan.'],
+  [/area|meja/i,'Tulis kode sesuai denah kebun, misalnya A1.'],
+  [/penanggung jawab|ditugaskan|pic/i,'Tulis nama yang menangani.'],
+  [/kategori/i,'Tulis kelompoknya, misalnya sayuran daun.'],
+  [/pemasok/i,'Tulis nama toko atau orangnya.'],
+  [/pelanggan/i,'Tulis nama pembeli.'],
+  [/komoditas|varietas/i,'Contoh: Selada Keriting Hijau'],
 ];
 const fieldHint=(label?:string)=>label?FIELD_HINTS.find(([rx])=>rx.test(label))?.[1]:undefined;
+
+type AnyField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/** Pesan penolakan tampil di bawah isian, lalu hilang begitu nilainya berubah. */
+function useRejected<T extends AnyField>(value: unknown, onInvalid?: React.FormEventHandler<T>, onChange?: React.ChangeEventHandler<T>) {
+  const [message, setMessage] = useState('');
+  useEffect(() => setMessage(''), [value]);
+  return { message, handlers: {
+    'data-pf-field': '',
+    onInvalid: (e: React.FormEvent<T>) => { e.preventDefault(); setMessage(takeInvalid(e.currentTarget)); onInvalid?.(e); },
+    onChange: (e: React.ChangeEvent<T>) => { setMessage(''); onChange?.(e); },
+  } };
+}
+/** Bilangan negatif atau di atas batas langsung diberi tahu saat diketik, tidak menunggu tombol simpan. */
+const typedOutside = (value: unknown, min: unknown, max: unknown) => {
+  const raw = String(value ?? ''), n = Number(raw);
+  if (!raw || !Number.isFinite(n)) return '';
+  if (raw.startsWith('-') && min !== undefined && n < Number(min)) return Number(min) > 0 ? 'Jumlah harus lebih dari 0.' : 'Tidak boleh kurang dari ' + groupInteger(String(min)) + '.';
+  return max !== undefined && max !== '' && n > Number(max) ? 'Nilai paling besar ' + groupInteger(String(max)) + '.' : '';
+};
 
 export const Input = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }
 >(({ label, error, hint, className, id, ...props }, ref) => {
-  const autoId = useId(), inputId = id || (label ? autoId : undefined);
+  const autoId = useId(), inputId = id || autoId;
+  const rejected = useRejected(props.value, props.onInvalid, props.onChange);
   const Field = isIntegerField(props.type, props.step) && props.value !== undefined ? IntegerInput : 'input';
+  const shownError = error || (Field === IntegerInput ? typedOutside(props.value, props.min, props.max) : '') || rejected.message;
   return (
     <div className="w-full min-w-0">
       {label && (
-        <label htmlFor={inputId} className="block text-[13px] font-medium text-ink mb-1">
+        <label htmlFor={inputId} className={clsx('block text-[13px] font-medium text-ink mb-1', props.required && 'pf-required')}>
           {label}
         </label>
       )}
@@ -163,13 +186,16 @@ export const Input = React.forwardRef<
         placeholder={props.placeholder ?? (props.type === undefined || ["text","number","search"].includes(props.type) ? fieldHint(label) : undefined)}
         className={clsx(
           'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
-          error ? 'border-status-danger' : 'border-line',
+          shownError ? 'border-status-danger' : 'border-line',
           className
         )}
+        aria-invalid={shownError ? true : undefined}
+        aria-describedby={shownError ? inputId + '-error' : undefined}
         {...props}
+        {...rejected.handlers}
       />
       {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
+      {shownError && <p id={inputId + '-error'} role="alert" className="mt-1 text-xs text-status-danger">{shownError}</p>}
     </div>
   );
 });
@@ -184,11 +210,13 @@ export const Select = React.forwardRef<
     options?: Array<{ value: string; label: string }>;
   }
 >(({ label, error, hint, options, children, className, id, ...props }, ref) => {
-  const autoId = useId(), selectId = id || (label ? autoId : undefined);
+  const autoId = useId(), selectId = id || autoId;
+  const rejected = useRejected(props.value, props.onInvalid, props.onChange);
+  const shownError = error || rejected.message;
   return (
     <div className="w-full min-w-0">
       {label && (
-        <label htmlFor={selectId} className="block text-[13px] font-medium text-ink mb-1">
+        <label htmlFor={selectId} className={clsx('block text-[13px] font-medium text-ink mb-1', props.required && 'pf-required')}>
           {label}
         </label>
       )}
@@ -197,10 +225,13 @@ export const Select = React.forwardRef<
         id={selectId}
         className={clsx(
           'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink min-h-[42px] sm:min-h-[38px] focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
-          error ? 'border-status-danger' : 'border-line',
+          shownError ? 'border-status-danger' : 'border-line',
           className
         )}
+        aria-invalid={shownError ? true : undefined}
+        aria-describedby={shownError ? selectId + '-error' : undefined}
         {...props}
+        {...rejected.handlers}
       >
         {options
           ? options.map((opt) => (
@@ -211,7 +242,7 @@ export const Select = React.forwardRef<
           : children}
       </select>
       {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
+      {shownError && <p id={selectId + '-error'} role="alert" className="mt-1 text-xs text-status-danger">{shownError}</p>}
     </div>
   );
 });
@@ -221,11 +252,13 @@ export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string; hint?: string }
 >(({ label, error, hint, className, id, ...props }, ref) => {
-  const autoId = useId(), inputId = id || (label ? autoId : undefined);
+  const autoId = useId(), inputId = id || autoId;
+  const rejected = useRejected(props.value, props.onInvalid, props.onChange);
+  const shownError = error || rejected.message;
   return (
     <div className="w-full min-w-0">
       {label && (
-        <label htmlFor={inputId} className="block text-[13px] font-medium text-ink mb-1">
+        <label htmlFor={inputId} className={clsx('block text-[13px] font-medium text-ink mb-1', props.required && 'pf-required')}>
           {label}
         </label>
       )}
@@ -235,13 +268,16 @@ export const Textarea = React.forwardRef<
         rows={3}
         className={clsx(
           'w-full min-w-0 max-w-full rounded-input border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest',
-          error ? 'border-status-danger' : 'border-line',
+          shownError ? 'border-status-danger' : 'border-line',
           className
         )}
+        aria-invalid={shownError ? true : undefined}
+        aria-describedby={shownError ? inputId + '-error' : undefined}
         {...props}
+        {...rejected.handlers}
       />
       {hint && <p className="mt-1 text-xs text-ink-muted leading-snug">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-status-danger">{error}</p>}
+      {shownError && <p id={inputId + '-error'} role="alert" className="mt-1 text-xs text-status-danger">{shownError}</p>}
     </div>
   );
 });
@@ -253,13 +289,15 @@ type ModalProps = {
   title: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Bila nilainya berubah, isian dianggap sudah tersimpan sehingga menutup tidak bertanya lagi. */
+  savedKey?: string;
 };
 const openModals: string[] = [];
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export const Modal: React.FC<ModalProps> = ({ open, ...props }) => (open ? <ModalPanel {...props} /> : null);
 
-const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, children, maxWidth = 'lg' }) => {
+const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, children, maxWidth = 'lg', savedKey }) => {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const edited = useRef(false);
@@ -267,14 +305,16 @@ const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, childr
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
   // Isian yang sudah diubah tidak boleh hilang hanya karena klik di luar atau Esc.
-  const leave = () => { if (edited.current) setAsking(true); else close.current(); };
+  const after = useRef<(() => void) | undefined>(undefined);
+  const leave = (then?: () => void) => { after.current = then; if (edited.current) setAsking(true); else (then ?? close.current)(); };
+  useEffect(() => { edited.current = false; setAsking(false); }, [savedKey]);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     openModals.push(id);
     if (!panel.current?.contains(before)) panel.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (openModals[openModals.length - 1] !== id || e.defaultPrevented) return;
-      if (e.key === 'Escape') { e.preventDefault(); if (edited.current) setAsking(true); else close.current(); }
+      if (e.key === 'Escape') { e.preventDefault(); after.current = undefined; if (edited.current) setAsking(true); else close.current(); }
       if (e.key === 'Tab' && panel.current) {
         const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
         const first = items[0], last = items[items.length - 1], now = document.activeElement;
@@ -320,7 +360,7 @@ const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, childr
           <h2 className="text-base sm:text-lg font-semibold text-ink">{title}</h2>
           <button
             type="button"
-            onClick={leave}
+            onClick={() => leave()}
             className="p-2 rounded-input text-ink-muted hover:bg-canvas hover:text-ink"
             aria-label="Tutup dialog"
           >
@@ -333,15 +373,21 @@ const ModalPanel: React.FC<Omit<ModalProps, 'open'>> = ({ onClose, title, childr
             <span>Isian belum disimpan. Tutup tanpa menyimpan?</span>
             <span className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setAsking(false)}>Lanjut mengisi</Button>
-              <Button size="sm" variant="danger" onClick={() => close.current()}>Buang isian</Button>
+              <Button size="sm" variant="danger" onClick={() => (after.current ?? close.current)()}>Buang isian</Button>
             </span>
           </div>
         )}
-        <div className="pf-modal-body min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden pb-safe">{children}</div>
+        <div className="pf-modal-body min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden pb-safe"><ModalLeave.Provider value={leave}>{children}</ModalLeave.Provider></div>
       </div>
     </div>,
     document.body
   );
+};
+
+/** Tombol Batal atau Tutup di dalam pop-up. Bertanya dulu bila ada isian yang belum disimpan. */
+export const CancelButton: React.FC<Omit<React.ComponentProps<typeof Button>, 'type' | 'onClick'> & { onClick: () => void }> = ({ onClick, variant = 'outline', ...props }) => {
+  const leave = useContext(ModalLeave);
+  return <Button {...props} variant={variant} onClick={() => (leave ? leave(onClick) : onClick())} />;
 };
 
 export const PageHeader: React.FC<{

@@ -4,7 +4,7 @@ import {PackageMinus,Plus,Trash2} from 'lucide-react';
 import {db} from '@/repositories/local/db';
 import {recordInventoryMovementTx} from '@/repositories/local/store';
 import {useApp} from '@/app/providers/AppContext';
-import {Button,Card,ErrorBanner,Input,Modal,Select} from '@/components/ui';
+import {Button,CancelButton,Card,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {convertUse,pendingUse,suggestItems,workKey,workNote,workText,type UseSource} from '@/domain/stockFromWork';
 import {activeMovements,formatQty,stepFor,stockQuantity} from '@/domain/stockWork';
 import type {InventoryItem,InventoryMovement,MonitoringLog} from '@/types/entities';
@@ -63,6 +63,6 @@ function UseDialog({source,items,movements,onClose}:{source:UseSource;items:Inve
   </div>;})}
   <Button type="button" variant="outline" disabled={busy||lines.length>=5} onClick={()=>setLines(x=>[...x,{key:generateId(),itemId:'',quantity:''}])}><Plus className="w-4 h-4"/> Barang lain</Button>
   {manual.length>0&&<p className="rounded-input border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Pada tanggal ini sudah ada pemakaian yang dicatat sendiri: {manual.map(m=>(byId.get(m.itemId)?.name??'Barang')+' '+formatQty(m.quantity)+' '+(byId.get(m.itemId)?.unit??'')).join(', ')}. Pastikan bukan bahan yang sama.</p>}
-  <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Kurangi stok'}</Button></div>
+  <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={onClose}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Kurangi stok'}</Button></div>
  </form></Modal>;
 }
