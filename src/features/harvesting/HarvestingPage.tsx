@@ -20,7 +20,7 @@ import type { HarvestRecord } from '@/types/entities';
 import { generateId } from '@/utils/id';
 
 const newForm=()=>({requestId:generateId(),plantingCycleId:'',harvestDate:getJakartaToday(),weights:{A:'',B:'',OFF:'',ROMPESAN:''} as Record<HarvestGrade,string>,inventoryItemId:'',closeCycle:false,notes:''});
-const kg=(g:number|null|undefined)=>g==null?'—':formatKg(g/1000,g%100?3:1);
+const kg=(g:number|null|undefined)=>g==null?'—':formatKg(g/1000,3);
 /** Bagian grade A dan B dari berat bruto. */
 const gradeText=(w:GradeWeights|null|undefined)=>{const all=w?harvestGrades.reduce((s,k)=>s+w[k],0):0;return w&&all?'Grade A '+formatPercent(w.A/all*100)+' · Grade B '+formatPercent(w.B/all*100):undefined;};
 const bucketLabels={saleable:'Layak jual',reject:'Tidak layak',loss:'Rompesan dan susut'};
@@ -84,7 +84,7 @@ export const HarvestingPage: React.FC=()=>{
   };
   return <div className="space-y-5">
     <PageHeader title="Realisasi Panen" subtitle="Catat berat panen per grade, lalu masukkan yang layak jual ke stok." actions={can('harvest.record')&&<Button onClick={openNew}><Plus className="w-4 h-4"/> Catat Panen</Button>}/>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={kg(totalGross)}/><KpiCard label="Total Layak Jual" value={kg(totalSaleable)} sublabel={gradeText(gradeTotals)} tone="success"/><KpiCard label="Bagian Tidak Layak" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Rompesan dan Susut" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><KpiCard label="Total Panen Bruto" value={formatKg(totalGross/1000,1)}/><KpiCard label="Total Layak Jual" value={formatKg(totalSaleable/1000,1)} sublabel={gradeText(gradeTotals)} tone="success"/><KpiCard label="Bagian Tidak Layak" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.rejectedWeightGrams,0)/totalGross*100:null)}/><KpiCard label="Rompesan dan Susut" value={formatPercent(totalGross?tools.dated.reduce((s,h)=>s+h.lossWeightGrams,0)/totalGross*100:null)}/></div>
     <Card padding="none" className="overflow-x-auto">{tools.bar}{tools.cards(h=>({title:(areaById.get(h.areaId)?.code??'—')+' · '+(cycleById.get(h.plantingCycleId)?.varietyNameSnapshot??h.harvestCode),amount:kg(h.saleableWeightGrams),detail:formatDateShort(h.harvestDate)+' · bruto '+kg(h.grossWeightGrams)+' · '+h.harvestCode,badges:<Badge tone={h.inventoryPosted?'success':'warning'}>{h.inventoryPosted?'Masuk stok':'Belum masuk stok'}</Badge>,action:h.recordingVersion===2&&!h.inventoryPosted&&h.saleableWeightGrams>0&&can('inventory.manage')&&<Button size="sm" variant="outline" onClick={()=>{setError('');setStockId('');setPending(h);}}>Masukkan ke stok</Button>}))}<table className="w-full text-sm whitespace-nowrap">
       <thead className="bg-canvas border-b border-line text-xs text-ink-secondary"><tr>{tools.head}{['Kode','Tanggal','Batch / Area','Tanaman','Grade A','Grade B','Off Grade','Rompesan','Bruto','Layak Jual','Tidak Layak','Susut','Stok','Catatan'].map(h=><th key={h} className="px-4 py-3 text-left font-medium">{h}</th>)}{tools.menuHead}</tr></thead>
       <tbody className="divide-y divide-line">{tools.view.map(h=><tr key={h.id} {...tools.rowProps(h)}>{tools.cell(h)}

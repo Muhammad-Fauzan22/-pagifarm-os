@@ -142,7 +142,7 @@ export const InventoryPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {!filtered.length&&<tr><td colSpan={12}><EmptyState title={lowOnly?'Tidak ada stok yang hampir habis':'Belum ada barang'} description={lowOnly?'Semua barang masih di atas batas minimumnya.':'Tambahkan benih, nutrisi, atau kemasan supaya stoknya bisa dipantau.'} action={manage&&!lowOnly&&<Button onClick={()=>setItemOpen(true)}><Plus className="w-4 h-4"/> Tambah Barang</Button>}/></td></tr>}
+              {!filtered.length&&<tr><td colSpan={12}><div className="sticky left-0 max-w-[880px] whitespace-normal"><EmptyState title={lowOnly?'Tidak ada stok yang hampir habis':'Belum ada barang'} description={lowOnly?'Semua barang masih di atas batas minimumnya.':'Tambahkan benih, nutrisi, atau kemasan supaya stoknya bisa dipantau.'} action={manage&&!lowOnly&&<Button onClick={()=>setItemOpen(true)}><Plus className="w-4 h-4"/> Tambah Barang</Button>}/></div></td></tr>}
               {tools.view.map((item) => {
                 const isLow = item.currentStock <= item.minStock;
                 return (

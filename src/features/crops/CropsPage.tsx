@@ -141,7 +141,7 @@ export const CropsPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {!rows.length && <tr><td colSpan={14}><EmptyState title="Belum ada komoditas" description="Sayuran di sini dipakai untuk memilih tanaman di Persemaian, Penanaman, Penjualan, dan Daftar Harga." action={manage && <Button onClick={() => { setEditing(null); setModalOpen(true); }}><Plus className="w-4 h-4" /> Tambah Varietas</Button>} /></td></tr>}
+            {!rows.length && <tr><td colSpan={14}><div className="sticky left-0 max-w-[880px] whitespace-normal"><EmptyState title="Belum ada komoditas" description="Sayuran di sini dipakai untuk memilih tanaman di Persemaian, Penanaman, Penjualan, dan Daftar Harga." action={manage && <Button onClick={() => { setEditing(null); setModalOpen(true); }}><Plus className="w-4 h-4" /> Tambah Varietas</Button>} /></div></td></tr>}
             {tools.view.map((c) => (
               <tr key={c.id} {...tools.rowProps(c)}>{tools.cell(c)}
                 <td className="px-4 py-2.5">

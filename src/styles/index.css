@@ -215,3 +215,5 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (min-width:640px) and (max-width:1535px) {
  .pf-app main table th, .pf-app main table td { padding-left:8px; padding-right:8px; }
 }
+/* Logo berlatar putih, jadi diredupkan supaya tidak menyilaukan pada tema gelap. */
+[data-theme="dark"] img[src*="pagifarm-logo"] { filter:brightness(.82); }

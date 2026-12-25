@@ -141,7 +141,7 @@ export const AppLayout: React.FC = () => {
       <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 bg-surface border-r border-line z-30 no-print">
         <div className="flex items-center gap-3 px-4 h-16 border-b border-line shrink-0">
           <div className="w-9 h-9 rounded-input bg-forest flex items-center justify-center shrink-0">
-            <img src="/assets/pagifarm-logo.webp" className="w-full h-full rounded-lg object-contain bg-white dark:bg-transparent" alt="Logo PagiFarm" />
+            <img src="/assets/pagifarm-logo.webp" className="w-full h-full rounded-lg object-contain bg-white" alt="Logo PagiFarm" />
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-forest leading-tight truncate">PagiFarm OS</div>

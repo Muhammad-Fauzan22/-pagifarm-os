@@ -37,6 +37,16 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Batasan: cadangan harian berada di database yang sama; salinan luar harus diunduh Pemilik. Isi website (CMS) dan akun masuk Supabase Auth tidak ikut.
 - `npm run qa:cadangan` menguji SQL di Postgres sementara (PGlite, `PF_PGLITE_MODULE`).
 
+## Temuan audit aplikasi APP-001 sampai APP-025 (25 Des, cabang claude/project-thread-xfn5k8, frontend saja, belum tayang)
+- Jumlah meja memakai satu aturan, `areaNeedsCheck` di `domain/calculations.ts`. Meja semai terverifikasi tanpa kapasitas tidak lagi dihitung belum terverifikasi.
+- Pesan isian: `components/ui/fieldMessage.ts`. Komponen bersama menampilkannya di bawah isian; `translateNativeMessages` menerjemahkan balon browser untuk isian lain. Jangan memakai selektor `:invalid` di sana, jsdom memicu event invalid lagi dan berputar tanpa henti.
+- Tombol Batal dan Tutup di pop-up memakai `CancelButton`, yang bertanya dulu bila isian belum disimpan. Pop-up yang tetap terbuka setelah simpan memberi `savedKey`.
+- Data induk kosong: `MissingData` dan `NoCrops` memberi tautan ke tempat mengisinya. Data asli tidak diisi.
+- `useRowTools` menerima `hiddenAtFirst` untuk kolom yang awalnya disembunyikan di layar laptop (dipakai Monitoring).
+- Stok awal barang baru disimpan sebagai koreksi stok, dan kategori pemasok baru sebagai perubahan data, karena perintah pembuatannya di server tidak menerima keduanya.
+- Perlu perubahan server, belum dikerjakan: harga perkiraan yang diketik di Permintaan belanja (sekarang dihitung dari harga beli terakhir) dan alamat di Pengaturan website (sekarang diubah lewat tab Halaman, bagian Kontak).
+- Disengaja: menu tanggal per tabel dan per grafik (APP-017).
+
 ## Belum selesai
 - Beranda di laptop masih lebih dari 5 layar (batas skrip); peringatan sengaja tidak dipangkas. Di HP grafik dibuka lewat tombol, dan Monitoring memakai tabel bersama.
 - Feedback visual Najwa.
