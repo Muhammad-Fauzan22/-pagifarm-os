@@ -8,9 +8,9 @@ export const UPDATE_RULES={
  'harga-sayur':'sales.manage','harga-lama':'sales.manage','paket-pelatihan':'training.manage','batas-air':'crops.manage','umur-panen':'crops.manage','meja':'areas.manage','stok-minimum':'inventory.manage','telepon-pelanggan':'customers.manage','skala-ppm':'settings.manage','foto-website':'cms.manage','harga-website':'cms.manage',
 } as const satisfies Record<string,Permission>;
 export type UpdateKey=keyof typeof UPDATE_RULES;
-export interface DataUpdate {key:UpdateKey|ContentPick['key'];title:string;detail:string;to:string;action:string}
+export interface DataUpdate {key:UpdateKey|ContentPick['key'];title:string;detail:string;to:string;action:string;image?:string}
 /** Konten yang dipilihkan Claude, misalnya foto produk, untuk ditinjau pengguna. "Cocok" berlaku seterusnya; konten baru memakai kunci baru. */
-export interface ContentPick {key:`konten-${string}`;title:string;detail:string;to:string}
+export interface ContentPick {key:`konten-${string}`;title:string;detail:string;to:string;image?:string}
 const CONTENT=/^konten-[a-z0-9-]{1,80}$/;
 export const RECHECK_DAYS=90;
 const daysBetween=(a:string,b:string)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
@@ -38,8 +38,8 @@ export function dataUpdates(d:{settings:AppSettings;crops:CropVariety[];customer
  add('telepon-pelanggan',phones,'Lengkapi nomor WhatsApp '+phones.length+' pelanggan',names(phones),'/pelanggan','Isi');
  if(!readScale(d.settings.pageGuides).chosen)add('skala-ppm',true,'Pilih skala alat ukur PPM','Sekarang dianggap skala 500. Lihat tulisan 500 atau 700 di alatnya.','/komoditas','Pilih');
  if(can('cms.manage'))for(const p of d.picks??[])out.push({...p,action:'Ganti'});
- add('foto-website',true,'Ganti foto produk di website','Sebagian foto produk masih ilustrasi. Unggah foto asli lewat Website Manager.','/website','Buka');
- add('harga-website',true,'Perbarui harga di website','Harga di website diisi terpisah dari Daftar Harga.','/website','Buka');
+ add('foto-website',true,'Ganti foto produk di website','Kale Curly, Kale Nero, Selada Romaine, dan Mix Herbs masih gambar kemasan. Unggah foto asli.','/website?bagian=Produk','Buka');
+ add('harga-website',true,'Perbarui harga di website','Harga di website diisi terpisah dari Daftar Harga.','/website?bagian=Produk','Buka');
  return out;
 }
 /** "Sudah dicek" menyembunyikan satu hal selama 90 hari, lalu diingatkan lagi. */
