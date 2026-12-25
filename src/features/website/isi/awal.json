@@ -2,14 +2,14 @@
  "pages": {
   "home": {
    "title": "PagiFarm Bogor: Sayur Hidroponik dan Pelatihan",
-   "description": "Sayur hidroponik segar dan pelatihan hidroponik di Bogor. Pilih sayur atau program, lalu pesan langsung lewat WhatsApp.",
+   "description": "Fresh from farm to your table. Sayur hidroponik segar dan pelatihan hidroponik di Bogor. Pilih sayur atau program, lalu pesan lewat WhatsApp.",
    "image": "/images/farm/fresh-greens-flatlay.webp",
    "sections": [
     {
      "id": "pembuka",
      "type": "hero",
      "eyebrow": "Kebun hidroponik di Bogor",
-     "title": "Segar dari kebun. Tumbuh untuk kehidupan.",
+     "title": "Fresh from farm to your table",
      "text": "Belanja sayur hidroponik segar, atau datang dan belajar menanamnya sendiri bersama kami.",
      "image": "/images/kebun/selada-panen.webp",
      "alt": "Selada yang baru dipanen di kebun PagiFarm, akarnya masih menempel",
@@ -488,7 +488,7 @@
      "id": "pembuka",
      "type": "hero",
      "eyebrow": "Tentang kami",
-     "title": "Grow fresh. Learn more. Live green.",
+     "title": "Menanam, memanen, dan mengajar di Bogor.",
      "text": "PagiFarm Bogor mempertemukan hasil panen hidroponik segar, sarana tanam yang praktis, dan pengalaman belajar langsung di kebun.",
      "image": "/images/farm/lettuce-duo.webp",
      "alt": "Selada hijau dan selada merah",
