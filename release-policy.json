@@ -1,11 +1,9 @@
 {
-  "version": "2.3.0",
+  "version": "2.3.1",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Halaman Catatan baru: tulis catatan, buat daftar centang, dan bagikan ke tim bila perlu.",
-    "Hari kerja tukang bisa dicatat, dan totalnya dihitung sendiri.",
-    "Daftar Harga menyimpan harga beserta tanggal berlakunya, jadi harga lama tetap bisa dilihat.",
-    "Pemberitahuan punya daftar data yang perlu diperbarui.",
-    "Warna aplikasi, invoice, dan surat jalan mengikuti logo Pagi Farm."
+    "Foto yang dipasang di website bisa ditinjau di bagian Perlu diperbarui: tandai cocok, atau ganti.",
+    "Panduan Persemaian, Penanaman, dan Monitoring kini memuat foto cara kerjanya.",
+    "Panduan Monitoring memuat contoh takaran nutrisi untuk tandon 200 L."
   ]
 }
