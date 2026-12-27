@@ -1,3 +1,4 @@
+import { NoCrops } from '@/components/ui/NoCrops';
 import { MoreFields } from '@/components/ui/MoreFields';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
@@ -21,7 +22,7 @@ import { plantingV2Schema } from '@/domain/productionV2';
 import { generateId } from '@/utils/id';
 import { formatDateShort, formatKg, formatNumber, getJakartaToday } from '@/utils/format';
 import type { PlantingStatus } from '@/types/entities';
-import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea} from '@/components/ui';
 
 import {cropFlows} from '@/domain/cropFlow';
 import {CropFlowBoard} from './CropFlow';
@@ -124,6 +125,8 @@ export const PlantingPage: React.FC = () => {
     const available=left==null?null:left+(modalOpen&&target?.nurseryBatchId===batch.id?target.transplantedPlants??0:0);
     return {value:batch.id,available,label:[batch.batchCode,crops.find(c=>c.id===batch.cropVarietyId)?.varietyName,areaById.get(batch.nurseryAreaId)?.code,formatDateShort(batch.sowingDate),available==null?'Belum dihitung':available+' bibit tersedia'].join(' · ')};
   });
+  const chosen=areas.find(a=>a.id===form.areaId),free=chosen&&chosen.capacityHoles!==null?chosen.capacityHoles-chosen.occupiedHoles+(chosen.id===target?.areaId?target.occupiedHoles:0):null;
+  const overCapacity=free!==null&&Number(form.occupiedHoles)>free?`Meja ${chosen!.code} hanya tersisa ${formatNumber(free)} lubang.`:undefined;
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if(busy)return;
@@ -161,7 +164,7 @@ export const PlantingPage: React.FC = () => {
         {error&&<ErrorBanner message={error}/>}
         <p className="text-sm text-ink-secondary">{census.batch.batchCode} — catat jumlah kumulatif hasil hitungan. Jumlah yang sudah dipindah melalui menu Penanaman tidak boleh dikurangi. Isikan 0 hanya jika telah dipastikan.</p>
         {([['seedsSown','Benih disemai (opsional)',false],['successfulSeedlings','Bibit berhasil (kumulatif)',true],['failedSeedlings','Bibit gagal (opsional)',false],['transplantedSeedlings','Sudah dipindah (kumulatif)',true],['rejectedSeedlings','Bibit ditolak (kumulatif)',true]] as const).map(([key,label,required])=><Input key={key} label={label} type="number" step="1" min="0" max="10000000" required={required} disabled={busy} value={census[key]} onChange={e=>setCensus({...census,[key]:e.target.value})}/>)}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setCensus(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan Sensus'}</Button></div>
+        <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setCensus(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan Sensus'}</Button></div>
       </form>}
     </Modal>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Tampilan penanaman">{([['tabel','Tabel'],['alur','Alur semai sampai panen']] as const).map(([key,text])=><Button key={key} variant={view===key?'primary':'outline'} aria-pressed={view===key} onClick={()=>setView(key)}>{text}</Button>)}</div>
@@ -260,6 +263,7 @@ export const PlantingPage: React.FC = () => {
             const batch=nursery.find(x=>x.id===e.target.value);
             setForm({...form,nurseryBatchId:e.target.value,sourceUpdatedAt:batch?.updatedAt??'',cropVarietyId:batch?.cropVarietyId??'',sowingDate:batch?.sowingDate??''});
           }} options={[{value:'',label:'Tanpa batch semai'},...sources.filter(s=>s.available==null||s.available>0)]} hint="Pilih batch untuk mengisi komoditas dan tanggal semai otomatis. Batch yang belum dihitung tetap bisa dipakai."/>}
+          {!crops.some(c=>c.isActive)&&<NoCrops/>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select
               label="Komoditas / Varietas"
@@ -286,6 +290,8 @@ export const PlantingPage: React.FC = () => {
               placeholder="Contoh: 800"
               type="number"
               min="1"
+              max={free ?? undefined}
+              error={overCapacity}
               value={form.occupiedHoles}
               onChange={(e) => setForm({ ...form, occupiedHoles: e.target.value })}
               required
@@ -319,7 +325,7 @@ export const PlantingPage: React.FC = () => {
           </MoreFields>
           {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton disabled={busy} onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan Pindah Tanam"}</Button>
           </div>
         </form>

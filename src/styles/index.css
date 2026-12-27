@@ -201,3 +201,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
 [data-theme="dark"] .text-teal-900{color:var(--pf-status-success)}
 [data-theme="dark"] .text-sky-700{color:var(--pf-status-info)}
 .recharts-default-tooltip{background:var(--pf-surface)!important;border-color:var(--pf-line)!important;color:var(--pf-ink)}
+/* Tanda wajib diisi. Lewat CSS supaya nama isian untuk pembaca layar tetap sama; atribut required sudah menyebutkannya. */
+.pf-required::after{content:" *";color:var(--pf-status-danger)}
+/* Kotak centang nyaman ditekan dengan jempol. */
+@media(max-width:639px),(pointer:coarse){
+ label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px;align-items:center}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
+ .pf-modal-body input:not([type=checkbox]):not([type=radio]),.pf-modal-body select{min-height:44px}
+ [data-cell]>button{min-height:44px}
+}
+
+/* Layar laptop: sel tabel lebih rapat supaya kolom pentingnya terlihat tanpa menggeser. */
+@media (min-width:640px) and (max-width:1535px) {
+ .pf-app main table th, .pf-app main table td { padding-left:8px; padding-right:8px; }
+}
+/* Logo berlatar putih, jadi diredupkan supaya tidak menyilaukan pada tema gelap. */
+[data-theme="dark"] img[src*="pagifarm-logo"] { filter:brightness(.82); }

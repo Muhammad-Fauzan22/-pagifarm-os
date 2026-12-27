@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {db} from '@/repositories/local/db';
-import {Button,ErrorBanner,Input,Modal,Select} from '@/components/ui';
+import {Button,CancelButton,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {auditText} from '@/domain/auditText';
 import {columnStats} from '@/domain/gridData';
 import {saveCell,type CellHandle} from './cellHandles';
@@ -25,7 +25,7 @@ export function CellChangesDialog({title,changes,note,onClose,onDone}:{title:str
  const row=(c:CellChange,extra?:string)=><li key={c.place} className="px-3 py-2"><span className="block text-xs text-ink-secondary">{c.place}</span><span>{c.from||'kosong'} → <strong>{c.shown||'kosong'}</strong></span>{extra&&<span className="block text-xs text-status-danger">{extra}</span>}</li>;
  const box='max-h-64 overflow-y-auto divide-y divide-line rounded-input border border-line text-sm';
  return <Modal open title={title} maxWidth="md" onClose={()=>{if(!busy)onClose();}}><div className="space-y-4">
-  {failed?<><ErrorBanner message={(count?count+' sel tersimpan. ':'')+failed.length+' sel gagal dan nilainya tidak berubah.'}/><ul className={box}>{failed.map(f=>row(f.change,f.message))}</ul><div className="flex justify-end"><Button onClick={onClose}>Tutup</Button></div></>
+  {failed?<><ErrorBanner message={(count?count+' sel tersimpan. ':'')+failed.length+' sel gagal dan nilainya tidak berubah.'}/><ul className={box}>{failed.map(f=>row(f.change,f.message))}</ul><div className="flex justify-end"><CancelButton onClick={onClose}>Tutup</CancelButton></div></>
   :<>{note&&<p className="text-sm text-ink-secondary">{note}</p>}
    {ready.length>0&&<ul className={box}>{ready.map(c=>row(c))}</ul>}
    {bad.length>0&&<><p className="text-sm font-medium">{bad.length} sel dilewati:</p><ul className={box}>{bad.map(c=>row(c,c.error))}</ul></>}
@@ -64,5 +64,5 @@ export function ReplaceDialog({columns,onClose,onApply}:{columns:{index:number;t
   <Input label="Cari" required autoFocus value={find} onChange={e=>setFind(e.target.value)}/><Input label="Ganti dengan" value={replacement} onChange={e=>setReplacement(e.target.value)}/>
   <Select label="Kolom" value={column} onChange={e=>setColumn(e.target.value)} options={[{value:'',label:'Semua kolom'},...columns.map(c=>({value:String(c.index),label:c.title}))]}/>
   <p className="text-xs text-ink-secondary">Hanya sel yang bisa diedit. Angka, tanggal, dan pilihan diganti bila seluruh isinya sama. Hasilnya diperiksa dulu sebelum disimpan.</p>
-  <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Batal</Button><Button type="submit" disabled={!find.trim()}>Lihat hasil</Button></div></form></Modal>;
+  <div className="flex justify-end gap-2"><CancelButton onClick={onClose}>Batal</CancelButton><Button type="submit" disabled={!find.trim()}>Lihat hasil</Button></div></form></Modal>;
 }

@@ -174,6 +174,8 @@ export async function cloudRefresh(): Promise<StaffProfile> {
     }
   });
 }
+/** Server menjawab tetapi menolak isinya, misalnya tanggal ganda. Formulir sudah menjelaskan alasannya, jadi bukan gangguan koneksi. */
+const refused=(e:unknown)=>e instanceof ServerRejected&&[400,409,422].includes(e.status);
 export async function cloudCommand<T>(command: string, args: unknown[]): Promise<T> {
   const requestedGeneration = generation;
   return trackCriticalWork(() => enqueue(async () => {
@@ -188,7 +190,7 @@ export async function cloudCommand<T>(command: string, args: unknown[]): Promise
       return data.result as T;
     }
     catch (e) {
-      if(generation===requestedGeneration)setSync(reading?'Gagal muat':'Gagal simpan');
+      if(generation===requestedGeneration)setSync(refused(e)?'Terhubung':reading?'Gagal muat':'Gagal simpan');
       if (e instanceof Error && e.message.includes('Data telah berubah') && generation === requestedGeneration) await request('snapshot').catch(() => undefined);
       throw e;
     }

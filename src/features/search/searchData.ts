@@ -22,11 +22,11 @@ export function menuEntries(can:(p:Permission)=>boolean):SearchEntry[]{
 export async function dataEntries(can:(p:Permission)=>boolean,user:StaffProfile):Promise<SearchEntry[]>{
  const load=<T,>(allowed:boolean,read:()=>Promise<T[]>):Promise<T[]>=>allowed?read():Promise.resolve([]);
  const planting=can('planting.view'),money=can('receivables.view');
- const [areas,customers,orders,invoices,items,tasks,incidents,cycles,nursery,harvests,crops,suppliers,purchases,events,agenda,staff,cash,names]=await Promise.all([
+ const [areas,customers,orders,invoices,items,tasks,incidents,cycles,nursery,harvests,crops,suppliers,purchases,events,agenda,staff,cash,names,logs]=await Promise.all([
   load(can('map.view'),()=>db.areas.toArray()),load(can('customers.view'),()=>db.customers.toArray()),load(can('sales.view'),()=>db.salesOrders.toArray()),load(money,()=>db.invoices.toArray()),
   load(can('inventory.view'),()=>db.inventoryItems.toArray()),load(can('tasks.view'),()=>db.tasks.toArray()),load(can('incidents.view'),()=>db.incidents.toArray()),load(planting,()=>db.plantingCycles.toArray()),
   load(planting,()=>db.nurseryBatches.toArray()),load(can('harvest.view'),()=>db.harvestRecords.toArray()),load(planting,()=>db.crops.toArray()),load(can('purchasing.manage'),()=>db.suppliers.toArray()),load(can('purchasing.manage'),()=>db.purchases.toArray()),
-  load(can('training.view'),()=>db.trainingEvents.toArray()),load(can('dashboard.view'),()=>db.agendaEvents.toArray()),load(can('users.manage'),()=>db.staff.toArray()),load(can('finance.view'),()=>db.cashTransactions.toArray()),db.areas.toArray(),
+  load(can('training.view'),()=>db.trainingEvents.toArray()),load(can('dashboard.view'),()=>db.agendaEvents.toArray()),load(can('users.manage'),()=>db.staff.toArray()),load(can('finance.view'),()=>db.cashTransactions.toArray()),db.areas.toArray(),load(can('monitoring.record'),()=>db.monitoringLogs.toArray()),
  ]);
  const tables=notebookReady&&can('dashboard.view')?(await db.settings.toCollection().first())?.worktables:undefined;
  const buyer=new Map(customers.map(c=>[c.id,c.name])),code=new Map(names.map(a=>[a.id,a.code])),veg=new Map(crops.map(c=>[c.id,c.varietyName])),seller=new Map(suppliers.map(s=>[s.id,s.name]));
@@ -41,6 +41,7 @@ export async function dataEntries(can:(p:Permission)=>boolean,user:StaffProfile)
   ...newest(cycles.filter(c=>!c.isArchived),c=>c.transplantDate??'').map(c=>({id:c.id,kind:'Tanaman',title:c.batchCode,detail:line(c.varietyNameSnapshot,code.get(c.areaId)&&'Meja '+code.get(c.areaId),c.transplantDate&&'tanam '+formatDateShort(c.transplantDate)),to:find('/penanaman',c.batchCode)})),
   ...newest(nursery,n=>n.sowingDate).map(n=>({id:n.id,kind:'Persemaian',title:n.batchCode,detail:line(veg.get(n.cropVarietyId),'semai '+formatDateShort(n.sowingDate)),to:find('/persemaian',n.batchCode)})),
   ...newest(harvests,h=>h.harvestDate).map(h=>({id:h.id,kind:'Panen',title:h.harvestCode,detail:line(formatDateShort(h.harvestDate),new Intl.NumberFormat('id-ID',{maximumFractionDigits:1}).format(h.saleableWeightGrams/1000)+' kg layak jual'),to:find('/realisasi-panen',h.harvestCode)})),
+  ...newest(logs.filter(l=>l.notes?.trim()),l=>l.inspectionDate).map(l=>({id:l.id,kind:'Monitoring',title:l.notes!.trim().slice(0,80),detail:line(code.get(l.areaId)&&'Meja '+code.get(l.areaId),formatDateShort(l.inspectionDate)),words:l.notes,to:'/monitoring?dari='+l.inspectionDate+'&sampai='+l.inspectionDate})),
   ...crops.filter(c=>c.isActive).map(c=>({id:c.id,kind:'Komoditas',title:c.varietyName,detail:c.cropName,to:find('/komoditas',c.varietyName)})),
   ...suppliers.filter(s=>s.isActive).map(s=>({id:s.id,kind:'Pemasok',title:s.name,detail:line(s.contactPerson,s.phone),words:s.phone,to:find('/pembelian',s.name)})),
   ...newest(purchases.filter(p=>!p.cancelledAt),p=>p.purchaseDate).map(p=>({id:p.id,kind:'Pembelian',title:p.purchaseCode,detail:line(seller.get(p.supplierId),formatDateShort(p.purchaseDate)),to:find('/pembelian',p.purchaseCode)})),

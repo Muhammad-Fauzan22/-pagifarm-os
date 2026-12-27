@@ -15,8 +15,9 @@ import { createNurseryBatchV2Tx, editNurseryTx, removeProductionTx } from '@/rep
 import { useApp } from '@/app/providers/AppContext';
 import { calculateGerminationRate, calculateRemainingSeedlings } from '@/domain/calculations';
 import { formatDateShort, formatNumber, formatPercent, getJakartaToday } from '@/utils/format';
-import { Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+import { Button,CancelButton, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea} from '@/components/ui';
 import type { NurseryBatch } from '@/types/entities';
+import { NoCrops } from '@/components/ui/NoCrops';
 import { generateId } from '@/utils/id';
 
 const newForm = () => ({requestId:generateId(),sowingDate:'',cropVarietyId:'',nurseryAreaId:'',trayCount:'',seedLot:'',notes:''});
@@ -96,6 +97,7 @@ export const NurseryPage: React.FC = () => {
       <form onSubmit={save} className="space-y-4">
         {error&&<ErrorBanner message={error}/>}
         <div><Input label="Tanggal Semai" type="date" max={getJakartaToday()} value={form.sowingDate} onChange={e=>setForm({...form,sowingDate:e.target.value})} required disabled={busy}/>{!form.sowingDate&&<button type="button" disabled={busy} className="mt-1 min-h-[32px] text-sm text-forest underline" onClick={()=>setForm({...form,sowingDate:getJakartaToday()})}>Isi hari ini</button>}</div>
+        {!cropOptions.length&&<NoCrops/>}
         <Select label="Komoditas" value={form.cropVarietyId} onChange={e=>setForm({...form,cropVarietyId:e.target.value})} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]} required disabled={busy}/>
         <Select label="Meja Semai" value={form.nurseryAreaId} onChange={e=>setForm({...form,nurseryAreaId:e.target.value})} options={[{value:'',label:'Pilih meja semai'},...nurseryAreas.map(a=>({value:a.id,label:a.code+' — '+a.name}))]} required disabled={busy}/>
         <Input label="Jumlah Baki" type="number" min="1" max="100000" step="1" value={form.trayCount} onChange={e=>setForm({...form,trayCount:e.target.value})} required disabled={busy} placeholder="Jumlah aktual"/>
@@ -104,7 +106,7 @@ export const NurseryPage: React.FC = () => {
         {target&&<Select label="Penanggung Jawab" required value={pic} options={(staff??[]).filter(x=>x.isActive).map(x=>({value:x.id,label:x.fullName}))} onChange={e=>setPic(e.target.value)}/>}
         {target&&<ReasonField label="Alasan perubahan" value={reason} onChange={setReason} disabled={busy}/>}
         {!nurseryAreas.length&&<ErrorBanner message="Meja semai valid belum tersedia. Tambahkan dulu di menu Data Kebun."/>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy||!nurseryAreas.length}>{busy?'Menyimpan…':'Simpan Semai'}</Button></div>
+        <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setOpen(false)}>Batal</CancelButton><Button type="submit" disabled={busy||!nurseryAreas.length}>{busy?'Menyimpan…':'Simpan Semai'}</Button></div>
       </form>
     </Modal>
   </div>;

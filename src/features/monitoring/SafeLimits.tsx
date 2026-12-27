@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
-import {Button,Input} from '@/components/ui';
+import {Button,CancelButton,Input} from '@/components/ui';
 import {useApp} from '@/app/providers/AppContext';
 import {serverReady} from '@/app/serverReady';
 import {db} from '@/repositories/local/db';
@@ -28,7 +28,7 @@ function CropRow({crop,onSaved,onClose}:{crop:CropWithLimits;onSaved:()=>void;on
   <div className="grid pf-pair grid-cols-2 lg:grid-cols-4 gap-2">{LIMITS.map(([k,label])=><Input key={k} id={'batas-'+crop.id+'-'+k} label={label} inputMode="decimal" placeholder={isResearch(crop,k)?show(limitsOf(crop)[k])+' (riset)':'Belum diisi'} value={text[k]} onChange={e=>setText({...text,[k]:e.target.value})}/>)}</div>
   {crop.temporary&&<p className="text-xs text-ink-secondary">Kotak kosong memakai angka sementara dari riset ({crop.temporary.source}). Isi bila angka kebun sudah ada.</p>}
   {error&&<p role="alert" className="text-xs text-status-danger">{error}</p>}
-  <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>Simpan batas</Button><Button type="button" size="sm" variant="outline" onClick={onClose}>Tutup</Button></div>
+  <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>Simpan batas</Button><CancelButton size="sm" onClick={onClose}>Tutup</CancelButton></div>
  </form>;
 }
 /** Skala alat ukur: PPM tidak punya arti tanpa ini, jadi selalu tertulis bersama EC-nya. */

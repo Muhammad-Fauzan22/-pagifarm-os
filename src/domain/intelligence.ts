@@ -10,6 +10,7 @@ import type {
   PlantingCycle,
 } from '@/types/entities';
 import {
+  areaNeedsCheck,
   calculateOutstandingReceivable,
   classifyHarvestReadiness,
 } from './calculations';
@@ -163,12 +164,12 @@ export function buildOperationalAlerts(params: {
   }
 
   // 8. Area belum terverifikasi
-  const unverifiedAreas = areas.filter((a) => !a.isArchived && a.verificationStatus !== 'verified');
+  const unverifiedAreas = areas.filter((a) => !a.isArchived && a.areaFunction !== 'support' && areaNeedsCheck(a));
   if (unverifiedAreas.length > 0) {
     alerts.push({
       id: 'alert-unverified-areas',
       severity: 'info',
-      title: `${unverifiedAreas.length} area tanam memerlukan verifikasi kapasitas`,
+      title: `${unverifiedAreas.length} meja belum terverifikasi`,
       detail: 'Kapasitas area yang belum terverifikasi tidak dihitung dalam total operasional.',
       linkPath: '/area-tanam',
       category: 'Data',

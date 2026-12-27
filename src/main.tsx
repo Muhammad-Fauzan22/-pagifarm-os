@@ -7,9 +7,11 @@ import '@/styles/index.css';
 import { initAppUpdates } from '@/features/updates/updateClient';
 import { ConfirmHost } from '@/components/ui/ConfirmHost';
 import { UpdateShell } from '@/features/updates/UpdateShell';
+import { translateNativeMessages } from '@/components/ui/fieldMessage';
 import { initInstallPrompt } from '@/features/installation/install';
 
 initInstallPrompt();
+translateNativeMessages(document);
 
 const queryClient = new QueryClient({
   defaultOptions: {

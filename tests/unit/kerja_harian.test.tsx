@@ -51,7 +51,7 @@ it('batas aman memakai pembacaan terakhir dan diam bila batasnya kosong',()=>{
 });
 it('tugas rutin dibuat dari formulir dan langkahnya bisa dicentang',async()=>{
  render(<MemoryRouter><TasksPage/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:/Tambah Tugas/}));let box=await screen.findByRole('dialog');
- fireEvent.change(within(box).getByLabelText('Judul Tugas'),{target:{value:'Servis pompa'}});fireEvent.change(within(box).getByLabelText('Ulangi'),{target:{value:'MINGGUAN'}});fireEvent.change(within(box).getByLabelText(/^Langkah kerja/),{target:{value:'Matikan\nBersihkan'}});
+ fireEvent.change(within(box).getByLabelText('Judul Tugas'),{target:{value:'Servis pompa'}});const pic=within(box).getByLabelText(/PIC|Petugas|Penanggung|Ditugaskan/) as HTMLSelectElement;expect(pic.value).toBe('');fireEvent.change(pic,{target:{value:pic.options[1].value}});fireEvent.change(within(box).getByLabelText('Ulangi'),{target:{value:'MINGGUAN'}});fireEvent.change(within(box).getByLabelText(/^Langkah kerja/),{target:{value:'Matikan\nBersihkan'}});
  fireEvent.click(within(box).getByRole('button',{name:'Simpan Tugas'}));await waitFor(async()=>expect((await db.tasks.filter(t=>t.title==='Servis pompa').first())?.repeat?.every).toBe('MINGGUAN'));
  const row=await screen.findByText(/Setiap minggu · 0 dari 2 langkah/);fireEvent.click(row);box=await screen.findByRole('dialog');fireEvent.click(within(box).getByRole('checkbox',{name:'Bersihkan'}));
  await waitFor(async()=>expect((await db.tasks.filter(t=>t.title==='Servis pompa').first())?.steps).toEqual([{text:'Matikan',done:false},{text:'Bersihkan',done:true}]));

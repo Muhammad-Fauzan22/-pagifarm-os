@@ -56,10 +56,18 @@ export function calculateAreaUtilization(
   return (occupiedHoles / capacityHoles) * 100;
 }
 
+/** Meja yang datanya masih perlu dipastikan. Meja semai memang tidak memakai jumlah lubang. */
+export const areaNeedsCheck = (a: Pick<GrowingArea, 'verificationStatus' | 'capacityHoles' | 'areaFunction'>) =>
+  a.verificationStatus !== 'verified' || (a.capacityHoles === null && a.areaFunction !== 'nursery');
+
 /**
  * Total kapasitas hanya dari area terverifikasi dan aktif.
  */
 export function calculateConfirmedCapacity(areas: GrowingArea[]): {
+  /** Semua meja aktif: meja tanam ditambah meja semai, sudah dicek maupun belum. */
+  totalAreasCount: number;
+  productionAreasCount: number;
+  nurseryAreasCount: number;
   verifiedAreasCount: number;
   unverifiedAreasCount: number;
   totalVerifiedCapacity: number;
@@ -70,13 +78,15 @@ export function calculateConfirmedCapacity(areas: GrowingArea[]): {
   const verified = active.filter(
     (a) => a.verificationStatus === 'verified' && a.capacityHoles !== null && a.capacityHoles > 0
   );
-  const unverified = active.filter(
-    (a) => a.verificationStatus !== 'verified' || a.capacityHoles === null
-  );
+  const unverified = active.filter(areaNeedsCheck);
+  const nursery = active.filter((a) => a.areaFunction === 'nursery').length;
   const totalVerifiedCapacity = verified.reduce((acc, a) => acc + (a.capacityHoles ?? 0), 0);
   const totalOccupiedInVerified = verified.reduce((acc, a) => acc + a.occupiedHoles, 0);
   return {
-    verifiedAreasCount: verified.length,
+    totalAreasCount: active.length,
+    productionAreasCount: active.length - nursery,
+    nurseryAreasCount: nursery,
+    verifiedAreasCount: active.length - unverified.length,
     unverifiedAreasCount: unverified.length,
     totalVerifiedCapacity,
     totalOccupiedInVerified,

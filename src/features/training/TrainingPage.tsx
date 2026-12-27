@@ -13,7 +13,7 @@ import { Plus } from 'lucide-react';
 import { useApp } from '@/app/providers/AppContext';
 import { summarizeTrainingEvent } from '@/domain/batch4Management';
 import { formatCurrency, formatDateShort, getJakartaToday } from '@/utils/format';
-import { Badge, Button, Card, Input, KpiCard, Modal, PageHeader, Select } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, Input, KpiCard, Modal, PageHeader, Select} from '@/components/ui';
 
 type StoredTrainingEvent = TrainingEvent;
 
@@ -284,7 +284,7 @@ export const TrainingPage: React.FC = () => {
             Sisa persentase ({100 - Math.min(100, Math.max(0, Math.round(Number(form.primarySharePct) || 0)))}%) dialokasikan otomatis tanpa selisih pembulatan Rupiah.
           </p></>}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit">Simpan Pelatihan</Button>
           </div>
         </form>

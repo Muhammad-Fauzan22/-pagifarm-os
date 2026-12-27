@@ -1,4 +1,5 @@
 import type {AppSettings,CropVariety,Customer,GrowingArea,InventoryItem} from '@/types/entities';
+import {areaNeedsCheck} from './calculations';
 import type {Permission} from './policies';
 import type {WorkRow,WorkValues} from './worktables';
 import {listPrices,priceRows} from './priceBook';
@@ -30,7 +31,7 @@ export function dataUpdates(d:{settings:AppSettings;crops:CropVariety[];customer
  add('batas-air',water,'Isi batas aman pH dan PPM '+water.length+' sayuran','Masih angka sementara dari riset atau kosong: '+names(water),'/komoditas','Isi');
  const age=crops.filter(c=>c.verificationStatus!=='verified').map(c=>c.varietyName);
  add('umur-panen',age,'Pastikan umur panen dan bobot '+age.length+' sayuran',names(age),'/komoditas','Cek');
- const areas=d.areas.filter(a=>!a.isArchived&&a.verificationStatus!=='verified').map(a=>a.code);
+ const areas=d.areas.filter(a=>!a.isArchived&&a.areaFunction!=='support'&&areaNeedsCheck(a)).map(a=>a.code);
  add('meja',areas,'Pastikan jumlah lubang '+areas.length+' meja',names(areas),'/area-tanam','Cek');
  const stock=d.items.filter(i=>i.isActive&&!(i.minStock>0)).map(i=>i.name);
  add('stok-minimum',stock,'Isi batas minimum '+stock.length+' barang','Tanpa batas, peringatan stok habis tidak muncul: '+names(stock),'/persediaan','Isi');

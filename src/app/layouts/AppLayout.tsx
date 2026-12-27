@@ -175,7 +175,7 @@ export const AppLayout: React.FC = () => {
                         <NavLink
                           key={item.to}
                           to={item.to}
-                          end={item.to === '/'}
+                          end
                           className={({ isActive }) =>
                             clsx(
                               'flex items-center gap-2.5 px-2.5 py-2 rounded-input text-[13px] font-medium transition-colors',

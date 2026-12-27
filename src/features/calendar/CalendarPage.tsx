@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '@/app/providers/AppContext';
 import { formatDateShort, getJakartaToday } from '@/utils/format';
-import { Badge, Button, Card, Input, Modal, PageHeader, Select } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, Input, Modal, PageHeader, Select} from '@/components/ui';
 
 type AgendaCategory = 'KEBUN' | 'PERSONAL' | 'PELATIHAN' | 'PANEN' | 'PENGIRIMAN';
 
@@ -304,7 +304,7 @@ export const CalendarPage: React.FC = () => {
           />
           <Input label="Catatan (opsional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit">Simpan Agenda</Button>
           </div>
         </form>

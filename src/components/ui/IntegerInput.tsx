@@ -3,6 +3,7 @@ import {cleanInteger,groupInteger} from '@/domain/integerText';
 
 type Props=React.InputHTMLAttributes<HTMLInputElement>;
 /** Bilangan bulat dengan pemisah ribuan. Input angka bawaan browser membaca 30.000 sebagai 30.
+ * Tanda minus tidak dibuang diam-diam: nilainya tetap negatif lalu ditolak dengan pesan bila di bawah batas.
  * onChange tetap menerima e.target.value berisi angka polos, misalnya "30000". */
 export const IntegerInput=React.forwardRef<HTMLInputElement,Props>(({value,min,max,onChange,type:_type,step:_step,...props},ref)=>{
  const field=useRef<HTMLInputElement>(null),right=useRef<number|null>(null);
@@ -21,7 +22,7 @@ export const IntegerInput=React.forwardRef<HTMLInputElement,Props>(({value,min,m
  return <input {...props} ref={field} type="text" inputMode={negative?'text':'numeric'} autoComplete={props.autoComplete??'off'} value={shown} onChange={e=>{
   const el=e.target,caret=el.selectionStart??el.value.length;
   right.current=el.value.slice(caret).replace(/\D/g,'').length;
-  el.value=cleanInteger(el.value,(e.nativeEvent as InputEvent).inputType!=='insertText'&&!(e.nativeEvent as InputEvent).inputType?.startsWith('delete'),negative);
+  el.value=cleanInteger(el.value,(e.nativeEvent as InputEvent).inputType!=='insertText'&&!(e.nativeEvent as InputEvent).inputType?.startsWith('delete'),true);
   onChange?.(e);
  }}/>;
 });

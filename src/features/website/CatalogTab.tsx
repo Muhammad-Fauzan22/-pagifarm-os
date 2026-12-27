@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {ImagePlus,Plus} from 'lucide-react';
-import {Badge,Button,Card,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
+import {Badge,Button,CancelButton,Card,ErrorBanner,Input,Modal,Select,Textarea} from '@/components/ui';
 import {InlineEditableCell} from '@/components/ui/InlineEditableCell';
 import {useRowTools} from '@/components/ui/useRowTools';
 import {cmsSchemas,type CatalogProduct,type CatalogProgram} from '@/domain/websiteCms';
@@ -87,7 +87,7 @@ export function CatalogTab({kind}:{kind:Kind}){
     {'family' in f||'unit_label' in f?<Input label="Kelompok ukuran" maxLength={64} placeholder="" value={(f as CatalogProduct).family??''} hint="Tulis nama yang sama pada produk yang hanya beda ukuran." onChange={e=>put({family:e.target.value})}/>:null}
     <Textarea label="Catatan untuk tim" maxLength={1000} placeholder="" value={f.review_note} hint="Tidak tampil di website." onChange={e=>put({review_note:e.target.value})}/></div></details>
    {error&&<ErrorBanner message={error}/>}
-   <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setForm(null)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan draf'}</Button></div></form>}</Modal>
+   <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setForm(null)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan draf'}</Button></div></form>}</Modal>
  </div>;
 }
 type Session=NonNullable<CatalogProgram['sessions']>[number];

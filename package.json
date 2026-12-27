@@ -12,6 +12,7 @@
     "qa:cadangan": "node scripts/qa/cadangan-sql.mjs",
     "lint": "eslint \"**/*.{ts,tsx}\" --report-unused-disable-directives --max-warnings 0",
     "typecheck": "tsc -b --pretty false",
+    "cek": "npm run typecheck && npm run lint && npm run test && npm run build && npm audit --omit=dev --audit-level=high",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npx playwright test",

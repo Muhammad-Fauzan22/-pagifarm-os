@@ -32,7 +32,7 @@ export interface PageGuideEntry {
 
 export const DEFAULT_DYNAMIC_OPTIONS: DynamicMasterOptions = {
   customRoles: [
-    { id: 'role-owner', label: 'Owner / Pemilik', active: true, isSystem: true },
+    { id: 'role-owner', label: 'Pemilik', active: true, isSystem: true },
     { id: 'role-manager', label: 'Farm Manager', active: true, isSystem: true },
     { id: 'role-operator', label: 'Operator Kebun', active: true },
     { id: 'role-finance', label: 'Keuangan & Admin', active: true },
@@ -148,7 +148,7 @@ export function getPageGuide(
       pageKey,
       title: 'Panduan Halaman',
       summary: 'Isi data yang tersedia terlebih dahulu. Waktu pencatatan disimpan otomatis saat tombol Simpan ditekan.',
-      fieldTips: ['Hubungi Owner atau Farm Manager bila memerlukan perubahan pilihan dropdown atau aturan operasional.'],
+      fieldTips: ['Hubungi pemilik atau manajer bila memerlukan perubahan pilihan dropdown atau aturan operasional.'],
     }
   );
 }

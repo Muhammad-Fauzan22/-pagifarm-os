@@ -11,6 +11,7 @@
 
 - [x] Laporan tim 23 Des: pesan "belum bisa dihapus" membingungkan (kini bahasa sehari-hari, tombol ke catatan terkait, pilihan hapus sekaligus) dan menu tabel terpotong di HP. [ ] Uji di iPhone asli setelah tayang.
 - [x] 25 Des, dari riset UI/UX: "Kerjakan sekarang" di Beranda, pencarian seluruh aplikasi, kalender klik dua kali, pita batas aman yang bisa diubah, panduan tiap halaman. [ ] Tayangkan dan uji di HP asli.
+- [x] 25 Des, temuan audit aplikasi APP-001 sampai APP-025. [ ] Tayangkan. [ ] Harga perkiraan di Permintaan belanja (perlu perubahan server).
 - [x] Persingkat Beranda (alamat Kalender membuka Beranda) dan Monitoring di HP.
 
 ## M1 — P1 Invoice Builder (tugas utama berikutnya)

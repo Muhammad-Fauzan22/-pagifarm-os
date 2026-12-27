@@ -1,3 +1,4 @@
+import { MissingData } from '@/components/ui/MissingData';
 import { packStock, type PackStock } from '@/domain/packStock';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { CELL_EDIT_REASON } from '@/components/ui/reasons';
@@ -15,7 +16,7 @@ import { createPackingBatchTx, removeOperationalRowTx } from '@/repositories/loc
 import { useApp } from '@/app/providers/AppContext';
 import { PACKAGING_SIZES_GRAMS } from '@/domain/constants';
 import { formatDateShort, formatKg, formatNumber, getJakartaToday } from '@/utils/format';
-import { Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { Button,CancelButton, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 export const PackingPage: React.FC = () => {
   const { currentUser, notify, can } = useApp();
@@ -176,11 +177,12 @@ export const PackingPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Buat Batch Pengemasan">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <ErrorBanner message={error} />}
+          {!sources.length && <MissingData text={harvests.length ? 'Semua panen sudah dikemas.' : 'Belum ada hasil panen untuk dikemas.'} to={can('harvest.record') ? '/realisasi-panen?action=new' : undefined} label="Catat panen" />}
           <Select
             label="Sumber Hasil Panen"
             value={form.harvestRecordId}
             onChange={(e) => setForm({ ...form, harvestRecordId: e.target.value })}
-            options={[{ value: '', label: sources.length ? 'Pilih panen' : 'Semua panen sudah dikemas' }, ...sources.map(({ harvest: h, left }) => ({ value: h.id, label: `${h.harvestCode} · ${formatDateShort(h.harvestDate)} · sisa ${formatKg(left / 1000)}` }))]}
+            options={[{ value: '', label: sources.length ? 'Pilih panen' : harvests.length ? 'Semua panen sudah dikemas' : 'Belum ada hasil panen' }, ...sources.map(({ harvest: h, left }) => ({ value: h.id, label: `${h.harvestCode} · ${formatDateShort(h.harvestDate)} · sisa ${formatKg(left / 1000)}` }))]}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Tanggal Kemas" type="date" value={form.packingDate} onChange={(e) => setForm({ ...form, packingDate: e.target.value })} required />
@@ -196,7 +198,7 @@ export const PackingPage: React.FC = () => {
             <Input label="Susut Kemas (gram)" type="number" min="0" value={form.lossWeightGrams} onChange={(e) => setForm({ ...form, lossWeightGrams: e.target.value })} required />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit">Simpan</Button>
           </div>
         </form>

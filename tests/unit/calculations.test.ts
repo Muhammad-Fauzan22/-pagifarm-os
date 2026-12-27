@@ -268,8 +268,8 @@ describe('Deterministic Demo Dataset Integrity', () => {
       ).toBe(true);
     }
 
-    // Confirmed capacity must exclude provisional C3-C8 (6) and nursery B7-B8 with null capacity (2)
+    // Meja semai B7-B8 yang sudah terverifikasi tidak perlu dicek lagi, jadi hanya C3-C8 (6) yang tersisa
     const cap = calculateConfirmedCapacity(data.areas);
-    expect(cap.unverifiedAreasCount).toBe(8);
+    expect(cap.unverifiedAreasCount).toBe(6);
   });
 });

@@ -13,10 +13,12 @@ export function cellText(node:Element):string{
  return clean(walk(node));
 }
 export const dataCells=(row:Element)=>Array.from(row.children).filter(c=>c.matches('td')&&!c.matches(TOOL));
-const load=(name:string):Prefs=>{try{const v=JSON.parse(localStorage.getItem('pf-grid:'+name)??'null') as Partial<Prefs>|null;return {hidden:Array.isArray(v?.hidden)?v.hidden.filter(x=>typeof x==='string'):[],compact:v?.compact===true,freeze:v?.freeze===true,widths:v?.widths&&typeof v.widths==='object'?Object.fromEntries(Object.entries(v.widths).filter(([,w])=>typeof w==='number'&&w>=48&&w<=900)):{}};}catch{return NO_PREFS;}};
+/** Kolom yang awalnya disembunyikan hanya di layar laptop. Di HP dipakai kartu, dan di layar lebar semuanya muat. */
+const firstView=(hidden:string[]=[]):Prefs=>hidden.length&&window.innerWidth>=640&&window.innerWidth<1536?{...NO_PREFS,hidden}:NO_PREFS;
+const load=(name:string,hidden?:string[]):Prefs=>{try{const v=JSON.parse(localStorage.getItem('pf-grid:'+name)??'null') as Partial<Prefs>|null;if(!v)return firstView(hidden);return {hidden:Array.isArray(v?.hidden)?v.hidden.filter(x=>typeof x==='string'):[],compact:v?.compact===true,freeze:v?.freeze===true,widths:v?.widths&&typeof v.widths==='object'?Object.fromEntries(Object.entries(v.widths).filter(([,w])=>typeof w==='number'&&w>=48&&w<=900)):{}};}catch{return NO_PREFS;}};
 
 /** Urut, filter, cari, dan sembunyikan kolom. Hanya mengubah tampilan, tidak pernah mengubah data. */
-export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
+export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string,hiddenAtFirst?:string[]){
  const uid=useId().replace(/[^a-zA-Z0-9]/g,'');
  const [table,setTable]=useState<HTMLTableElement|null>(null);
  const headRef=useCallback((el:HTMLElement|null)=>setTable(el?.closest('table')??null),[]);
@@ -28,7 +30,7 @@ export function useGridView<T>(name:string,rows:T[],id:(row:T)=>string){
  },[]);
  const [columns,setColumns]=useState<GridColumn[]>([]);
  const [sort,setSort]=useState<Sort|null>(null),[query,setQuery]=useState(()=>new URLSearchParams(window.location.search).get('cari')??''),[filters,setFilters]=useState<ReadonlyMap<number,ReadonlySet<string>>>(new Map());
- const [prefs,setPrefs]=useState<Prefs>(()=>load(name));
+ const [prefs,setPrefs]=useState<Prefs>(()=>load(name,hiddenAtFirst));
  const [texts,setTexts]=useState<ReadonlyMap<string,string[]>>(new Map());
  const cache=useRef(texts);
  const active=!!sort||!!query.trim()||filters.size>0;

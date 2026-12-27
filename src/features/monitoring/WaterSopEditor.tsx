@@ -5,7 +5,7 @@ import {cloudCommand,isCloud} from '@/repositories/cloud/client';
 import {SOP_CASES,SOP_KEY,SOP_MAX,readSop,sopEntry,type WaterSop} from '@/domain/waterSop';
 import {RESEARCH_SOP} from '@/domain/researchLimits';
 import {useApp} from '@/app/providers/AppContext';
-import {Button,Textarea} from '@/components/ui';
+import {Button,CancelButton,Textarea} from '@/components/ui';
 
 /** Langkah kebun ditulis sendiri oleh Pemilik. Sebelum itu dipakai langkah umum dari riset, tanpa takaran. */
 export function WaterSopEditor(){
@@ -20,7 +20,7 @@ export function WaterSopEditor(){
    {SOP_CASES.map(([k,label])=><Textarea key={k} label={label} rows={2} maxLength={SOP_MAX} placeholder={RESEARCH_SOP[k]} value={draft[k]} disabled={busy} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>)}
    <p className="text-xs text-ink-secondary">Kotak yang dikosongkan memakai langkah sementara dari riset.</p>
    {error&&<p role="alert" className="text-xs text-status-danger">{error}</p>}
-   <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>Simpan langkah</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>{setDraft(null);setError('');}}>Batal</Button></div>
+   <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>Simpan langkah</Button><CancelButton size="sm" disabled={busy} onClick={()=>{setDraft(null);setError('');}}>Batal</CancelButton></div>
   </form>
   :<dl className="grid gap-2 text-sm sm:grid-cols-2">{SOP_CASES.map(([k,label])=><div key={k}><dt className="font-medium text-ink">{label}{!sop[k]&&<span className="font-normal text-ink-secondary"> (sementara, dari riset)</span>}</dt><dd className="whitespace-pre-line text-ink-secondary [overflow-wrap:anywhere]">{sop[k]||RESEARCH_SOP[k]}</dd></div>)}</dl>}
  </section>;

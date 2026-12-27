@@ -4,7 +4,7 @@ import {db} from '@/repositories/local/db';
 import {setInvoiceProfileTx} from '@/repositories/local/store';
 import {useApp} from '@/app/providers/AppContext';
 import {INVOICE_PAYMENT,invoiceProfileSchema,type InvoiceProfile} from '@/domain/invoicePayment';
-import {Button,Card,ErrorBanner,Input} from '@/components/ui';
+import {Button,CancelButton,Card,ErrorBanner,Input} from '@/components/ui';
 
 export function InvoiceProfileSettings(){
  const {currentUser,notify}=useApp(),settings=useLiveQuery(()=>db.settings.toCollection().first(),[]);
@@ -27,6 +27,6 @@ export function InvoiceProfileSettings(){
    <Input label="Penanda tangan" required value={form.signer} disabled={busy} onChange={e=>set({signer:e.target.value})}/>
    <Input label="WhatsApp admin (opsional)" inputMode="tel" value={form.contactPhone} disabled={busy} onChange={e=>set({contactPhone:e.target.value})}/>
   </div>
-  <div className="flex gap-2 justify-end">{draft&&<Button variant="outline" disabled={busy} onClick={()=>{setDraft(null);setError('');}}>Batal</Button>}<Button type="submit" disabled={busy||!draft}>Simpan</Button></div>
+  <div className="flex gap-2 justify-end">{draft&&<CancelButton disabled={busy} onClick={()=>{setDraft(null);setError('');}}>Batal</CancelButton>}<Button type="submit" disabled={busy||!draft}>Simpan</Button></div>
  </form></Card>;
 }

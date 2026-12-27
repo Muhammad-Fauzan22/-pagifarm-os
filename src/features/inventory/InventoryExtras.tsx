@@ -78,7 +78,7 @@ export const OfficeAssetsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-ink">Aset Kantor & Jadwal Servis</h2>
-          <p className="text-xs text-ink-secondary">Tersimpan lokal browser — belum tersinkron ke Supabase.</p>
+          <p className="text-xs text-ink-secondary">Tersimpan di perangkat ini saja, belum terkirim ke server.</p>
         </div>
         <Badge tone="warning">Lokal Browser</Badge>
       </div>

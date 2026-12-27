@@ -1,7 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {useApp} from '@/app/providers/AppContext';
 import {updateInventoryMasterTx} from '@/repositories/local/store';
-import {Button,ErrorBanner,Input,Modal,Select} from '@/components/ui';
+import {Button,CancelButton,ErrorBanner,Input,Modal,Select} from '@/components/ui';
 import {ReasonField} from '@/components/ui/ReasonField';
 import {INVENTORY_CATEGORY_LABELS} from '@/domain/constants';
 import {formatQty,stepFor,stockQuantity} from '@/domain/stockWork';
@@ -41,6 +41,6 @@ export function StockCountDialog({items,onClose}:{items:InventoryItem[];onClose:
    <Input aria-label={'Jumlah '+i.name} type="number" inputMode="decimal" min={0} step={stepFor(i.unit)} placeholder={i.unit} disabled={busy} value={counts[i.id]??''} onChange={e=>setCounts(c=>({...c,[i.id]:e.target.value}))}/>
   </div>;})}</div>
   <ReasonField label="Keterangan bila ada selisih" options={['Hitung fisik','Salah input','Barang rusak atau hilang']} disabled={busy} value={reason} onChange={setReason}/>
-  <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Batal</Button><Button type="submit" disabled={busy||!filled.length}>{busy?'Menyimpan…':'Simpan '+(filled.length||'')+' Hitungan'}</Button></div>
+  <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={onClose}>Batal</CancelButton><Button type="submit" disabled={busy||!filled.length}>{busy?'Menyimpan…':'Simpan '+(filled.length||'')+' Hitungan'}</Button></div>
  </form></Modal>;
 }

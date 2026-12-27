@@ -3,6 +3,7 @@ import type {
   CustomerCategory,
   IncidentCategory,
   IncidentStatus,
+  InstallationType,
   InventoryCategory,
   OrderStatus,
   PaymentStatus,
@@ -150,6 +151,8 @@ export const INCOME_CATEGORIES = [
   'Kunjungan kebun',
   'Pendapatan lainnya',
 ] as const;
+
+export const INSTALLATION_LABELS: Record<InstallationType, string> = { NFT: 'NFT', DFT: 'DFT', FLOATING_RAFT: 'Rakit Apung', WICK: 'Sumbu (wick)', NURSERY: 'Persemaian', OTHER: 'Lainnya' };
 
 export const EXPENSE_CATEGORIES = [
   'Benih',

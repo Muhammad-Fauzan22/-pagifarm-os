@@ -16,7 +16,7 @@ import { incidentSchema } from '@/domain/validation';
 import { agoText, formatDateShort, getJakartaToday } from '@/utils/format';
 import { generateCode, generateId } from '@/utils/id';
 import type { Incident, IncidentCategory, IncidentStatus, RiskLevel } from '@/types/entities';
-import { Badge, Button, Card, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, EmptyState, ErrorBanner, Input, LoadingState, Modal, PageHeader, Select, Textarea} from '@/components/ui';
 
 import { ALL_DATES, dayOf, inDateRange, rangeFromUrl, type DateRange } from '@/domain/dateRange';
 import { DateMenu } from '@/components/ui/DateMenu';
@@ -207,6 +207,7 @@ export const IncidentsPage: React.FC = () => {
         </div>
       </Card>
 
+      {!filtered.length && <Card><EmptyState title={incidents.length ? 'Tidak ada temuan pada pilihan ini' : 'Belum ada temuan'} description={incidents.length ? 'Ubah status atau tanggalnya untuk melihat temuan lain.' : 'Laporkan hama, pompa rusak, atau masalah lain supaya ada yang menindaklanjuti.'} /></Card>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filtered.map((inc) => (
           <div key={inc.id} {...selectableRow('Buka temuan '+inc.incidentCode,()=>openIncident(inc),true)}><Card className="flex flex-col justify-between gap-3">
@@ -287,7 +288,7 @@ export const IncidentsPage: React.FC = () => {
           <Input label="Batas tindak lanjut (opsional)" type="date" value={form.deadlineDate} onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })} />
           </MoreFields>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit" disabled={busy}>{busy ? 'Mengirim…' : 'Kirim Laporan'}</Button>
           </div>
         </form>

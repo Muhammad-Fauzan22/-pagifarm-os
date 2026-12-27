@@ -16,7 +16,7 @@ import { ROLE_LABELS } from '@/domain/constants';
 import { formatJakartaTimestamp, isScheduled, isDirective, notificationRead, visibleNotification, jakartaDateTime, notificationText } from '@/domain/coordination';
 import { getJakartaToday, getJakartaTime } from '@/utils/format';
 import type { AppNotification, UserRole } from '@/types/entities';
-import { Badge, Button, Card, Input, LoadingState, PageHeader, Select, Textarea } from '@/components/ui';
+import { Badge, Button,CancelButton, Card, Input, LoadingState, PageHeader, Select, Textarea} from '@/components/ui';
 
 export const NotificationsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -74,11 +74,11 @@ export const NotificationsPage: React.FC = () => {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.schedule} onChange={e=>setForm({...form,schedule:e.target.checked})}/> Jadwalkan pengiriman</label>
       {form.schedule&&<div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Input label="Tanggal kirim (WIB)" type="date" required value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><Input label="Jam kirim (WIB)" type="time" required value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/></div>}
       <p className="text-xs text-ink-muted">Atasan yang lebih tinggi dapat melihat arahan bawahan. Pengiriman terjadwal tampil ketika waktu tiba dan aplikasi terhubung ke internet.</p>
-      <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={()=>setCompose(false)}>Batal</Button><Button type="submit" disabled={busy}>{form.schedule?<Clock className="w-4 h-4"/>:<Send className="w-4 h-4"/>}{form.schedule?'Jadwalkan':'Kirim sekarang'}</Button></div>
+      <div className="flex flex-wrap justify-end gap-2"><CancelButton onClick={()=>setCompose(false)}>Batal</CancelButton><Button type="submit" disabled={busy}>{form.schedule?<Clock className="w-4 h-4"/>:<Send className="w-4 h-4"/>}{form.schedule?'Jadwalkan':'Kirim sekarang'}</Button></div>
     </form></Card>}
     <div className="flex flex-wrap gap-2">{([['received','Masuk'],['unread','Belum dibaca ('+unread.length+')'],['sent','Terkirim'],['scheduled','Terjadwal ('+pending.length+')'],['updates','Perlu diperbarui ('+updates.length+')']] as const).map(([key,label])=><Button size="sm" key={key} variant={tab===key?'primary':'outline'} onClick={()=>setTab(key)}>{label}</Button>)}
     <Button size="sm" variant="ghost" onClick={async()=>{try{for(const n of unread)await markRead(n);notify('Pemberitahuan ditandai dibaca.');}catch(e){notify((e as Error).message,'error');}}}><CheckCheck className="w-4 h-4"/> Baca semua</Button></div>
-    {reschedule&&<Card><form className="space-y-3" onSubmit={move}><h3 className="font-semibold">Ubah waktu kirim</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Input type="date" label="Tanggal (WIB)" value={reschedule.date} onChange={e=>setReschedule({...reschedule,date:e.target.value})}/><Input type="time" label="Jam (WIB)" value={reschedule.time} onChange={e=>setReschedule({...reschedule,time:e.target.value})}/></div><Button type="submit">Simpan jadwal</Button> <Button variant="outline" onClick={()=>setReschedule(null)}>Batal</Button></form></Card>}
+    {reschedule&&<Card><form className="space-y-3" onSubmit={move}><h3 className="font-semibold">Ubah waktu kirim</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Input type="date" label="Tanggal (WIB)" value={reschedule.date} onChange={e=>setReschedule({...reschedule,date:e.target.value})}/><Input type="time" label="Jam (WIB)" value={reschedule.time} onChange={e=>setReschedule({...reschedule,time:e.target.value})}/></div><Button type="submit">Simpan jadwal</Button> <CancelButton onClick={()=>setReschedule(null)}>Batal</CancelButton></form></Card>}
     {tab==='updates'?<DataUpdatesCard items={updates}/>:<Card padding="none" className="divide-y divide-line">{list.length===0?<p className="p-5 text-sm text-ink-muted">Belum ada pemberitahuan pada bagian ini.</p>:list.map(n=><div key={n.id} className="p-4 space-y-2">
       <div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-sm break-words">{n.title}</h3><Badge tone={isScheduled(n)?'info':notificationRead(n,currentUser.id)?'neutral':'warning'}>{isScheduled(n)?'Terjadwal':notificationRead(n,currentUser.id)?'Dibaca':'Baru'}</Badge></div>
       <p className="text-sm text-ink-secondary whitespace-pre-wrap break-words">{n.message}</p>

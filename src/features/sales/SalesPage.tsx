@@ -1,3 +1,5 @@
+import { MissingData } from '@/components/ui/MissingData';
+import { NoCrops } from '@/components/ui/NoCrops';
 import {listPrices,packGrams,priceRows,type Price} from '@/domain/priceBook';
 import {Tabs} from '@/components/ui/Tabs';
 import {askConfirm} from '@/components/ui/confirm';
@@ -35,7 +37,7 @@ import { CELL_EDIT_REASON } from '@/components/ui/reasons';
 import { InlineEditableCell } from '@/components/ui/InlineEditableCell';
 import { generateId } from '@/utils/id';
 import type { Invoice,SalesOrder } from '@/types/entities';
-import { AccessDenied,Badge,Button,Card,ErrorBanner,Input,LoadingState,Modal,PageHeader,Select,Textarea } from '@/components/ui';
+import { AccessDenied,Badge,Button,CancelButton,Card,ErrorBanner,Input,LoadingState,Modal,PageHeader,Select,Textarea} from '@/components/ui';
 import { WorktablePanel } from '@/features/worktables/WorktablePanel';
 const newLine=()=>({key:generateId(),cropVarietyId:'',inventoryItemId:'',mode:'kg',quantity:'',packWeight:'',price:''});
 const applyTariff=(line:ReturnType<typeof newLine>,customer?:Customer)=>{const t=findTariff(customer,line.cropVarietyId);return {...line,mode:t?.basis??'kg',packWeight:String(t?.packWeightGrams??''),price:t?String(t.unitPriceIdr):'',quantity:''};};
@@ -138,8 +140,10 @@ export const SalesPage:React.FC=()=>{
    <form className="space-y-4" onSubmit={save}>
     {error&&<ErrorBanner message={error}/>}
     {editing&&<p className="text-sm text-ink-secondary">Hanya pesanan yang belum dibayar atau dikirim dapat dikoreksi. Nomor pesanan dan faktur tetap; histori asli tersimpan.</p>}
+    {!customers.some(c=>c.isActive)&&<MissingData text="Belum ada pelanggan." to={can('customers.view')?'/pelanggan':undefined} label="Tambah di menu Pelanggan"/>}
     <Select label="Pelanggan" required disabled={busy} value={form.customerId} onChange={async e=>{const id=e.target.value;if(form.items.some(l=>l.price||l.quantity)&&!await askConfirm('Ganti pelanggan dan gunakan tarif pelanggan baru? Jumlah dan harga baris direset.','Ganti pelanggan'))return;setForm(f=>({...f,customerId:id,items:f.items.map(l=>priced(l,customerById.get(id),book,f.orderDate))}));}} options={[{value:'',label:'Pilih pelanggan'},...customers.filter(c=>c.isActive).map(c=>({value:c.id,label:c.name}))]}/>
     <Input label="Rencana Pengiriman" type="date" required disabled={busy} min={form.orderDate} value={form.deliveryDate} onChange={e=>setForm({...form,deliveryDate:e.target.value})}/>
+    {!crops.some(c=>c.isActive)&&<NoCrops/>}
     {form.items.map((l,i)=><Card key={l.key} className="space-y-3" padding="sm">
       <div className="flex justify-between items-center"><strong className="text-sm">Item {i+1}</strong><Button variant="ghost" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter(x=>x.key!==l.key)}))} aria-label={'Hapus item '+(i+1)}><Trash2 className="w-4 h-4"/></Button></div>
       <Select label="Komoditas" required disabled={busy} value={l.cropVarietyId} onChange={async e=>{const cropVarietyId=e.target.value;if(l.cropVarietyId&&(l.price||l.quantity)&&!await askConfirm('Ganti komoditas dan gunakan tarif yang sesuai?','Ganti komoditas'))return;editLine(l.key,priced({...l,cropVarietyId,inventoryItemId:''},customerById.get(form.customerId),book,form.orderDate));}} options={[{value:'',label:'Pilih komoditas'},...crops.filter(c=>c.isActive).map(c=>({value:c.id,label:c.varietyName}))]}/>
@@ -159,17 +163,17 @@ export const SalesPage:React.FC=()=>{
     </MoreFields>
     {editing&&<ReasonField label="Alasan koreksi" disabled={busy} value={reason} onChange={setReason}/>}
     <div className="bg-canvas rounded-input p-3 text-sm">Total faktur: <strong>{total===null?'Lengkapi data':formatCurrency(total)}</strong></div>
-    <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Batal</Button><Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Pesanan':'Simpan Pesanan'}</Button></div>
+    <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setOpen(false)}>Batal</CancelButton><Button type="submit" disabled={busy}>{busy?'Menyimpan…':editing?'Simpan Koreksi Pesanan':'Simpan Pesanan'}</Button></div>
    </form>
   </Modal>
-  <Modal open={!!detail} onClose={()=>setDetail(null)} title={detail?'Detail Pesanan '+detail.orderCode:'Detail Pesanan'}>{detail&&<div className="space-y-3"><p className="text-sm text-ink-secondary">Catatan lama, pesanan yang sudah diproses, atau akses baca saja tidak bisa ditimpa. Pakai Catat Pengiriman atau Catat Pembayaran.</p><p>{customerById.get(detail.customerId)?.name??'—'} · {formatDateShort(detail.orderDate)}</p>{detail.items.map((l,i)=><Card key={i} padding="sm"><strong>{l.productName}</strong><p className="text-sm">{l.quantityKg} kg · {formatCurrency(l.subtotalIdr)}</p></Card>)}<p>Total: <strong>{formatCurrency(detail.totalIdr)}</strong></p>{detail.notes&&<p>{detail.notes}</p>}{detail.draftCorrections?.map(h=><Card key={h.requestId} padding="sm"><strong>Koreksi {formatDateShort(h.date.slice(0,10))}</strong><p>{h.reason}</p><p className="text-sm">{formatCurrency(Number(h.before.totalIdr))} → {formatCurrency(Number(h.after.totalIdr))}</p></Card>)}<Button variant="outline" onClick={()=>setDetail(null)}>Tutup</Button></div>}</Modal>
+  <Modal open={!!detail} onClose={()=>setDetail(null)} title={detail?'Detail Pesanan '+detail.orderCode:'Detail Pesanan'}>{detail&&<div className="space-y-3"><p className="text-sm text-ink-secondary">Catatan lama, pesanan yang sudah diproses, atau akses baca saja tidak bisa ditimpa. Pakai Catat Pengiriman atau Catat Pembayaran.</p><p>{customerById.get(detail.customerId)?.name??'—'} · {formatDateShort(detail.orderDate)}</p>{detail.items.map((l,i)=><Card key={i} padding="sm"><strong>{l.productName}</strong><p className="text-sm">{l.quantityKg} kg · {formatCurrency(l.subtotalIdr)}</p></Card>)}<p>Total: <strong>{formatCurrency(detail.totalIdr)}</strong></p>{detail.notes&&<p>{detail.notes}</p>}{detail.draftCorrections?.map(h=><Card key={h.requestId} padding="sm"><strong>Koreksi {formatDateShort(h.date.slice(0,10))}</strong><p>{h.reason}</p><p className="text-sm">{formatCurrency(Number(h.before.totalIdr))} → {formatCurrency(Number(h.after.totalIdr))}</p></Card>)}<CancelButton onClick={()=>setDetail(null)}>Tutup</CancelButton></div>}</Modal>
   <Modal open={!!dispatch} onClose={()=>{if(!busy)setDispatch(null);}} title="Catat Pengiriman Aktual">
    {dispatch&&<form onSubmit={ship} className="space-y-4">
     {error&&<ErrorBanner message={error}/>}
     <p className="text-sm text-ink-secondary">{dispatch.order.orderCode}. Pastikan barang benar-benar dikirim; stok akan berkurang sesuai jumlah yang benar-benar dikirim. Kosongkan baris yang belum dikirim.</p>
     <Input label="Tanggal Pengiriman Aktual" type="date" required disabled={busy} min={dispatch.order.orderDate} max={getJakartaToday()} value={dispatch.date} onChange={e=>setDispatch({...dispatch,date:e.target.value})}/>
     {dispatch.order.items.map((l,i)=>{const pack=l.priceBasis==='pack',left=(l.quantityGrams??0)-salesDispatchedGrams(dispatch.order,i),remaining=pack?left/(l.packWeightGrams||1):left/1000;return <Card key={i} padding="sm" className="space-y-2"><strong>{l.productName}</strong><Input label={pack?'Jumlah pack dikirim':'Berat dikirim (kg)'} type="number" min="0" max={remaining} step={pack?'1':'0.001'} disabled={busy||remaining<=0} value={dispatch.quantities[i]} onChange={e=>setDispatch({...dispatch,quantities:dispatch.quantities.map((q,k)=>i===k?e.target.value:q)})} hint={'Sisa '+remaining+(pack?' pack':' kg')}/><Select label="Item stok" required={Number(dispatch.quantities[i])>0} disabled={busy||!!l.inventoryItemId||remaining<=0} value={dispatch.targets[i]} onChange={e=>setDispatch({...dispatch,targets:dispatch.targets.map((t,k)=>k===i?e.target.value:t)})} options={stockOptions}/></Card>;})}
-    <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setDispatch(null)}>Batal</Button><Button type="submit" disabled={busy||!dispatch.quantities.some(q=>Number(q)>0)}>{busy?'Menyimpan…':'Simpan Pengiriman'}</Button></div>
+    <div className="flex justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setDispatch(null)}>Batal</CancelButton><Button type="submit" disabled={busy||!dispatch.quantities.some(q=>Number(q)>0)}>{busy?'Menyimpan…':'Simpan Pengiriman'}</Button></div>
    </form>}
   </Modal>
  </div>;

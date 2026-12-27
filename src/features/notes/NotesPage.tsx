@@ -9,7 +9,7 @@ import {whatsAppShare} from '@/domain/invoicePayment';
 import type {WorkRow,WorkValues} from '@/domain/worktables';
 import {saveWorkrow} from '@/features/worktables/saveWorkrow';
 import {askConfirm} from '@/components/ui/confirm';
-import {Button,EmptyState,ErrorBanner,Input,LoadingState,Modal,PageHeader,Textarea} from '@/components/ui';
+import {Button,CancelButton,EmptyState,ErrorBanner,Input,LoadingState,Modal,PageHeader,Textarea} from '@/components/ui';
 import {Tabs} from '@/components/ui/Tabs';
 import {formatDateShort,getJakartaToday} from '@/utils/format';
 import {generateId} from '@/utils/id';
@@ -38,7 +38,7 @@ function Notes({rows,staffName,who,start}:{rows:WorkRow[];staffName:(id:unknown)
  const open=(r:WorkRow)=>{const v=r.values;setError('');setDraft({id:r.id,old:r,date:String(v.date),title:String(v.title),body:String(v.body),color:v.color as NoteColor,pinned:v.pinned===1,shared:v.shared===1,by:String(v.by)});};
  const patch=async(r:WorkRow,values:Partial<Record<string,string|number>>|null,done:string)=>{try{await saveWorkrow('notes',{id:r.id,old:r},values&&{...r.values,...values} as WorkValues,who);if(done)notify(done);}catch(e){notify(e instanceof Error?e.message:'Gagal menyimpan.','error');}};
  const save=async(e:React.FormEvent)=>{e.preventDefault();if(!draft||busy)return;setBusy(true);setError('');
-  try{const body=draft.body.split('\n').filter(l=>l.trim()!=='[ ]').join('\n').trimEnd();await saveWorkrow('notes',{id:draft.id,old:draft.old},{date:draft.date,title:draft.title,body,color:draft.color,pinned:Number(draft.pinned),shared:Number(draft.shared),by:draft.by},who);notify('Catatan disimpan.');setDraft(null);}
+  try{const body=draft.body.split('\n').filter(l=>l.trim()!=='[ ]').join('\n').trimEnd();if(!draft.title.trim()&&!body.trim())throw new Error('Catatan masih kosong. Tulis judul atau isinya dulu.');await saveWorkrow('notes',{id:draft.id,old:draft.old},{date:draft.date,title:draft.title,body,color:draft.color,pinned:Number(draft.pinned),shared:Number(draft.shared),by:draft.by},who);notify('Catatan disimpan.');setDraft(null);}
   catch(err){setError(err instanceof Error?err.message:'Gagal menyimpan.');}finally{setBusy(false);}};
  const remove=async(r:WorkRow)=>{if(await askConfirm('Hapus catatan ini dari daftar?','Hapus',true)){setDraft(null);await patch(r,null,'Catatan dihapus.');}};
  const mine=!draft||draft.by===who.id;
@@ -60,8 +60,9 @@ function Notes({rows,staffName,who,start}:{rows:WorkRow[];staffName:(id:unknown)
    <Textarea label="Isi" rows={7} maxLength={4000} value={draft.body} onChange={e=>{const v=e.target.value;setDraft({...draft,body:v.length===draft.body.length+1&&/\[( |x)\] [^\n]+\n$/.test(v)?v+'[ ] ':v});}}/>
    <div className="flex flex-wrap items-end gap-2"><Button size="sm" variant="outline" onClick={()=>setDraft({...draft,body:asChecklist(draft.body)})}><ListChecks className="h-4 w-4"/> {parseLines(draft.body).some(l=>l.check)?'Jadikan teks biasa':'Jadikan daftar centang'}</Button><Input label="Tanggal" type="date" required value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></div>
    <fieldset><legend className="mb-1 text-sm font-medium">Warna</legend><div className="flex flex-wrap gap-2">{(Object.keys(NOTE_COLORS) as NoteColor[]).map(c=><button key={c} type="button" aria-pressed={draft.color===c} style={tint(c)} className={'min-h-[40px] rounded-full border px-3 text-sm '+(draft.color===c?'border-forest font-semibold':'border-line')} onClick={()=>setDraft({...draft,color:c})}>{NOTE_COLORS[c]}</button>)}</div></fieldset>
+   <label className="flex min-h-[40px] items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={draft.pinned} onChange={e=>setDraft({...draft,pinned:e.target.checked})}/> Sematkan di paling atas</label>
    <label className="flex min-h-[40px] items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={draft.shared} disabled={!mine} onChange={e=>setDraft({...draft,shared:e.target.checked})}/> Bagikan ke seluruh tim{!draft.shared&&<span className="text-ink-secondary">(sekarang hanya Anda yang bisa melihat)</span>}</label>
-   <div className="flex flex-wrap justify-end gap-2">{draft.old&&(mine||who.isOwner)&&<Button variant="ghost" disabled={busy} onClick={()=>void remove(draft.old!)}><Trash2 className="h-4 w-4"/> Hapus</Button>}{draft.old&&<a className="inline-flex min-h-[40px] items-center gap-1.5 px-2 text-sm text-forest" target="_blank" rel="noreferrer" href={whatsAppShare([draft.title&&'*'+draft.title+'*',draft.body.replace(/^\[x\]/gm,'✓').replace(/^\[ \]/gm,'•')].filter(Boolean).join('\n\n'))}><MessageCircle size={16}/> WhatsApp</a>}<Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
+   <div className="flex flex-wrap justify-end gap-2"><CancelButton disabled={busy} onClick={()=>setDraft(null)}>Batal</CancelButton>{draft.old&&(mine||who.isOwner)&&<Button variant="ghost" disabled={busy} onClick={()=>void remove(draft.old!)}><Trash2 className="h-4 w-4"/> Hapus</Button>}{draft.old&&<a className="inline-flex min-h-[40px] items-center gap-1.5 px-2 text-sm text-forest" target="_blank" rel="noreferrer" href={whatsAppShare([draft.title&&'*'+draft.title+'*',draft.body.replace(/^\[x\]/gm,'✓').replace(/^\[ \]/gm,'•')].filter(Boolean).join('\n\n'))}><MessageCircle size={16}/> WhatsApp</a>}<Button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan'}</Button></div>
   </form>}</Modal>
  </>;
 }

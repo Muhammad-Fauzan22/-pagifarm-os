@@ -1,3 +1,4 @@
+import { MissingData } from '@/components/ui/MissingData';
 import {Tabs} from '@/components/ui/Tabs';
 import { RecurringBills } from '@/features/finance/RecurringBills';
 import { FinancialAccountsPanel } from '@/features/finance/FinancialAccountsPanel';
@@ -19,7 +20,7 @@ import { cashV2Schema } from '@/domain/commerceV2';
 import { formatCurrency, formatDateShort, getJakartaToday } from '@/utils/format';
 import { generateId } from '@/utils/id';
 import type { CashTransaction, TransactionType } from '@/types/entities';
-import { AccessDenied, Badge, Button, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
+import { AccessDenied, Badge, Button,CancelButton, Card, ErrorBanner, Input, KpiCard, LoadingState, Modal, PageHeader, Select} from '@/components/ui';
 
 const PAGE = 300;
 const COLORS = ['var(--pf-chart-main)', '#3D9B65', '#2865AC', 'var(--pf-chart-warn)', 'var(--pf-chart-bad)', '#687970'];
@@ -242,6 +243,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Catat Transaksi Kas">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <ErrorBanner message={error} />}
+          {!accounts.some(a => a.isActive) && <MissingData text="Belum ada akun kas, jadi transaksi belum bisa disimpan." label="Buat akun kas" onClick={() => { setModalOpen(false); setSubTab('ACCOUNTS'); }} />}
           <div className="grid grid-cols-2 gap-3">
             <Input label="Tanggal" type="date" value={form.transactionDate} onChange={(e) => setForm({ ...form, transactionDate: e.target.value })} required />
             <Select
@@ -289,7 +291,7 @@ export const FinancePage: React.FC<{ view: 'cashflow' | 'income' | 'expense' | '
             <Select label="Akun Tujuan" value={form.destinationAccountId} onChange={(e) => setForm({ ...form, destinationAccountId: e.target.value })} required options={[{value:'',label:'Pilih akun'},...accounts.filter(a=>a.isActive).map(a=>({value:a.id,label:a.name}))]} />
           )}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
+            <CancelButton onClick={() => setModalOpen(false)}>Batal</CancelButton>
             <Button type="submit" disabled={busy}>Simpan Transaksi</Button>
           </div>
         </form>

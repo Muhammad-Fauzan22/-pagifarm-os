@@ -298,8 +298,8 @@ export const DashboardPage: React.FC = () => {
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Indikator utama">
         {visit('/area-tanam') && <KpiCard
           label="Total Area Tanam"
-          value={capStats ? formatNumber(capStats.verifiedAreasCount) : '—'}
-          sublabel={capStats ? `${capStats.unverifiedAreasCount} area belum terverifikasi` : NO_HISTORY}
+          value={capStats ? formatNumber(capStats.totalAreasCount) : '—'}
+          sublabel={capStats ? `${capStats.productionAreasCount} meja tanam, ${capStats.nurseryAreasCount} meja semai${capStats.unverifiedAreasCount ? `. ${capStats.unverifiedAreasCount} belum terverifikasi` : ''}` : NO_HISTORY}
           icon={<Grid className="w-4 h-4" />}
           onClick={visit('/area-tanam')}
         />}

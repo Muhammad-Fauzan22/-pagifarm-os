@@ -22,6 +22,17 @@ export const measurementSchema = z.object({
 });
 export type MonitoringMeasurements = z.infer<typeof measurementSchema>;
 
+/** Pemeriksaan saat mengetik, dengan aturan yang sama seperti saat disimpan. */
+export function measurementProblem(key: MeasurementKey, text: string): string | undefined {
+  const s = text.trim();
+  if (!s) return undefined;
+  if (/^[-\u2212]/.test(s)) return 'Tidak boleh kurang dari 0.';
+  // "6," masih sedang diketik, belum tentu salah.
+  if (!/^\d+(?:[.,]\d*)?$/.test(s)) return 'Isi angka saja, misalnya ' + (key.startsWith('ph') && !key.endsWith('Ml') ? '6,2.' : '850.');
+  if ((key === 'phBefore' || key === 'phAfter') && Number(s.replace(',', '.')) > 14) return 'pH harus 0 sampai 14.';
+  return undefined;
+}
+
 export function parseMeasurementForm(form: MeasurementForm): MonitoringMeasurements {
   const numbers = Object.fromEntries(measurementKeys.map(key => {
     const s = form[key].trim();
