@@ -47,6 +47,9 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Perlu perubahan server, belum dikerjakan: harga perkiraan yang diketik di Permintaan belanja (sekarang dihitung dari harga beli terakhir) dan alamat di Pengaturan website (sekarang diubah lewat tab Halaman, bagian Kontak).
 - Disengaja: menu tanggal per tabel dan per grafik (APP-017).
 
+## Pemeriksaan tanpa GitHub Actions (27 Des)
+- Akun GitHub pemilik terkunci karena tagihan, jadi pemeriksaan di PR gagal tanpa pernah berjalan. Muhammad tidak mau membayar. Jalankan `npm run cek` sebelum push dan sebelum tayang: isinya sama dengan pekerjaan `verify`. Tes hak akses database (`rls-verify`) tidak termasuk dan wajib dijalankan terpisah bila berkas database berubah.
+
 ## Belum selesai
 - Beranda di laptop masih lebih dari 5 layar (batas skrip); peringatan sengaja tidak dipangkas. Di HP grafik dibuka lewat tombol, dan Monitoring memakai tabel bersama.
 - Feedback visual Najwa.
