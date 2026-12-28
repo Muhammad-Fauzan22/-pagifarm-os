@@ -12,7 +12,7 @@
 - [x] Laporan tim 23 Des: pesan "belum bisa dihapus" membingungkan (kini bahasa sehari-hari, tombol ke catatan terkait, pilihan hapus sekaligus) dan menu tabel terpotong di HP. [ ] Uji di iPhone asli setelah tayang.
 - [x] 25 Des, dari riset UI/UX: "Kerjakan sekarang" di Beranda, pencarian seluruh aplikasi, kalender klik dua kali, pita batas aman yang bisa diubah, panduan tiap halaman. [ ] Tayangkan dan uji di HP asli.
 - [x] 25 Des, temuan audit aplikasi APP-001 sampai APP-025, tayang di 2.3.2. [ ] Harga perkiraan di Permintaan belanja (perlu perubahan server).
-- [x] 28 Des, sayur kiriman pemasok bisa disortir dan dikemas (2.4.0). [ ] Tayangkan setelah server baru terpasang. [ ] Harga beli dan utang pemasok langsung dari kiriman, bila diminta.
+- [x] 28 Des, sayur kiriman pemasok bisa disortir dan dikemas (2.4.0). [x] Tayang 28 Des dengan server versi 23. [ ] Harga beli dan utang pemasok langsung dari kiriman, bila diminta.
 - [x] Persingkat Beranda (alamat Kalender membuka Beranda) dan Monitoring di HP.
 
 ## M1 — P1 Invoice Builder (tugas utama berikutnya)
