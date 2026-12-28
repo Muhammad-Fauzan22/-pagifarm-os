@@ -15,6 +15,16 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
 - Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
 
+## Sayur kiriman pemasok (28 Des, cabang `claude/project-thread-gd4rhi`, versi 2.4.0, BELUM tayang, PERLU server baru lebih dulu)
+- Dasar: 0c6cdbc (2.3.2 tayang). Permintaan: pakcoy dari Grady dikemas dan dijual kebun, tetapi Sortasi hanya menerima meja yang sudah dipanen.
+- Data baru `supplierReceipts` (kode KRM): pemasok, sayuran, tanggal, berat diterima, tidak layak, barang stok. `PackingBatch` berisi `harvestRecordId` atau `supplierReceiptId`, tidak pernah keduanya (`src/repositories/local/packingSource.ts`). Data lama tidak diubah dan tetap panen sendiri.
+- Tidak ada SQL. Data berada di `pf_runtime_state`, dan server lama tidak menghapus kunci yang tidak dikenalnya, jadi kembali ke versi 22 aman.
+- Stok kg bertambah saat kiriman dicatat; stok ini yang dipotong saat pengiriman. Susut kemas tidak memotong stok kg, sama seperti panen sendiri.
+- Penerimaan ganda ditolak dua arah: pemasok, barang, dan tanggal yang sama lewat Sortasi dan Pembelian.
+- Petugas kemas kini menerima daftar pemasok berisi nama saja, tanpa kontak. Pemasok baru bisa ditulis langsung di formulir.
+- Sengaja belum ada: harga beli dan utang (masih lewat Pembelian, tanggal terima dikosongkan). "Stok siap jual" menggabungkan asal untuk sayur dan ukuran yang sama. Aplikasi belum mencetak label kemasan, jadi asal tampil di tabel kemas dan riwayat stok.
+- Urutan rilis: pasang `pagifarm-api` (menjadi versi 23), lalu aplikasi dengan VITE_SERVER_READY=23 dan VITE_INCIDENT_PHOTOS=1. Sebelum itu tombolnya tersembunyi. Tes: `tests/unit/kiriman_pemasok.test.tsx` dan `scripts/qa/commerce-edge-isolated.mjs`.
+
 ## 2.2.10 (tayang 23 Des dari `release/2.2.10`, deploy 6b2be832f216295c2af40a4a; frontend saja, sebelumnya 6b2bdf8c4d5c60a7b0b4bd2c)
 - 2.2.9 tayang dari branch `release/2.2.9`, tanpa kartu rekening invoice karena Edge produksi masih v18. Urutan berikutnya: login Supabase oleh Muhammad, deploy Edge, baru frontend dengan kartu rekening.
 - Atas izin Muhammad, data produksi dikosongkan (versi 91 ke 92; akun dan 54 meja dipertahankan) dan arsip Excel lama dihapus. Cadangan ada di luar repo, folder `CADANGAN_PRIVAT_2026-12-23` (berisi data pelanggan, jangan dibagikan).

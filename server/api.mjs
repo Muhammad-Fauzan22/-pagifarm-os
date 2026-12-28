@@ -19,6 +19,8 @@ import { correctMonitoringTx } from '../src/repositories/local/monitoringCorrect
 import * as master from '../src/repositories/local/masterDataEngine.ts';
 import {saveFinancialAccount} from '../src/repositories/local/financialAccountEngine.ts';
 import * as commerce from '../src/repositories/local/commerceEngine.ts';
+import * as receipts from '../src/repositories/local/supplierReceiptEngine.ts';
+import { packingSiblings, packingSource } from '../src/repositories/local/packingSource.ts';
 import * as returns from '../src/repositories/local/salesReturnEngine.ts';
 import { BOGOR_BED_COORDS } from '../src/domain/farmLayout.ts';
 import { isDirective, isScheduled, jakartaDateTime, visibleNotification } from '../src/domain/coordination.ts';
@@ -77,7 +79,7 @@ function seed(){
 }
 const visible = (u,name) => {
  const op=can(u,'map.view')||can(u,'planting.view')||can(u,'forecast.view')||can(u,'harvest.view')||can(u,'monitoring.record')||can(u,'reports.view');
- const rules={areas:op,crops:op||can(u,'sales.manage'),nurseryBatches:can(u,'nursery.manage')||can(u,'planting.view'),plantingCycles:op,harvestRecords:op,monitoringLogs:can(u,'map.view')||can(u,'monitoring.record')||can(u,'reports.view'),incidents:can(u,'incidents.view'),incidentHistory:can(u,'incidents.view'),tasks:can(u,'tasks.view'),inventoryItems:can(u,'inventory.view')||can(u,'purchasing.manage'),inventoryMovements:can(u,'inventory.view'),suppliers:can(u,'purchasing.manage'),purchases:can(u,'purchasing.manage'),packingBatches:can(u,'packing.manage')||can(u,'reports.view'),customers:can(u,'customers.view')||can(u,'sales.manage')||can(u,'receivables.view')||can(u,'training.manage'),salesOrders:can(u,'sales.view')||can(u,'receivables.view'),invoices:can(u,'receivables.view')||can(u,'sales.view')||can(u,'training.view'),payments:can(u,'receivables.view'),financialAccounts:can(u,'finance.view')||can(u,'receivables.manage'),cashTransactions:can(u,'finance.view'),auditLogs:can(u,'audit.view'),settings:true,staff:true,notifications:true,agendaEvents:can(u,'dashboard.view'),trainingEvents:can(u,'training.view')};
+ const rules={areas:op,crops:op||can(u,'sales.manage'),nurseryBatches:can(u,'nursery.manage')||can(u,'planting.view'),plantingCycles:op,harvestRecords:op,monitoringLogs:can(u,'map.view')||can(u,'monitoring.record')||can(u,'reports.view'),incidents:can(u,'incidents.view'),incidentHistory:can(u,'incidents.view'),tasks:can(u,'tasks.view'),inventoryItems:can(u,'inventory.view')||can(u,'purchasing.manage'),inventoryMovements:can(u,'inventory.view'),suppliers:can(u,'purchasing.manage')||can(u,'packing.manage'),supplierReceipts:can(u,'packing.manage')||can(u,'purchasing.manage'),purchases:can(u,'purchasing.manage'),packingBatches:can(u,'packing.manage')||can(u,'reports.view'),customers:can(u,'customers.view')||can(u,'sales.manage')||can(u,'receivables.view')||can(u,'training.manage'),salesOrders:can(u,'sales.view')||can(u,'receivables.view'),invoices:can(u,'receivables.view')||can(u,'sales.view')||can(u,'training.view'),payments:can(u,'receivables.view'),financialAccounts:can(u,'finance.view')||can(u,'receivables.manage'),cashTransactions:can(u,'finance.view'),auditLogs:can(u,'audit.view'),settings:true,staff:true,notifications:true,agendaEvents:can(u,'dashboard.view'),trainingEvents:can(u,'training.view')};
  return !!rules[name];
 };
 function targeted(n,u,staff,includePending=false){return visibleNotification(n,u,staff,Date.now(),includePending);}
@@ -98,6 +100,8 @@ async function filterSnapshot(state,u) {
   // Historical workbook observations are reference-only. Retain source and corrections in private runtime; never expose old observations as daily records.
   if(name==='monitoringLogs')rows=rows.filter(r=>!r.historicalSource);
   if(name==='inventoryItems'&&!can(u,'purchasing.manage')&&!can(u,'finance.view'))rows=rows.map(({purchasePriceIdr,...i})=>({...i,purchasePriceIdr:0}));
+  // Petugas kemas hanya perlu nama pemasok, bukan kontaknya.
+  if(name==='suppliers'&&!can(u,'purchasing.manage'))rows=rows.map(({id,name,isActive,createdAt,updatedAt})=>({id,name,isActive,createdAt,updatedAt}));
   if(name==='financialAccounts'&&!can(u,'finance.view'))rows=rows.map(a=>({...a,openingBalanceIdr:0}));
   result[name]=rows;
  }
@@ -175,11 +179,14 @@ async function run(admin,actor,command,args){
   return engine.createNurseryBatchTx({cropVarietyId:crop.id,nurseryAreaId:area.id,sowingDate:date(a.sowingDate),seedLot:opt(a.seedLot),seedsSown:seeds,successfulSeedlings:ok,failedSeedlings:seeds-ok,transplantedSeedlings:0,rejectedSeedlings:0,expectedTransplantDate:date(a.expectedTransplantDate),responsibleId:actor.id,notes:opt(a.notes)},actor);
  }
  case 'createPackingBatchTx': {
-  need('packing.manage');const h=await record('harvestRecords',a.harvestRecordId),size=int(a.packSizeGrams,1),count=int(a.packCount,1),loss=int(a.lossWeightGrams);
-  const prev=(await db.packingBatches.toArray()).filter(p=>p.harvestRecordId===h.id).reduce((s,p)=>s+p.packedWeightGrams+p.lossWeightGrams,0);
-  const left=h.saleableWeightGrams-prev,weight=size*count;if(weight+loss>left)fail('Berat kemasan melebihi sisa panen.');
-  return engine.createPackingBatchTx({harvestRecordId:h.id,cropVarietyId:h.cropVarietyId,packingDate:date(a.packingDate),availableInputGrams:left,packSizeGrams:size,packCount:count,packedWeightGrams:weight,remainingWeightGrams:left-weight-loss,lossWeightGrams:loss,responsibleId:actor.id},actor);
+  need('packing.manage');const ref=a.supplierReceiptId?{supplierReceiptId:id(a.supplierReceiptId)}:{harvestRecordId:id(a.harvestRecordId)},source=await packingSource(ref),size=int(a.packSizeGrams,1),count=int(a.packCount,1),loss=int(a.lossWeightGrams);
+  const prev=(await packingSiblings(ref)).reduce((s,p)=>s+p.packedWeightGrams+p.lossWeightGrams,0);
+  const left=source.grams-prev,weight=size*count;if(weight+loss>left)fail('Berat kemasan melebihi sisa '+source.label+'.');
+  return engine.createPackingBatchTx({...ref,cropVarietyId:source.cropVarietyId,packingDate:date(a.packingDate),availableInputGrams:left,packSizeGrams:size,packCount:count,packedWeightGrams:weight,remainingWeightGrams:left-weight-loss,lossWeightGrams:loss,responsibleId:actor.id},actor);
  }
+ case 'recordSupplierReceiptTx':return receipts.recordSupplierReceiptTx(a,actor);
+ case 'postSupplierReceiptStockTx':return receipts.postSupplierReceiptStockTx(a,actor);
+ case 'removeSupplierReceiptTx':return receipts.removeSupplierReceiptTx(a,actor);
  case 'createTaskTx':{
   need('tasks.manage');const staff=await record('staff',a.assignedToId);
   if(!staff.isActive||!can(staff,'tasks.view'))fail('Petugas tidak aktif atau tidak memiliki akses tugas.');

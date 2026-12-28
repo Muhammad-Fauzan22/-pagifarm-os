@@ -531,10 +531,32 @@ export interface Purchase {
   createdAt: string;
 }
 
+/** Sayur kiriman pemasok yang dikemas dan dijual kebun. Bukan hasil panen meja, jadi tidak pernah masuk harvestRecords. */
+export interface SupplierReceipt {
+  id: string;
+  receiptCode: string;
+  supplierId: string;
+  cropVarietyId: string;
+  receivedDate: string;
+  receivedGrams: number;
+  rejectedGrams: number;
+  /** Pilihan stok saat pertama disimpan, untuk mengenali kiriman ulang yang sama. */
+  initialInventoryItemId: string | null;
+  inventoryItemId: string | null;
+  inventoryPosted: boolean;
+  responsibleId: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PackingBatch {
   id: string;
   packingCode: string;
-  harvestRecordId: string;
+  /** Terisi bila sayurnya dari panen sendiri. */
+  harvestRecordId?: string;
+  /** Terisi bila sayurnya dari kiriman pemasok. */
+  supplierReceiptId?: string;
   cropVarietyId: string;
   packingDate: string;
   availableInputGrams: number;

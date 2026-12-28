@@ -1,6 +1,7 @@
 import type {InventoryItem,InventoryMovement,InventoryUnit,MovementType} from '@/types/entities';
 
 export const MOVEMENT_LABELS:Record<MovementType,string>={PURCHASE_RECEIPT:'Pembelian diterima',OPERATIONAL_USE:'Dipakai',HARVEST_RECEIPT:'Hasil panen',SALES_DISPATCH:'Dikirim ke pelanggan',STOCK_ADJUSTMENT:'Koreksi hitungan',DISPOSAL:'Rusak atau dibuang',RETURN:'Retur',TRANSFER:'Pindah tempat'};
+export const movementLabel=(m:Pick<InventoryMovement,'type'|'referenceType'>)=>m.type==='PURCHASE_RECEIPT'&&m.referenceType==='supplier_receipts'?'Kiriman pemasok':MOVEMENT_LABELS[m.type];
 const DISCRETE:InventoryUnit[]=['gram','pcs','pack','lembar','botol','roll','slab'];
 const QTY=new Intl.NumberFormat('id-ID',{maximumFractionDigits:3});
 export const formatQty=(n:number)=>QTY.format(n);
@@ -21,6 +22,7 @@ export function activeMovements(all:InventoryMovement[]):InventoryMovement[]{
 }
 /** Hanya catatan yang dibuat dari layar stok. Penerimaan, panen, dan pengiriman dikoreksi dari halamannya sendiri. */
 export function cancelBlocked(m:InventoryMovement):string|{text:string;to:string;toLabel:string}|undefined{
+ if(m.referenceType==='supplier_receipts')return {text:'Stok ini berasal dari kiriman pemasok. Perbaiki di Sortasi & Pengemasan.',to:'/pengemasan',toLabel:'Buka Sortasi'};
  if(m.type==='PURCHASE_RECEIPT'&&m.referenceType)return {text:'Stok ini berasal dari pembelian yang sudah diterima.',to:'/pembelian',toLabel:'Buka Pembelian'};
  if(m.type==='HARVEST_RECEIPT')return {text:'Stok ini berasal dari catatan panen. Perbaiki beratnya di Realisasi Panen.',to:'/realisasi-panen',toLabel:'Buka Panen'};
  if(m.type==='SALES_DISPATCH')return {text:'Stok ini berkurang karena pengiriman pesanan.',to:'/penjualan',toLabel:'Buka Penjualan'};

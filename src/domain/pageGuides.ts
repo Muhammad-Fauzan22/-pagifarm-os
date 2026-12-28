@@ -20,7 +20,7 @@ export const DEFAULT_PAGE_GUIDES:Record<string,PageGuideEntry>=Object.fromEntrie
  guide('peta-kebun','Peta Kebun','Ketuk satu meja untuk melihat tanaman, monitoring, dan tugasnya.','Monitoring cepat bisa dicatat langsung dari meja yang dibuka.'),
  guide('meja','Meja','Halaman satu meja, sama dengan yang terbuka saat label QR dipindai.','Dari sini monitoring, panen, dan temuan bisa langsung dicatat untuk meja ini.'),
  guide('estimasi-panen','Estimasi Panen','Perkiraan berat dan tanggal panen dari tanaman yang sedang tumbuh.','Bila angkanya belum muncul, lengkapi data tanamannya di Penanaman.'),
- guide('pengemasan','Sortasi & Pengemasan','Kemas hasil panen menjadi pak siap kirim.','Sisa tiap panen dihitung otomatis dari yang sudah dikemas.',TABLE),
+ guide('pengemasan','Sortasi & Pengemasan','Kemas hasil panen atau kiriman pemasok menjadi pak siap kirim.','Sayur dari pemasok dicatat dulu lewat “Terima dari Pemasok”, lalu dikemas seperti biasa. Beratnya tidak dihitung sebagai hasil panen meja.','Sisa tiap panen dan kiriman dihitung otomatis dari yang sudah dikemas.',TABLE),
  guide('temuan','Temuan & Masalah','Catat masalah di kebun, siapa yang menangani, dan sampai mana penanganannya.','Pilih risiko Tinggi bila perlu ditangani segera. Temuan itu akan muncul paling atas di Beranda.'),
  guide('tugas','Tugas Tim','Daftar pekerjaan harian dan siapa yang mengerjakannya.','Centang bila sudah selesai. Tugas berulang membuat jadwal berikutnya sendiri.'),
  guide('pembelian','Pembelian','Catat belanja, barang yang diterima, pembayaran, dan pemasok.','Stok bertambah saat barang dicatat diterima, bukan saat pembelian dibuat.',TABLE),

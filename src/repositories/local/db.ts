@@ -19,6 +19,7 @@ import type {
   MonitoringLog,
   NurseryBatch,
   PackingBatch,
+  SupplierReceipt,
   Payment,
   PlantingCycle,
   Purchase,
@@ -65,6 +66,7 @@ export class PagiFarmDB extends Dexie {
   suppliers!: Table<Supplier, string>;
   purchases!: Table<Purchase, string>;
   packingBatches!: Table<PackingBatch, string>;
+  supplierReceipts!: Table<SupplierReceipt, string>;
   customers!: Table<Customer, string>;
   salesOrders!: Table<SalesOrder, string>;
   invoices!: Table<Invoice, string>;
@@ -116,6 +118,7 @@ export class PagiFarmDB extends Dexie {
       counters: 'key',
     });
     this.version(3).stores({ agendaEvents:'id, date, category, creatorId', trainingEvents:'id, eventDate' });
+    this.version(4).stores({ supplierReceipts:'id, receiptCode, supplierId, receivedDate' });
   }
 }
 

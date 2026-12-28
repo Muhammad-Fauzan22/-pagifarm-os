@@ -75,6 +75,19 @@ try{
  assert.equal(payload.purchases[0].paidAmountIdr,0);assert.equal(payload.cashTransactions.length,2);assert(payload.cashTransactions.some(c=>c.isReversal));
  const snap=await req('snapshot',[],'qa-op',null);assert(!snap.data.purchases&&!snap.data.cashTransactions);
  console.log('PASS compiled Edge supplier reversal and role-filtered snapshot; no real credentials, network or DB');
+ // Sayur kiriman pemasok dicatat petugas kemas, lalu dikemas dari kiriman itu.
+ payload.suppliers[0].phone='0800';const baseStock=payload.inventoryItems[0].currentStock,other={...payload.inventoryItems[0],id:'stock-2',sku:'QA2',currentStock:0};payload.inventoryItems.push(other);
+ const got={requestId:randomUUID(),supplierId:'supplier',supplierName:'',cropVarietyId:'crop',receivedDate:today,receivedGrams:3000,rejectedGrams:500,inventoryItemId:'stock-2',notes:''},seenBy=version;
+ await req('recordSupplierReceiptTx',[got],'unknown',version,401);await req('recordSupplierReceiptTx',[{...got,receivedGrams:0}],'qa-op',version,400);
+ const sent1=await req('recordSupplierReceiptTx',[got],'qa-op');await req('recordSupplierReceiptTx',[got],'qa-op',seenBy);
+ assert.equal(payload.supplierReceipts.length,1);assert.equal(payload.inventoryItems.find(i=>i.id==='stock-2').currentStock,2.5);assert.equal(payload.inventoryItems[0].currentStock,baseStock);
+ assert.equal(sent1.data.supplierReceipts.length,1);assert.equal(sent1.data.suppliers.find(s=>s.id==='supplier').name,'QA only');assert(!('phone' in sent1.data.suppliers.find(s=>s.id==='supplier')));
+ const wrap={supplierReceiptId:got.requestId,packingDate:today,packSizeGrams:250,packCount:8,lossWeightGrams:0};
+ await req('createPackingBatchTx',[{...wrap,packCount:11}],'qa-op',version,400);const packed=(await req('createPackingBatchTx',[wrap],'qa-op')).result;assert.equal(packed.remainingWeightGrams,500);assert.equal(packed.cropVarietyId,'crop');assert(!packed.harvestRecordId);
+ await req('removeSupplierReceiptTx',[{id:got.requestId,expectedUpdatedAt:sent1.result.updatedAt,reason:'QA hapus'}],'qa-op',version,400);
+ await req('removeOperationalRowTx',[{kind:'packing',id:packed.id,expectedUpdatedAt:packed.createdAt,reason:'QA hapus'}],'qa-op');await req('removeSupplierReceiptTx',[{id:got.requestId,expectedUpdatedAt:sent1.result.updatedAt,reason:'QA hapus'}],'qa-op');
+ assert.equal(payload.supplierReceipts.length,0);assert.equal(payload.inventoryItems.find(i=>i.id==='stock-2').currentStock,0);assert(!(payload.harvestRecords??[]).length);payload.inventoryItems=payload.inventoryItems.filter(i=>i.id!=='stock-2');
+ console.log('PASS compiled Edge supplier produce: receipt, retry, packing limit, removal, contact details hidden from packing staff');
  const stamp=new Date().toISOString();
  payload.areas=[{id:'qa-area',code:'QA',name:'QA',verificationStatus:'verified',isArchived:false}];
  payload.monitoringLogs=[{id:'qa-monitor',areaId:'qa-area',employeeId:'qa-owner',inspectionDate:today,inspectionTime:'',shift:'PAGI',measurementVersion:2,phBefore:6.1,ppmBefore:700,phAfter:6.4,ppmAfter:800,ph:null,ppm:null,ec:null,waterTempC:null,ambientTempC:null,humidityPct:null,waterLevel:null,pumpCondition:'TIDAK_TERCATAT',waterCirculation:'TIDAK_TERCATAT',gullyCleanliness:'TIDAK_TERCATAT',areaCleanliness:'TIDAK_TERCATAT',plantCondition:'TIDAK_TERCATAT',syncStatus:'LOCAL_SAVED',createdAt:stamp,updatedAt:stamp}];

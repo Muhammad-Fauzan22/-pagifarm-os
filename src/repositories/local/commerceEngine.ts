@@ -88,16 +88,22 @@ export async function dispatchSalesV2Tx(input:DispatchSaleInput,actor:StaffProfi
   return updated;
  });
 }
+/** Sayur dari pemasok bisa sudah masuk stok lewat Sortasi & Pengemasan. Pembelian yang sama tidak boleh menambahnya lagi. */
+async function notFromSorting(p:Purchase,itemId:string,date:string){
+ const r=(await db.supplierReceipts.where('supplierId').equals(p.supplierId).toArray()).find(x=>x.inventoryPosted&&x.inventoryItemId===itemId&&x.receivedDate===date);
+ if(r)throw new Error('Sayur dari pemasok ini pada tanggal yang sama sudah masuk stok lewat Sortasi & Pengemasan ('+r.receiptCode+'). Kosongkan tanggal terima supaya stoknya tidak bertambah dua kali.');
+}
 async function receiveLines(purchase:Purchase,date:string,actor:StaffProfile,stamp:string){
  for(const line of purchase.items){
   const item=await db.inventoryItems.get(line.inventoryItemId);
   if(!item?.isActive||item.unit!==line.unit)throw new Error('Item atau satuan pembelian tidak lagi valid.');
+  await notFromSorting(purchase,item.id,date);
   await postStock(item,milli(line.quantity),'IN','purchases',purchase.id,date,actor,stamp,purchase.purchaseCode);
  }
 }
 export async function createPurchaseV2Tx(input:PurchaseV2Input,actor:StaffProfile):Promise<Purchase>{
  need(actor,'purchasing.manage');const v=purchaseV2Schema.parse(input),sig=signature(v);
- return db.transaction('rw',[db.purchases,db.suppliers,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
+ return db.transaction('rw',[db.purchases,db.suppliers,db.supplierReceipts,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
   const prior=await db.purchases.get(v.requestId);
   if(prior){if(prior.recordingVersion===2&&prior.createdById===actor.id&&prior.requestSignature===sig)return prior;throw new Error('Identitas pengiriman sudah digunakan.');}
   const supplier=await db.suppliers.get(v.supplierId);
@@ -117,7 +123,7 @@ export async function createPurchaseV2Tx(input:PurchaseV2Input,actor:StaffProfil
 }
 export async function receivePurchaseV2Tx(input:ReceivePurchaseInput,actor:StaffProfile):Promise<Purchase>{
  need(actor,'purchasing.manage');need(actor,'inventory.manage');const v=receivePurchaseSchema.parse(input);
- return db.transaction('rw',[db.purchases,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
+ return db.transaction('rw',[db.purchases,db.supplierReceipts,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
   const p=await db.purchases.get(v.purchaseId);if(p?.cancelledAt)throw Error("Pembelian sudah dibatalkan.");
   if(!p||p.recordingVersion!==2)throw new Error('Pembelian lama memerlukan verifikasi sebelum posting.');
   if(p.receiptEntries?.length)throw new Error('Gunakan penerimaan bertahap untuk pembelian ini.');
@@ -190,7 +196,7 @@ export async function createCashV2Tx(input:CashV2Input,actor:StaffProfile):Promi
 export async function receivePurchasePartialTx(input:PartialPurchaseReceiptInput,actor:StaffProfile):Promise<Purchase>{
  need(actor,'purchasing.manage');need(actor,'inventory.manage');
  const v=partialPurchaseReceiptSchema.parse(input),sig=signature(v);
- return db.transaction('rw',[db.purchases,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
+ return db.transaction('rw',[db.purchases,db.supplierReceipts,db.inventoryItems,db.inventoryMovements,db.auditLogs],async()=>{
   const p=await db.purchases.get(v.purchaseId);if(p?.cancelledAt)throw Error("Pembelian sudah dibatalkan.");
   if(!p||p.recordingVersion!==2)throw new Error('Pembelian lama memerlukan verifikasi sebelum posting.');
   const entries=p.receiptEntries??[],prior=entries.find(e=>e.id===v.requestId);
@@ -204,6 +210,7 @@ export async function receivePurchasePartialTx(input:PartialPurchaseReceiptInput
    if(!Number.isSafeInteger(received)||received<0||received+receipt.quantityMilli>ordered)throw new Error('Jumlah penerimaan melebihi sisa pesanan.');
    const item=await db.inventoryItems.get(line.inventoryItemId);
    if(!item?.isActive||item.unit!==line.unit)throw new Error('Item atau satuan pembelian tidak lagi valid.');
+   await notFromSorting(p,item.id,v.receivedDate);
    await postStock(item,receipt.quantityMilli,'IN','purchases',p.id,v.receivedDate,actor,stamp,p.purchaseCode,v.requestId);
   }
   const next:Purchase={...p,receiptEntries:[...entries,{id:v.requestId,receivedDate:v.receivedDate,actorId:actor.id,signature:sig,items:v.items}]};

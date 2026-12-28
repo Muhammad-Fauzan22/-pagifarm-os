@@ -22,3 +22,4 @@ OS v2.2.5 Batch35 saat pemeriksaan Netlify 23 Des current-ready. Website tetap B
 - 25 Des, Claude: slogan dan warna merek Pagi Farm di aplikasi dan dokumen selesai di cabang claude/project-thread-ftginq (frontend saja), belum tayang.
 - 25 Des, Claude: temuan audit APP-001 sampai APP-025 dikerjakan di cabang claude/project-thread-xfn5k8 (frontend saja), belum tayang. Rincian di HANDOFF.md.
 - 27 Des, Claude: 2.3.2 tayang, berisi perbaikan temuan audit (frontend saja). Rincian di HANDOFF.md.
+- 28 Des, Claude: sayur kiriman pemasok di Sortasi & Pengemasan (2.4.0) selesai di cabang claude/project-thread-gd4rhi, belum tayang, perlu server baru lebih dulu. Rincian di HANDOFF.md.

@@ -1,12 +1,10 @@
 {
-  "version": "2.3.2",
+  "version": "2.4.0",
   "minimumVersion": "2.1.4",
   "notes": [
-    "Isian yang salah atau belum diisi kini dijelaskan tepat di bawahnya.",
-    "Tombol Batal bertanya dulu bila isian belum disimpan.",
-    "Stok awal bisa diisi saat menambah barang, dan kategori saat menambah pemasok.",
-    "Permintaan belanja menampilkan perkiraan biaya dari harga beli terakhir.",
-    "Pencarian tetap menemukan data walau ada satu huruf yang salah ketik.",
-    "Jumlah meja kini sama di Beranda, Area Tanam, dan Monitoring."
+    "Sayur dari pemasok kini bisa dicatat di Sortasi & Pengemasan lewat tombol Terima dari Pemasok.",
+    "Saat membuat batch kemas, pilih asal sayurnya: panen sendiri atau kiriman pemasok.",
+    "Kiriman pemasok menambah stok siap jual, tetapi tidak dihitung sebagai hasil panen meja.",
+    "Tabel kemas dan riwayat stok menampilkan asal sayurnya."
   ]
 }
