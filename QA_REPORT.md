@@ -125,3 +125,12 @@
 | Tampilan 1280 x 800, data contoh, Pemilik | Dilihat di Monitoring, Penanaman, Realisasi Panen, Persediaan, Arus Kas, Persemaian, Komoditas. Beberapa tabel lebar (Penanaman, Penjualan) masih bisa digeser untuk kolom terakhir |
 | Bundle Edge, database, produksi | Tidak diubah |
 | Mode cloud setelah login, HP fisik | BELUM DIUJI |
+
+## 28 Desember 2026 | sayur kiriman pemasok (2.4.0)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, audit dependensi | LULUS |
+| Unit/regresi | LULUS, 483 tes di 81 file |
+| Server terisolasi (`commerce-edge-isolated.mjs`) | LULUS, termasuk penolakan akses, kirim ulang, dan batas kemas |
+| Demo di browser, laptop dan lebar 390 px: terima dari pemasok sampai dikemas | LULUS |
+| Server asli dan tayangan produksi | BELUM, menunggu persetujuan |

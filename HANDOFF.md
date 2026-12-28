@@ -20,6 +20,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Data baru `supplierReceipts` (kode KRM): pemasok, sayuran, tanggal, berat diterima, tidak layak, barang stok. `PackingBatch` berisi `harvestRecordId` atau `supplierReceiptId`, tidak pernah keduanya (`src/repositories/local/packingSource.ts`). Data lama tidak diubah dan tetap panen sendiri.
 - Tidak ada SQL. Data berada di `pf_runtime_state`, dan server lama tidak menghapus kunci yang tidak dikenalnya, jadi kembali ke versi 22 aman.
 - Stok kg bertambah saat kiriman dicatat; stok ini yang dipotong saat pengiriman. Susut kemas tidak memotong stok kg, sama seperti panen sendiri.
+- Saat dicek 28 Des, data asli belum punya barang stok sayur dan belum punya pemasok. Karena itu formulir bisa membuat keduanya (`createStock`, `supplierName`), termasuk oleh petugas kemas. Semuanya tercatat di audit.
 - Penerimaan ganda ditolak dua arah: pemasok, barang, dan tanggal yang sama lewat Sortasi dan Pembelian.
 - Petugas kemas kini menerima daftar pemasok berisi nama saja, tanpa kontak. Pemasok baru bisa ditulis langsung di formulir.
 - Sengaja belum ada: harga beli dan utang (masih lewat Pembelian, tanggal terima dikosongkan). "Stok siap jual" menggabungkan asal untuk sayur dan ukuran yang sama. Aplikasi belum mencetak label kemasan, jadi asal tampil di tabel kemas dan riwayat stok.

@@ -2,8 +2,8 @@ import {db} from './db';
 import {writeAuditLog} from './engine';
 import {packingSiblings} from './packingSource';
 import {hasPermission,type Permission} from '@/domain/policies';
-import {isProduceStock,mayEditReceipt,postSupplierReceiptSchema,receiptUsableGrams,removeSupplierReceiptSchema,supplierReceiptSchema,type PostSupplierReceiptInput,type RemoveSupplierReceiptInput,type SupplierReceiptInput} from '@/domain/supplierReceipts';
-import type {StaffProfile,Supplier,SupplierReceipt} from '@/types/entities';
+import {isProduceStock,mayEditReceipt,sameProduceName,postSupplierReceiptSchema,receiptUsableGrams,removeSupplierReceiptSchema,supplierReceiptSchema,type PostSupplierReceiptInput,type RemoveSupplierReceiptInput,type SupplierReceiptInput} from '@/domain/supplierReceipts';
+import type {CropVariety,InventoryItem,StaffProfile,Supplier,SupplierReceipt} from '@/types/entities';
 import {generateCode,generateId} from '@/utils/id';
 import {getJakartaToday} from '@/utils/format';
 function need(actor:StaffProfile,p:Permission){if(!actor.isActive||actor.mustChangePassword||!hasPermission(actor.role,p,!!actor.financeDelegated,actor.permissionOverrides))throw Object.assign(new Error('Akses ditolak.'),{status:403});}
@@ -33,7 +33,15 @@ async function supplierFor(v:SupplierReceiptInput,actor:StaffProfile,stamp:strin
  const s:Supplier={id:generateId(),name:v.supplierName,isActive:true,createdAt:stamp,updatedAt:stamp};
  await db.suppliers.add(s);await writeAuditLog(actor,'CREATE_SUPPLIER','suppliers',s.id,'Pemasok '+s.name+' ditambahkan dari Sortasi & Pengemasan.');return s;
 }
-const sameRequest=(r:SupplierReceipt,v:SupplierReceiptInput,actor:StaffProfile)=>r.responsibleId===actor.id&&(v.supplierId===null||r.supplierId===v.supplierId)&&r.cropVarietyId===v.cropVarietyId&&r.receivedDate===v.receivedDate&&r.receivedGrams===v.receivedGrams&&r.rejectedGrams===v.rejectedGrams&&r.initialInventoryItemId===v.inventoryItemId&&(r.notes??'')===v.notes;
+/** Barang stok sayur dibuat dengan nama sayurannya bila belum ada, supaya petugas kemas tidak perlu ke Persediaan dulu. */
+async function stockFor(v:{inventoryItemId:string|null;createStock:boolean},crop:CropVariety,actor:StaffProfile,stamp:string):Promise<string|null>{
+ if(!v.createStock)return v.inventoryItemId;
+ const all=await db.inventoryItems.toArray(),same=all.find(i=>isProduceStock(i)&&sameProduceName(i.name,crop.varietyName));if(same)return same.id;
+ const skus=new Set(all.map(i=>i.sku));let n=1;while(skus.has(generateCode('SAYUR',n)))n++;
+ const item:InventoryItem={id:generateId(),sku:generateCode('SAYUR',n),name:crop.varietyName,category:'HASIL_PANEN',unit:'kg',openingBalance:0,currentStock:0,minStock:0,storageLocation:'',purchasePriceIdr:0,isActive:true,createdAt:stamp,updatedAt:stamp};
+ await db.inventoryItems.add(item);await writeAuditLog(actor,'CREATE_INVENTORY','inventory_items',item.id,item.sku+' '+item.name+' dibuat dari Sortasi & Pengemasan.');return item.id;
+}
+const sameRequest=(r:SupplierReceipt,v:SupplierReceiptInput,actor:StaffProfile)=>r.responsibleId===actor.id&&(v.supplierId===null||r.supplierId===v.supplierId)&&r.cropVarietyId===v.cropVarietyId&&r.receivedDate===v.receivedDate&&r.receivedGrams===v.receivedGrams&&r.rejectedGrams===v.rejectedGrams&&(v.createStock?!!r.initialInventoryItemId:r.initialInventoryItemId===v.inventoryItemId)&&(r.notes??'')===v.notes;
 export async function recordSupplierReceiptTx(input:SupplierReceiptInput,actor:StaffProfile):Promise<SupplierReceipt>{
  need(actor,'packing.manage');const v=supplierReceiptSchema.parse(input);
  return db.transaction('rw',tables(),async()=>{
@@ -41,12 +49,12 @@ export async function recordSupplierReceiptTx(input:SupplierReceiptInput,actor:S
   if(prior){if(sameRequest(prior,v,actor))return prior;throw new Error('Identitas pengiriman sudah digunakan.');}
   const deleted=await db.auditLogs.filter(a=>a.action==='REMOVE_SUPPLIER_RECEIPT').toArray();
   if(deleted.some(a=>a.entityId===v.requestId))throw new Error('Kiriman ini sudah dihapus. Gunakan formulir baru.');
-  if(!(await db.crops.get(v.cropVarietyId))?.isActive)throw new Error('Komoditas tidak aktif atau tidak ditemukan.');
-  const stamp=new Date().toISOString(),supplier=await supplierFor(v,actor,stamp);
-  if(v.inventoryItemId)await notFromPurchase(supplier.id,v.inventoryItemId,v.receivedDate);
+  const crop=await db.crops.get(v.cropVarietyId);if(!crop?.isActive)throw new Error('Komoditas tidak aktif atau tidak ditemukan.');
+  const stamp=new Date().toISOString(),supplier=await supplierFor(v,actor,stamp),itemId=await stockFor(v,crop,actor,stamp);
+  if(itemId)await notFromPurchase(supplier.id,itemId,v.receivedDate);
   const used=new Set([...(await db.supplierReceipts.toArray()).map(r=>r.receiptCode),...deleted.map(a=>a.summary.split(' ')[0])]);
   let n=used.size+1;while(used.has(generateCode('KRM',n,v.receivedDate)))n++;
-  const r:SupplierReceipt={id:v.requestId,receiptCode:generateCode('KRM',n,v.receivedDate),supplierId:supplier.id,cropVarietyId:v.cropVarietyId,receivedDate:v.receivedDate,receivedGrams:v.receivedGrams,rejectedGrams:v.rejectedGrams,initialInventoryItemId:v.inventoryItemId,inventoryItemId:v.inventoryItemId,inventoryPosted:!!v.inventoryItemId,responsibleId:actor.id,notes:v.notes||undefined,createdAt:stamp,updatedAt:stamp};
+  const r:SupplierReceipt={id:v.requestId,receiptCode:generateCode('KRM',n,v.receivedDate),supplierId:supplier.id,cropVarietyId:v.cropVarietyId,receivedDate:v.receivedDate,receivedGrams:v.receivedGrams,rejectedGrams:v.rejectedGrams,initialInventoryItemId:itemId,inventoryItemId:itemId,inventoryPosted:!!itemId,responsibleId:actor.id,notes:v.notes||undefined,createdAt:stamp,updatedAt:stamp};
   await db.supplierReceipts.add(r);
   if(r.inventoryItemId)await moveStock(r,'IN',r.receivedDate,'supplier-receipt-'+r.id,'Kiriman '+r.receiptCode+' dari '+supplier.name,actor,stamp);
   await writeAuditLog(actor,'RECORD_SUPPLIER_RECEIPT','supplier_receipts',r.id,r.receiptCode+' dari '+supplier.name+': '+r.receivedGrams+' g diterima, '+r.rejectedGrams+' g tidak layak jual; '+(r.inventoryPosted?'stok bertambah.':'stok belum bertambah.'));
@@ -66,8 +74,10 @@ export async function postSupplierReceiptStockTx(input:PostSupplierReceiptInput,
   const old=await checked(v.id,v.expectedUpdatedAt,actor);
   if(old.inventoryPosted)throw new Error('Kiriman ini sudah masuk stok.');
   if(!receiptUsableGrams(old))throw new Error('Tidak ada berat layak jual untuk ditambahkan ke stok.');
-  await notFromPurchase(old.supplierId,v.inventoryItemId,old.receivedDate);
-  const stamp=after(old.updatedAt),r:SupplierReceipt={...old,inventoryItemId:v.inventoryItemId,inventoryPosted:true,updatedAt:stamp};
+  const stamp=after(old.updatedAt),crop=await db.crops.get(old.cropVarietyId);if(!crop)throw new Error('Komoditas tidak ditemukan.');
+  const itemId=await stockFor(v,crop,actor,stamp);if(!itemId)throw new Error('Pilih barang stok.');
+  await notFromPurchase(old.supplierId,itemId,old.receivedDate);
+  const r:SupplierReceipt={...old,inventoryItemId:itemId,inventoryPosted:true,updatedAt:stamp};
   await moveStock(r,'IN',getJakartaToday(),'supplier-receipt-'+r.id,'Kiriman '+r.receiptCode+' tanggal '+r.receivedDate,actor,stamp);
   await db.supplierReceipts.put(r);await writeAuditLog(actor,'POST_SUPPLIER_RECEIPT','supplier_receipts',r.id,r.receiptCode+' ditambahkan ke stok.');
   return r;

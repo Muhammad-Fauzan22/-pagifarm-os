@@ -17,7 +17,7 @@ import {getJakartaToday} from '@/utils/format';
 const app=vi.hoisted(()=>({currentUser:{id:'qa',fullName:'QA',isActive:true,role:'OWNER'},can:()=>true,notify:vi.fn(),isOnline:true,dataMode:'demo'}));
 vi.mock('@/app/providers/AppContext',()=>({useApp:()=>app}));vi.setConfig({testTimeout:60000});
 const owner=app.currentUser as unknown as StaffProfile,operator={...owner,id:'op',role:'OPERATOR'} as StaffProfile,today=getJakartaToday(),stamp='2026-12-01T00:00:00.000Z';
-const input=(o:Partial<SupplierReceiptInput>={}):SupplierReceiptInput=>({requestId:crypto.randomUUID(),supplierId:'grady',supplierName:'',cropVarietyId:'pakcoy',receivedDate:today,receivedGrams:10000,rejectedGrams:500,inventoryItemId:'stok',notes:'',...o});
+const input=(o:Partial<SupplierReceiptInput>={}):SupplierReceiptInput=>({requestId:crypto.randomUUID(),supplierId:'grady',supplierName:'',cropVarietyId:'pakcoy',receivedDate:today,receivedGrams:10000,rejectedGrams:500,inventoryItemId:'stok',createStock:false,notes:'',...o});
 const pack=(supplierReceiptId:string,count:number,actor=owner)=>createPackingBatchTx({supplierReceiptId,cropVarietyId:'x',packingDate:today,availableInputGrams:0,packSizeGrams:250,packCount:count,packedWeightGrams:0,remainingWeightGrams:0,lossWeightGrams:0,responsibleId:actor.id},actor);
 const stock=async()=>(await db.inventoryItems.get('stok'))!.currentStock;
 beforeEach(async()=>{
@@ -66,10 +66,15 @@ it('stok tidak bertambah dua kali lewat Pembelian, dari arah mana pun',async()=>
 });
 it('kiriman tanpa stok bisa ditambahkan ke stok belakangan, sekali saja',async()=>{
  const r=await recordSupplierReceiptTx(input({inventoryItemId:null}),operator);expect(await stock()).toBe(0);
- await expect(postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:r.updatedAt,inventoryItemId:'stok'},{...operator,id:'lain'})).rejects.toMatchObject({status:403});
- const next=await postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:r.updatedAt,inventoryItemId:'stok'},operator);expect(await stock()).toBe(9.5);
- await expect(postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:next.updatedAt,inventoryItemId:'stok'},operator)).rejects.toThrow('sudah masuk stok');
+ await expect(postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:r.updatedAt,inventoryItemId:'stok',createStock:false},{...operator,id:'lain'})).rejects.toMatchObject({status:403});
+ const next=await postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:r.updatedAt,inventoryItemId:'stok',createStock:false},operator);expect(await stock()).toBe(9.5);
+ await expect(postSupplierReceiptStockTx({id:r.id,expectedUpdatedAt:next.updatedAt,inventoryItemId:'stok',createStock:false},operator)).rejects.toThrow('sudah masuk stok');
  const m=(await db.inventoryMovements.toArray())[0];expect(movementLabel(m)).toBe('Kiriman pemasok');expect(cancelBlocked(m)).toMatchObject({to:'/pengemasan'});
+});
+it('barang stok dibuat sekali bila belum ada, juga saat menyusul',async()=>{
+ await db.inventoryItems.clear();const v=input({inventoryItemId:null,createStock:true}),r=await recordSupplierReceiptTx(v,operator);expect((await recordSupplierReceiptTx(v,operator)).id).toBe(r.id);
+ const later=await recordSupplierReceiptTx(input({inventoryItemId:null,receivedGrams:1500}),operator);await postSupplierReceiptStockTx({id:later.id,expectedUpdatedAt:later.updatedAt,inventoryItemId:null,createStock:true},operator);
+ expect(await db.inventoryItems.toArray()).toMatchObject([{name:'Pakcoy',unit:'kg',category:'HASIL_PANEN',currentStock:10.5}]);expect(suggestProduceStock('Bayam',await db.inventoryItems.toArray())).toBe('+');
 });
 it('menolak akses, tanggal mendatang, berat mustahil, dan asal ganda',async()=>{
  await expect(recordSupplierReceiptTx(input(),{...owner,role:'MARKETING'} as StaffProfile)).rejects.toMatchObject({status:403});

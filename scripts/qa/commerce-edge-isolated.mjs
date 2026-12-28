@@ -77,7 +77,7 @@ try{
  console.log('PASS compiled Edge supplier reversal and role-filtered snapshot; no real credentials, network or DB');
  // Sayur kiriman pemasok dicatat petugas kemas, lalu dikemas dari kiriman itu.
  payload.suppliers[0].phone='0800';const baseStock=payload.inventoryItems[0].currentStock,other={...payload.inventoryItems[0],id:'stock-2',sku:'QA2',currentStock:0};payload.inventoryItems.push(other);
- const got={requestId:randomUUID(),supplierId:'supplier',supplierName:'',cropVarietyId:'crop',receivedDate:today,receivedGrams:3000,rejectedGrams:500,inventoryItemId:'stock-2',notes:''},seenBy=version;
+ const got={requestId:randomUUID(),supplierId:'supplier',supplierName:'',cropVarietyId:'crop',receivedDate:today,receivedGrams:3000,rejectedGrams:500,inventoryItemId:'stock-2',createStock:false,notes:''},seenBy=version;
  await req('recordSupplierReceiptTx',[got],'unknown',version,401);await req('recordSupplierReceiptTx',[{...got,receivedGrams:0}],'qa-op',version,400);
  const sent1=await req('recordSupplierReceiptTx',[got],'qa-op');await req('recordSupplierReceiptTx',[got],'qa-op',seenBy);
  assert.equal(payload.supplierReceipts.length,1);assert.equal(payload.inventoryItems.find(i=>i.id==='stock-2').currentStock,2.5);assert.equal(payload.inventoryItems[0].currentStock,baseStock);
