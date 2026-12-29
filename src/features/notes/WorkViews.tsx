@@ -1,3 +1,4 @@
+import { columns, byGroup } from '@/domain/workPreferences';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 import { STAGES } from '@/domain/noteCard';
@@ -106,8 +107,10 @@ function Calendar({ items, today, pick }: Props) {
     </div>
   );
 }
-export function WorkViews({ items, today, pick, view }: { view: (typeof views)[number] } & Props) {
-  const [week, setWeek] = useState(monday(today));
+export function WorkViews({ items, today, pick, hidden, view }: { hidden:string[];view: (typeof views)[number] } & Props) {
+  const [group,setGroup]=useState<'person'|'stage'|'kind'|'due'>('stage')
+ const visible=columns.filter(c=>!hidden.includes(c))
+ const [week, setWeek] = useState(monday(today));
   const list = (entries: Entry[]) => <EntryList items={entries} today={today} pick={pick} />;
   const missing = items.filter((e) => !e.due);
   const undated = missing.length ? (
@@ -188,10 +191,10 @@ export function WorkViews({ items, today, pick, view }: { view: (typeof views)[n
   if (view === 'Tabel')
     return (
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[590px] text-left text-sm">
+        <table className="w-full min-w-[200px] text-left text-sm">
           <thead>
             <tr>
-              {['Pekerjaan', 'Sumber', 'Penulis / pelaksana', 'Status', 'Tenggat'].map((s) => (
+              {['Pekerjaan', ...visible].map((s) => (
                 <th className="p-2" key={s}>
                   {s}
                 </th>
@@ -209,10 +212,7 @@ export function WorkViews({ items, today, pick, view }: { view: (typeof views)[n
                     {e.title}
                   </button>
                 </td>
-                <td>{e.kind}</td>
-                <td>{e.person}</td>
-                <td>{e.stage}</td>
-                <td>{e.due ? formatDateShort(e.due) : '—'}</td>
+                {visible.map(c=><td className="whitespace-nowrap px-2" key={c}>{c==='Sumber'?e.kind:c==='Penulis / pelaksana'?e.person:c==='Status'?e.stage:c==='Tenggat'?(e.due?formatDateShort(e.due):'—'):e.steps?.total?e.steps.done+'/'+e.steps.total:'—'}</td>)}
               </tr>
             ))}
           </tbody>
@@ -227,12 +227,13 @@ export function WorkViews({ items, today, pick, view }: { view: (typeof views)[n
         <h3 className="font-semibold">
           {total} item · {late.length} terlambat
         </h3>
-        {STAGES.map((s) => {
-          const entries = items.filter((e) => e.stage === s);
+        <label className="block">Kelompokkan menurut<select className={control+' ml-1'} value={group} onChange={e=>setGroup(e.target.value as typeof group)}>
+ <option value="stage">Status</option><option value="kind">Sumber</option><option value="person">Penulis / pelaksana</option><option value="due">Tenggat</option></select></label>
+ {byGroup(items,group).map(([s,entries])=>{
           return (
             <details key={s} className="rounded-input bg-canvas p-3">
               <summary className="cursor-pointer">
-                {s} · {entries.length}{' '}
+                {s} · {entries.length} item {group!=='stage'&&' · '+entries.filter(e=>e.stage===STAGES[2]).length+' selesai'}
                 <progress
                   aria-label={s}
                   className="mt-2 block h-2 w-full accent-forest"

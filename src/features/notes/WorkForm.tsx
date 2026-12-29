@@ -1,16 +1,22 @@
 import { useState } from 'react';
+import { blueprint, choices, cleanBlueprint, type Blueprint } from '@/domain/workPreferences';
+import { useApp } from '@/app/providers/AppContext';
 import { Button, Input, Select } from '@/components/ui';
 import { shift, templates } from '@/domain/workspace';
 import type { NoteColor } from '@/domain/notebook';
 import { BODY_LIMIT } from '@/domain/noteCard';
 import { hint } from './WorkViews';
 export type Seed = { title: string; body: string; due: string; color?: NoteColor; pinned?: boolean };
-export function WorkForm({ today, create }: { today: string; create: (s: Seed) => void }) {
-  const [index, setIndex] = useState(0),
-    template = templates[index];
-  const [fields, setFields] = useState(() =>
-    template.fields.map((label) => ({ label, value: '', type: 'text' })),
-  );
+export function WorkForm({ today, storageKey, create }: { storageKey:string;today: string; create: (s: Seed) => void }) {
+  const {notify}=useApp()
+ const [personal,setPersonal]=useState<Blueprint[]>(()=>{
+  try{const data:unknown=JSON.parse(localStorage.getItem(storageKey)??'[]');return Array.isArray(data)?data.filter(blueprint).map(cleanBlueprint).slice(0,12):[]}catch{return []}
+ })
+ const blank=(label:string)=>({label,type:'text',choices:'',required:false})
+ const defaults:Blueprint[]=templates.map(t=>({...t,fields:t.fields.map(blank),offset:'',rule:''}))
+ const catalog=[...defaults,...personal]
+ const [index,setIndex]=useState(0),template=catalog[index]
+ const [fields,setFields]=useState(()=>template.fields.map(f=>({...f,value:''})))
   const [title, setTitle] = useState(template.title),
     [step, setStep] = useState(''),
     [steps, setSteps] = useState(template.steps),
@@ -29,19 +35,35 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
     color: rule === 'warn' ? 'kuning' : 'putih',
   };
   const pick = (n: number) => {
-    const t = templates[n];
+    const t = catalog[n];
     setIndex(n);
     setTitle(t.title);
     setSteps(t.steps);
     setStep('');
-    setFields(t.fields.map((label) => ({ label, value: '', type: 'text' })));
+    setFields(t.fields.map(f=>({...f,value:''})));setOffset(t.offset);setRule(t.rule);
   };
-  return (
+  const definition=cleanBlueprint({title,fields,steps,rule,offset})
+ const ready=blueprint(definition)
+ function persist(next:Blueprint[]){
+  try{localStorage.setItem(storageKey,JSON.stringify(next));setPersonal(next);return true}
+  catch{notify('Templat belum disimpan. Periksa penyimpanan perangkat.','error');return false}
+ }
+ function saveTemplate(){
+  if(!ready||step.trim())return
+  const same=personal.findIndex(t=>t.title.toLowerCase()===definition.title.toLowerCase())
+  if(same===-1&&personal.length>=12){notify('Maksimal 12 templat pada perangkat ini.','error');return}
+  if(same!==-1&&!window.confirm('Perbarui templat pribadi “'+personal[same].title+'” di perangkat ini?'))return
+  const next=same===-1?[...personal,definition]:personal.map((v,i)=>i===same?definition:v)
+  if(persist(next)){
+   setIndex(defaults.length+(same===-1?next.length-1:same));notify('Struktur templat tersimpan tanpa jawaban.')
+  }
+ }
+ return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        create(seed);
+        if(ready&&!step.trim()&&seed.body.length<=BODY_LIMIT)create(seed);
       }}
     >
       <p className={hint}>
@@ -51,8 +73,8 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
       <Select
         label="Templat kebun"
         value={String(index)}
-        options={templates.map((t, i) => ({ label: t.title, value: String(i) }))}
-        onChange={(e) => pick(Number(e.target.value))}
+        options={catalog.map((t, i) => ({ label: (i>=defaults.length?'Pribadi · ':'')+t.title, value: String(i) }))}
+        onChange={(e) => {if(!fields.some(f=>f.value.trim())&&!step.trim()&&JSON.stringify(cleanBlueprint(template))===JSON.stringify(definition)||window.confirm('Ganti templat dan kosongkan isian saat ini?'))pick(Number(e.target.value))}}
       />
       <Input
         label="Nama pekerjaan"
@@ -79,18 +101,18 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
             options={[
               { value: 'text', label: 'Teks' },
               { value: 'number', label: 'Angka' },
-              { value: 'date', label: 'Tanggal' },
+              { value: 'date', label: 'Tanggal' },{value:'choice',label:'Pilihan'},
             ]}
             onChange={(e) => update(i, { type: e.target.value, value: '' })}
           />
-          <Input
-            label={f.label || 'Nilai'}
+          {f.type==='choice'?<Select label={f.label||'Nilai'} required={f.required} value={f.value} onChange={e=>update(i,{value:e.target.value})} options={[{value:'',label:'Pilih…'},...choices(f.choices).map(x=>({label:x,value:x}))]}/>:<Input
+            required={f.required} label={f.label || 'Nilai'}
             type={f.type}
             maxLength={300}
             step={f.type === 'number' ? 'any' : undefined}
             value={f.value}
             onChange={(e) => update(i, { value: e.target.value })}
-          />
+          />}
           <Button
             variant="ghost"
             aria-label={'Hapus kolom ' + (i + 1)}
@@ -98,13 +120,16 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
           >
             Hapus
           </Button>
+ <div className="col-span-full flex flex-wrap items-center gap-3">
+ <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={f.required} onChange={e=>update(i,{required:e.target.checked})}/>Wajib diisi</label>
+ {f.type==='choice'&&<div className="min-w-0 flex-1 basis-48"><Input label={'Pilihan kolom '+(i+1)} placeholder="Baik | Perlu diperiksa" hint="Pisahkan dua pilihan atau lebih dengan tanda |" maxLength={300} value={f.choices} onChange={e=>update(i,{choices:e.target.value,value:''})}/></div>}</div>
         </div>
       ))}
       <Button
         variant="outline"
         size="sm"
         disabled={fields.length >= 12}
-        onClick={() => setFields([...fields, { label: '', value: '', type: 'text' }])}
+        onClick={() => setFields([...fields, {...blank(''),value:''}])}
       >
         + Kolom
       </Button>
@@ -134,7 +159,7 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
         <Button
           size="sm"
           variant="outline"
-          disabled={!step.trim()}
+          disabled={!step.trim()||steps.length>=30}
           onClick={() => {
             setSteps([...steps, step]);
             setStep('');
@@ -166,12 +191,19 @@ export function WorkForm({ today, create }: { today: string; create: (s: Seed) =
           ]}
         />
       </div>
-      {seed.body.length > BODY_LIMIT && <p role="alert">Kurangi isi sampai di bawah 4.000 karakter.</p>}
+      <div className="rounded-input border border-line p-3">
+ <p className={hint}>Templat pribadi menyimpan nama pekerjaan, kolom, pilihan, langkah dan aturan pada perangkat ini. Jawaban tidak ikut. Hindari informasi pribadi dalam struktur.</p>
+ <div className="mt-2 flex flex-wrap gap-2">
+ <Button size="sm" variant="outline" disabled={!ready||!!step.trim()} onClick={saveTemplate}>Simpan templat pribadi</Button>
+ {index>=defaults.length&&<Button size="sm" variant="ghost" onClick={()=>{if(window.confirm('Lupakan templat pribadi ini? Kartu yang pernah dibuat tetap tersimpan.')&&persist(personal.filter(t=>t!==template)))setIndex(defaults.length-1)}}>Lupakan templat</Button>}
+ </div></div>
+ {!ready&&<p role="alert">Isi nama pekerjaan dan setiap langkah. Gunakan nama kolom berbeda dan setidaknya dua opsi untuk kolom pilihan.</p>}
+ {seed.body.length > BODY_LIMIT && <p role="alert">Kurangi isi sampai di bawah 4.000 karakter.</p>}
       {!!step.trim() && <p className={hint}>Tekan Tambah langkah untuk memasukkannya.</p>}
       <Button
         type="submit"
         disabled={
-          !!step.trim() || !title.trim() || seed.body.length > BODY_LIMIT || fields.some((f) => !f.label.trim())
+          !ready||!!step.trim() || !title.trim() || seed.body.length > BODY_LIMIT || fields.some((f) => !f.label.trim())
         }
       >
         Periksa kartu

@@ -159,3 +159,7 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Cabang `chatgpt/ruang-kerja` berangkat dari `chatgpt/catatan-papan` (1c3bf5d). Catatan dan Hari kerja tetap di tempatnya. Buka tab Ruang kerja atau cari Ruang kerja lewat Ctrl/Cmd + K.
 - Enam bagian tambahan memakai data yang sudah ada. Catatan disimpan lewat saveWorkrow, tugas tetap dibuka di Tugas Tim. Tidak ada migrasi maupun perubahan peran. Preferensi dan target mingguan disimpan per akun di perangkat.
 - Lihat `docs/ruang-kerja.md` dan `tests/unit/workspace.test.ts`. Uji memakai data demo. Sinkronisasi dua perangkat dengan akun produksi belum diuji.
+
+## 29 Desember 2026 · Ruang kerja harian
+
+Cabang chatgpt/ruang-harian berdasarkan chatgpt/ruang-kerja (a1c502f). Akses tambahan di bawah navigasi, pencarian pekerjaan, daftar dari beberapa item, filter dan kolom tersimpan, urutan blok, templat pribadi serta target antarpekan. Lihat docs/ruang-kerja.md dan tests/unit/workPreferences.test.ts. Tanpa migrasi, perubahan API, versi aplikasi atau landing page. Uji dengan data simulasi. Hak server dan sinkronisasi multi-perangkat belum diuji dengan akun produksi.

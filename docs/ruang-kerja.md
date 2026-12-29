@@ -46,3 +46,18 @@ Berikut pemetaan yang dipakai untuk pemeliharaan. Implementasi ada di src/domain
 - Target menghitung jumlah item selesai di antara semua item terlihat yang jatuh tempo pekan ini. Angka ini bukan ukuran kinerja individu atau waktu penyelesaian.
 - Kolom catat cepat membaca perintah tanggal secara lokal. Tidak ada permintaan ke penyedia AI. Perintah /minggu-depan menambahkan tujuh hari. Formulir belum tersimpan bila pengguna meninggalkan halaman sebelum menekan Simpan.
 - Hak akses, pengingat, pengulangan tugas, laporan dan riwayat tetap memakai modul asli. Tidak ada pengiriman pesan atau pencatatan stok, kas dan panen otomatis dari kartu.
+
+## Pekerjaan harian · 29 Desember 2026
+
+Menu lama tetap di tempat semula. Di bagian paling bawah menu komputer atau **Lainnya** pada HP, buka **Ruang kerja** untuk memilih bagian secara langsung. Akses mengikuti izin Catatan. Cara lama **Catatan → Ruang kerja** tetap tersedia.
+
+| Bagian | Uji dengan data contoh | Batas |
+|---|---|---|
+| Pintasan | Buka Formulir dari bagian Ruang kerja di menu samping. Beri bintang pada menu yang sering dipakai. | Menu mengikuti izin pengguna saat ini. |
+| Kotak masuk | Ketik “Cek pompa /jumat” di Catat cepat dan periksa tanggalnya. Nama hari menunjuk kemunculan berikutnya. Bisa juga /lusa. Coba Ctrl atau ⌘ + K dan cari “Pekerjaan besok”, “Pekerjaan terlambat”, “Catatan dengan lampiran”, “Pekerjaan saya pekan ini” atau “Catatan dengan langkah terbuka”. | Pencarian menggunakan perintah lokal, belum terhubung ke model AI. “Milik saya” mencakup catatan yang ditulis sendiri dan tugas yang diterima. |
+| Tampilan | Di Tabel buka Filter dan urutan. Pilih Catatan, rentang tenggat, dan kolom Progres. Beri nama, simpan lalu pilih lagi sesudah memuat ulang. Gunakan Ringkasan untuk mengelompokkan hasil. | Maksimal 15 tampilan per akun di perangkat. Kata pencarian tidak ikut tersimpan. Nilai “Pekan ini” dihitung ulang saat dibuka. Filter lampiran dan langkah hanya membaca kartu Catatan. |
+| Detail | Pilih beberapa pekerjaan dari Tampilan untuk membuat satu daftar tindak lanjut. Buka editor, perluas Blok tulisan dan aturan, pilih satu baris, naikkan atau turunkan. | Maksimal 20 judul dan tenggat. Draf pribadi harus ditinjau. Tidak ada perubahan pada sumber. Satu baris merupakan satu blok. |
+| Formulir | Buat kolom Pilihan dengan opsi “Normal &#124; Perlu dicek”, aktifkan Wajib diisi. Pilih aturan tenggat dan simpan templat pribadi. Buka lagi dan pastikan nilai kosong. | Maksimal 12 templat per akun di perangkat, 12 kolom dan 30 langkah per templat. Jangan mencantumkan informasi rahasia dalam struktur. Nilai kartu disimpan sebagai teks biasa lewat alur Catatan. |
+| Rencana | Bandingkan pekan ini dan berikutnya. Isi target masing-masing lalu periksa hasilnya. Di Tampilan → Ringkasan, kelompokkan menurut status, sumber, penulis atau pelaksana, dan tanggal tenggat. | Pengelompokan orang memakai nama tampilan. Nama sama bisa bergabung. Pengaturan akses, riwayat dan laporan tetap di modul asal sesuai izin. |
+
+Penyimpanan lokal hanya untuk preferensi dan templat pribadi. Menghapus data browser dapat menghilangkannya. Template dan filter tidak memindahkan kartu, data stok atau uang. Belum ada aturan otomatis lintas modul atau penjadwalan latar belakang.
