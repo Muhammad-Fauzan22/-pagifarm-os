@@ -1,3 +1,6 @@
+import { MakeList } from './MakeList';
+import { filters, conditions, columns, extra, isLens, periods, range, sections, sorts, type Lens } from '@/domain/workPreferences';
+import { parseLines } from '@/domain/notebook';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -83,37 +86,52 @@ export function Workspace({
       ),
     };
   }, [user.id, user.role, tasksOk, manage]);
-  const base = 'pf-work-1-' + user.id,
-    week = monday(today);
+  const base = 'pf-work-1-' + user.id;
+  const [weekOffset,setWeekOffset]=useState(0), week=shift(monday(today),weekOffset*7);
   const store = (suffix: string, value: unknown) => {
     try {
-      localStorage.setItem(base + suffix, JSON.stringify(value));
+      localStorage.setItem(base + suffix, JSON.stringify(value));return true;
     } catch {
-      notify('Pilihan hanya berlaku selama halaman ini terbuka.', 'error');
+      notify('Pilihan hanya berlaku selama halaman ini terbuka.', 'error');return false;
     }
   };
   const [stars, setStars] = useState<string[]>(() => {
     const v = preference(base + 'stars', []);
     return Array.isArray(v) ? v : [];
   });
-  const [goal, setGoal] = useState(() => String(Number(preference(base + week, 0)) || ''));
-  const [section, setSection] = useState(
-    initial === 'form' ? 4 : initial === 'lihat' ? 2 : initial === 'rencana' ? 5 : 1,
+  const readGoal=(w:string)=>String(Number(preference(base+w,0))||'')
+ const [goal,setGoal]=useState(()=>readGoal(week))
+ const changeWeek=(offset:number)=>{setWeekOffset(offset);setGoal(readGoal(shift(monday(today),offset*7)))}
+ const shortcut=filters.find(x=>initial===x.key)
+ const [period,setPeriod]=useState<string>(shortcut?.period??periods[0]),[after,setAfter]=useState(''),[before,setBefore]=useState(''),[condition,setCondition]=useState<string>(shortcut?.condition??conditions[0])
+ const [hidden,setHidden]=useState<string[]>(['Progres']),[label,setLabel]=useState('')
+ const [saved,setSaved]=useState<Lens[]>(()=>{const rows=preference<unknown>(base+'saved',[]);return Array.isArray(rows)?rows.filter(isLens).slice(0,15):[]})
+
+ const [section, setSection] = useState(
+    shortcut?2:sections.some(x=>x===initial)?sections.findIndex(x=>x===initial):1,
   );
   const [view, setView] = useState<(typeof views)[number]>(
-      () => views.find((x) => x === preference(base + 'view', '')) ?? 'Papan',
+      () => shortcut ? 'Daftar' : views.find((x) => x === preference(base + 'view', '')) ?? 'Papan',
     ),
     [key, setKey] = useState(''),
     [back, setBack] = useState(1);
   const [formKey, setFormKey] = useState(0);
   const [query, setQuery] = useState(''),
-    [kind, setKind] = useState(''),
-    [status, setStatus] = useState(''),
+    [kind, setKind] = useState(shortcut?.kind??''),
+    [status, setStatus] = useState(shortcut?.status??''),
     [sort, setSort] = useState('Tenggat terdekat'),
     [quick, setQuick] = useState('');
   const [find, setFind] = useState(''),
     [detailFind, setDetailFind] = useState('');
-  if (!source) return <LoadingState />;
+  const bounds=range(period,today,after,before)
+ const invalid=!!(bounds[0]&&bounds[1]&&bounds[0]>bounds[1])
+ const recall=(v:Lens)=>{setView(v.view);store('view',v.view);setQuery('');setStatus(v.status);setKind(v.kind);setSort(v.sort);setHidden(v.hidden);setPeriod(v.period);setAfter(v.after);setBefore(v.before);setCondition(v.condition)}
+ const remember=()=>{
+  const v={name:label.trim(),view,kind,status,sort,period,condition,hidden,after:bounds[0]&&period==='Rentang tanggal'?after:'',before:period==='Rentang tanggal'?before:''}
+  if(!isLens(v)||saved.length>=15||saved.some(x=>x.name.toLowerCase()===v.name.toLowerCase())){notify('Pilih nama berbeda dan periksa rentang tanggal. Maksimal 15 tampilan.','error');return}
+  const next=[...saved,v];setSaved(next);setLabel('');if(store('saved',next))notify('Tampilan disimpan di perangkat ini.')
+ }
+ if (!source) return <LoadingState />;
   const { staff, tasks, alerts, agenda } = source;
   const person = (id: unknown) =>
     id === user.id ? 'Saya' : (staff.find((s) => s.id === id)?.fullName ?? 'Anggota tim');
@@ -127,7 +145,7 @@ export function Workspace({
         due: i.data.due,
         stage: i.data.stage,
         person: person(i.row.values.by),
-        summary: i.data.body,
+        summary: i.data.body,attached: !!i.data.links.length,steps:progress(i.data.body),
         scope: i.row.values.shared === 1 ? 'Tim' : 'Pribadi',
         pin: i.row.values.pinned === 1,
         own: i.row.values.by === user.id,
@@ -170,7 +188,7 @@ export function Workspace({
       )}
     </>
   );
-  const shown = all.filter((e) => matches(e, query, kind, status, today));
+  const shown = all.filter((e) => !invalid && matches(e, query, kind, status, today)&&extra(e,bounds,condition));
   if (sort === 'A–Z') shown.sort((a, b) => a.title.localeCompare(b.title, 'id'));
   if (sort === 'Terbaru') shown.sort((a, b) => b.from.localeCompare(a.from));
   const late = all.filter((e) => overdue(e, today)),
@@ -303,7 +321,7 @@ export function Workspace({
               <p className={hint}>
                 {prompt.due
                   ? 'Tenggat ' + formatDateShort(prompt.due) + '.'
-                  : 'Akhiri dengan /hari-ini, /besok, atau /minggu-depan.'}{' '}
+                  : 'Akhiri dengan /hari-ini, /besok, /lusa, /minggu-depan atau nama hari berikutnya seperti /senin.'}{' '}
                 Pribadi sampai Anda memilih berbagi.
               </p>
             </form>
@@ -385,7 +403,12 @@ export function Workspace({
                 </button>
               ))}
             </div>
-            <div className="grid gap-2 lg:grid-cols-[1fr_2fr]">
+            <div className="flex flex-wrap items-center gap-2">
+ {saved.filter(s=>tasksOk||s.kind!=='Tugas').map(s=><div key={s.name} className="flex min-w-0 max-w-full items-center rounded-input border border-line">
+ <button type="button" className="min-h-11 truncate px-3 text-sm font-medium text-forest" onClick={()=>recall(s)}>{s.name}</button>
+ <button type="button" className="min-h-11 px-3 text-ink-secondary" aria-label={'Lupakan tampilan '+s.name} onClick={()=>{if(window.confirm('Lupakan tampilan “'+s.name+'” di perangkat ini? Pekerjaan tetap tersimpan.')){const next=saved.filter(x=>x!==s);setSaved(next);store('saved',next)}}}>×</button></div>)}
+ </div>
+ <div className="grid gap-2 lg:grid-cols-[1fr_2fr]">
               <input
                 className={control}
                 aria-label="Cari pekerjaan"
@@ -396,7 +419,7 @@ export function Workspace({
               />
               <details className="rounded-input border border-line px-3">
                 <summary className="cursor-pointer py-3 font-medium text-forest">
-                  Filter dan urutan{kind || status || sort !== 'Tenggat terdekat' ? ' · aktif' : ''}
+                  Filter dan urutan{kind || status || sort !== sorts[0]||period!==periods[0]||condition!==conditions[0] ? ' · aktif' : ''}
                 </summary>
                 <div className="grid gap-2 pb-3 sm:grid-cols-2 xl:grid-cols-3">
                   <select
@@ -423,12 +446,24 @@ export function Workspace({
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
                   >
-                    {options(['Tenggat terdekat', 'Terbaru', 'A–Z'])}
+                    {options(sorts)}
                   </select>
+ <select className={control} aria-label="Periode tenggat" value={period} onChange={e=>setPeriod(e.target.value)}>{options(periods)}</select>
+ <select className={control} aria-label="Isi pekerjaan" value={condition} onChange={e=>setCondition(e.target.value)}>{options(conditions)}</select>
+ {period==='Rentang tanggal'&&<div className="col-span-full grid min-w-0 gap-2 sm:grid-cols-2">
+ <label className="min-w-0">Dari tanggal<input type="date" className={control+' block w-full'} value={after} onChange={e=>setAfter(e.target.value)}/></label>
+ <label className="min-w-0">Sampai tanggal<input type="date" className={control+' block w-full'} value={before} onChange={e=>setBefore(e.target.value)}/></label>
+ {invalid&&<p role="alert">Tanggal akhir harus sama dengan atau sesudah tanggal awal.</p>}</div>}
+ {view==='Tabel'&&<fieldset className="col-span-full"><legend className="font-semibold">Kolom tabel</legend><div className="flex flex-wrap gap-3">{columns.map(c=><label key={c} className="flex min-h-10 items-center gap-1"><input type="checkbox" checked={!hidden.includes(c)} onChange={e=>setHidden(e.target.checked?hidden.filter(k=>k!==c):[...hidden,c])}/>{c}</label>)}</div></fieldset>}
+ <div className="col-span-full space-y-2 border-t border-line pt-3">
+ <div className="flex flex-wrap gap-2"><input className={control+' w-full sm:w-auto sm:flex-1'} aria-label="Nama tampilan" placeholder="Misalnya, pekerjaan pekan ini" maxLength={40} value={label} onChange={e=>setLabel(e.target.value)}/>
+ <Button size="sm" variant="outline" disabled={!label.trim()||invalid} onClick={remember}>Simpan tampilan</Button></div>
+ <p className={hint}>Menyimpan bentuk, filter, kolom dan urutan untuk akun ini di perangkat ini. Kata pencarian tidak disimpan.</p></div>
                 </div>
               </details>
             </div>
-            <div className="flex items-center justify-between">
+            {(kind||status||period!==periods[0]||condition!==conditions[0])&&<p className={hint}>{[kind,status,period!==periods[0]?period:'',condition!==conditions[0]?condition:''].filter(Boolean).join(' · ')}</p>}
+ <div className="flex items-center justify-between">
               <span className={hint}>
                 {shown.length} dari {all.length} item
               </span>
@@ -439,14 +474,16 @@ export function Workspace({
                   setQuery('');
                   setKind('');
                   setStatus('');
-                  setSort('Tenggat terdekat');
+                  setSort(sorts[0]);setPeriod(periods[0]);setCondition(conditions[0]);setAfter('');setBefore('');setHidden(['Progres']);
                 }}
               >
                 Atur ulang
               </Button>
             </div>
             {shown.length ? (
-              <WorkViews items={shown} today={today} view={view} pick={pick} />
+              <>
+ <MakeList key={JSON.stringify([query,kind,status,period,condition,after,before])} rows={shown} create={create}/>
+ <WorkViews hidden={hidden} items={shown} today={today} view={view} pick={pick} /></>
             ) : (
               <p>Tidak ada item yang cocok.</p>
             )}
@@ -468,7 +505,7 @@ export function Workspace({
                   <progress value={steps.done} max={steps.total} className="accent-forest" />
                 </p>
               )}
-              <p className="whitespace-pre-wrap">{picked.summary}</p>
+              <div className="space-y-1 whitespace-pre-wrap">{parseLines(picked.summary).map((l,i)=>l.check?<div key={i} className={'flex gap-2 '+(l.done?'text-ink-secondary line-through':'')}><span aria-label={l.done?'Sudah':'Belum'}>{l.done?'☑':'☐'}</span>{l.text}</div>:l.text.startsWith('## ')?<h4 key={i} className="pt-2 font-bold">{l.text.slice(3)}</h4>:l.text==='────────'?<hr key={i} className="border-line"/>:<p key={i}>{l.text||' '}</p>)}</div>
               {card && <NoteLinks links={card.data.links} />}
               <div className="flex flex-wrap gap-2">
                 <Button onClick={picked.go}>{card ? 'Edit kartu' : 'Buka tugas'}</Button>
@@ -517,15 +554,21 @@ export function Workspace({
             </>
           ))}
         <div hidden={section !== 4}>
-          <WorkForm key={formKey} create={(s) => create(s, () => setFormKey((k) => k + 1))} today={today} />
+          <WorkForm storageKey={base+'templates'} key={formKey} create={(s) => create(s, () => setFormKey((k) => k + 1))} today={today} />
         </div>
         {section === 5 && (
           <>
             <h3 className="font-semibold">
               Pekan {formatDateShort(week)} – {formatDateShort(shift(week, 6))}
-            </h3>
+ </h3>
+ <div className="flex flex-wrap gap-2">
+ <Button size="sm" variant="outline" onClick={()=>changeWeek(weekOffset-1)}>Pekan sebelumnya</Button>
+ <Button size="sm" variant="ghost" disabled={!weekOffset} onClick={()=>changeWeek(0)}>Pekan ini</Button>
+ <Button size="sm" variant="outline" onClick={()=>changeWeek(weekOffset+1)}>Pekan berikutnya</Button>
+ </div>
+ <div className="grid grid-cols-3 gap-2">{STAGES.map(stage=><div key={stage} className="rounded-input bg-canvas p-2 text-xs"><b className="block text-lg">{roll.filter(x=>x.stage===stage).length}</b>{stage}</div>)}</div>
             <p>
-              {done} dari {roll.length} pekerjaan dengan tenggat pekan ini sudah selesai.
+              {done} dari {roll.length} pekerjaan dengan tenggat pada pekan terpilih sudah selesai.
             </p>
             <label className="block">
               Target jumlah selesai
@@ -563,6 +606,7 @@ export function Workspace({
               Target hanya di perangkat ini. Perhitungan mencakup catatan dan tugas yang dapat Anda lihat.
             </p>
             {list(roll.filter((e) => e.stage !== STAGES[2]))}
+ <details><summary className="cursor-pointer py-2 font-semibold">Lihat yang selesai ({done})</summary>{list(roll.filter(e=>e.stage===STAGES[2]))}</details>
             <div className="flex flex-wrap gap-2 border-t border-line pt-2">
               {links(['/tugas', '/laporan', '/riwayat-aktivitas', '/pengguna', '/pengaturan'])}
             </div>

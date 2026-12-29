@@ -1,3 +1,4 @@
+import {BlockOrder} from './BlockOrder';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {useLiveQuery} from 'dexie-react-hooks';
@@ -105,6 +106,7 @@ function Notes({rows,staffName,who,start,workspace,initial}:{workspace:boolean;i
      if(body.length>BODY_LIMIT){setError('Batas isi tercapai.');return;}
      setDraft({...draft,body});const box=document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea');if(box){box.focus();requestAnimationFrame(()=>box.setSelectionRange(body.length,body.length));}
     }}>{label}</Button>)}</div>
+    <BlockOrder text={draft.body} change={body=>setDraft({...draft,body})}/>
     {parseLines(draft.body).map((line,i)=>line.check&&line.text.trim()?<label key={i} className="flex min-h-10 items-center gap-2 break-all"><input type="checkbox" aria-label={'Langkah di editor '+line.text} checked={line.done} onChange={()=>setDraft({...draft,body:toggleLine(draft.body,i)})}/>{line.text}</label>:null)}
     <label className="flex items-start gap-2"><input type="checkbox"  className="mt-1 h-4 w-4" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Saat menyimpan kali ini, ubah status menjadi Selesai jika semua langkah sudah dicentang.</label>
    </details>

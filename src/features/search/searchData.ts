@@ -1,3 +1,4 @@
+import {filters} from '@/domain/workPreferences';
 import {db} from '@/repositories/local/db';
 import type {Permission} from '@/domain/policies';
 import type {StaffProfile} from '@/types/entities';
@@ -20,6 +21,9 @@ export function menuEntries(can:(p:Permission)=>boolean):SearchEntry[]{
    {id:'ruang-inbox',kind:'Tindakan',title:'Ruang kerja · Kotak masuk',words:'catat cepat catatan agenda prioritas',to:'/catatan?bagian=ruang'},
    {id:'ruang-views',kind:'Tindakan',title:'Tampilan pekerjaan',words:'linimasa kalender tabel papan ringkasan',to:'/catatan?bagian=ruang&menu=lihat'},
    {id:'ruang-form',kind:'Tindakan',title:'Formulir kebun',words:'templat catatan konsultasi panen',to:'/catatan?bagian=ruang&menu=form'},
+   {id:'ruang-stars',kind:'Tindakan',title:'Pintasan ruang kerja',words:'menu favorit',to:'/catatan?bagian=ruang&menu=pintasan'},
+   {id:'ruang-detail',kind:'Tindakan',title:'Detail pekerjaan',words:'cari kartu tugas',to:'/catatan?bagian=ruang&menu=detail'},
+   ...filters.map(x=>({id:'ruang-'+x.key,kind:'Tindakan',title:x.label,words:x.words,to:'/catatan?bagian=ruang&menu='+x.key})),
    {id:'ruang-plan',kind:'Tindakan',title:'Rencana pekan ini',words:'target mingguan',to:'/catatan?bagian=ruang&menu=rencana'}
   ]:[]),
  ];

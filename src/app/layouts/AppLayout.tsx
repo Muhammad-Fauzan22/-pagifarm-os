@@ -1,3 +1,4 @@
+import { WorkNav } from '@/features/notes/WorkNav';
 import { serverReady } from '@/app/serverReady';
 import { PendingMonitoringSender } from '@/features/monitoring/PendingMonitoring';
 import { claimDevice } from '@/features/notifications/phonePush';
@@ -195,6 +196,7 @@ export const AppLayout: React.FC = () => {
               </div>
             );
           })}
+          {mine.some(m=>m.to==='/catatan')&&<WorkNav/>}
         </nav>
 
         <div className="p-3 border-t border-line shrink-0">
@@ -458,6 +460,7 @@ export const AppLayout: React.FC = () => {
                   </div>
                 </div>
               ))}
+              {mine.some(m=>m.to==='/catatan')&&<WorkNav close={()=>setMobileMenuOpen(false)}/>}
             </nav>
           </div>
         </div>

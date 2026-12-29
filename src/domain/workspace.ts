@@ -14,6 +14,8 @@ export type Entry = {
   person: string;
   summary: string;
   scope: string;
+  attached?: boolean;
+  steps?: {done:number;total:number};
   pin: boolean;
   own: boolean;
   go: () => void;
@@ -52,9 +54,11 @@ export const templates = [
 export function capture(text: string, today: string) {
   const token = text
     .trim()
-    .match(/(?:^|\s)\/(besok|hari-ini|minggu-depan)$/i)?.[1]
+    .match(/(?:^|\s)\/(besok|hari-ini|minggu-depan|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/i)?.[1]
     ?.toLowerCase();
-  const due = token ? shift(today, token === 'besok' ? 1 : token === 'hari-ini' ? 0 : 7) : '';
+  const weekday=['minggu','senin','selasa','rabu','kamis','jumat','sabtu'].indexOf(token??'');
+  const delta=weekday>=0?((weekday-new Date(today).getUTCDay()+7)%7||7):token==='besok'?1:token==='lusa'?2:token==='hari-ini'?0:7;
+  const due = token ? shift(today,delta) : '';
   const title = token
     ? text
         .trim()
