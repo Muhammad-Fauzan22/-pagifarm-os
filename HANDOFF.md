@@ -1,4 +1,11 @@
 # HANDOFF
+## Status sekarang (29 Des 2026)
+- Tayang: aplikasi 2.4.0 dengan `pagifarm-api` versi 23. Rincian rilis dan cara kembali ke versi lama ada di "Titik lanjut".
+- Cabang terbaru: `claude/project-thread-gd4rhi`. Pekerjaan baru dimulai dari sini. Isinya menunggu digabung ke `feature/invoice-builder` lewat PR 2.
+- Batas kerja untuk ChatGPT/Codex ada di `AGENTS.md`. Daftar tugas ada di `docs/AI_HANDOFF/01_MASTER_TODO.md`.
+- Push ke GitHub tidak menayangkan aplikasi. Penayangan selalu diunggah terpisah atas izin Muhammad.
+
+## Catatan awal invoice
 Tanggal: 23 Desember 2026 | Agen: Claude | Versi: 2.2.6 (Batch36 tahap awal) | Branch: feature/invoice-builder
 Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riwayat lama 0124b92 tidak ada dalam paket. Muhammad menyatakan folder ini versi terbaru.
 
