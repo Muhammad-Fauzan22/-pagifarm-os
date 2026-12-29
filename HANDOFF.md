@@ -149,3 +149,8 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Cadangan otomatis 02.00 WIB berhasil 25 Des 2026.
 
 - Ukuran data asli 24 Des 2026: 30 ribu huruf dari batas 6 juta. Langkah 1.4 belum mendesak; periksa lagi saat mendekati 2 juta.
+
+## Catatan tim dan pribadi (29 Des 2026, belum tayang)
+- Cabang `chatgpt/catatan-papan`, dari `claude/project-thread-gd4rhi` pada `0c7f5fe`. Hanya bagian Catatan. Papan dan daftar memakai data yang sama. Seret kartu antarkolom di komputer atau pilih status di HP. Tombol Edit membuka isi, tautan dan tenggat.
+- Penyimpanan tetap melalui `saveWorkrow`. Tanpa perubahan API, migrasi atau penulisan ulang data lama. Rincian kartu memakai bagian teks di akhir isi bila diperlukan. Versi lama dapat menampilkan bagian ini sebagai teks. Batas 4.000 karakter mencakup rincian dan tautan. Akses dokumen mengikuti penyedia tautan.
+- Pengujian khusus di `tests/unit/papan_catatan.test.tsx`. Mode demo lokal di Chromium pada lebar 320, 390, 1366 piksel. Sinkronisasi di server asli belum diuji.
