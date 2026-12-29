@@ -125,3 +125,14 @@
 | Tampilan 1280 x 800, data contoh, Pemilik | Dilihat di Monitoring, Penanaman, Realisasi Panen, Persediaan, Arus Kas, Persemaian, Komoditas. Beberapa tabel lebar (Penanaman, Penjualan) masih bisa digeser untuk kolom terakhir |
 | Bundle Edge, database, produksi | Tidak diubah |
 | Mode cloud setelah login, HP fisik | BELUM DIUJI |
+
+## 28 Desember 2026 | sayur kiriman pemasok (2.4.0)
+| Pemeriksaan | Hasil |
+|---|---|
+| typecheck, lint, build demo, audit dependensi | LULUS |
+| Unit/regresi | LULUS, 483 tes di 81 file |
+| Server terisolasi (`commerce-edge-isolated.mjs`) | LULUS, termasuk penolakan akses, kirim ulang, dan batas kemas |
+| Demo di browser, laptop dan lebar 390 px: terima dari pemasok sampai dikemas | LULUS |
+| Server asli `pagifarm-api` versi 23 | TERPASANG 28 Des 22.26 WIB; menyala, OPTIONS 204, tidak ada galat di log. Data tetap versi 143 |
+| Tayangan 2.4.0 (deploy 6b327fedf6976ad9a976176d) | LULUS: rute 200, `release.json` 2.4.0, database asli, tombol Terima dari Pemasok ada |
+| Terima dari Pemasok dengan akun asli di server asli | BELUM dicoba; belum ada permintaan data ke versi 23 saat dicatat |

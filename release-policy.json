@@ -1,1 +1,10 @@
-{"version": "2.2.6", "minimumVersion": "2.1.4", "notes": ["Invoice PDF A4 baru untuk penjualan, booking, DP, pelunasan, dan faktur gabungan.", "Invoice pelatihan kini memuat rincian paket, peserta, dan fasilitas.", "Rekening pembayaran tercantum pada invoice yang masih memiliki tagihan."]}
+{
+  "version": "2.4.0",
+  "minimumVersion": "2.1.4",
+  "notes": [
+    "Sayur dari pemasok kini bisa dicatat di Sortasi & Pengemasan lewat tombol Terima dari Pemasok.",
+    "Saat membuat batch kemas, pilih asal sayurnya: panen sendiri atau kiriman pemasok.",
+    "Kiriman pemasok menambah stok siap jual, tetapi tidak dihitung sebagai hasil panen meja.",
+    "Tabel kemas dan riwayat stok menampilkan asal sayurnya."
+  ]
+}

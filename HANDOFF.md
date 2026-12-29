@@ -1,4 +1,11 @@
 # HANDOFF
+## Status sekarang (29 Des 2026)
+- Tayang: aplikasi 2.4.0 dengan `pagifarm-api` versi 23. Rincian rilis dan cara kembali ke versi lama ada di "Titik lanjut".
+- Cabang terbaru: `claude/project-thread-gd4rhi`. Pekerjaan baru dimulai dari sini. Isinya menunggu digabung ke `feature/invoice-builder` lewat PR 2.
+- Batas kerja untuk ChatGPT/Codex ada di `AGENTS.md`. Daftar tugas ada di `docs/AI_HANDOFF/01_MASTER_TODO.md`.
+- Push ke GitHub tidak menayangkan aplikasi. Penayangan selalu diunggah terpisah atas izin Muhammad.
+
+## Catatan awal invoice
 Tanggal: 23 Desember 2026 | Agen: Claude | Versi: 2.2.6 (Batch36 tahap awal) | Branch: feature/invoice-builder
 Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riwayat lama 0124b92 tidak ada dalam paket. Muhammad menyatakan folder ini versi terbaru.
 
@@ -14,6 +21,17 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Batch 4 (commit 6517741, PERLU deploy Edge sebelum frontend): `invoiceProfile` di Pengaturan (khusus Pemilik), nomor `PF-YYMMDD-001` untuk invoice baru, pengingat WhatsApp dari Piutang, panel RAB dihapus. Nomor invoice lama tidak diubah.
 - Panel biaya tetap dan gaji di `FinanceExtrasPanel.tsx` belum dipakai, sengaja dipertahankan untuk tahap 4 rencana.
 - Salinan peninjauan: `C:\.nduypagifarm\tinjau-aplikasi`, http://localhost:5190, data contoh.
+
+## Sayur kiriman pemasok (28 Des, cabang `claude/project-thread-gd4rhi`, versi 2.4.0, TAYANG 28 Des 2026)
+- Dasar: 0c6cdbc (2.3.2 tayang). Permintaan: pakcoy dari Grady dikemas dan dijual kebun, tetapi Sortasi hanya menerima meja yang sudah dipanen.
+- Data baru `supplierReceipts` (kode KRM): pemasok, sayuran, tanggal, berat diterima, tidak layak, barang stok. `PackingBatch` berisi `harvestRecordId` atau `supplierReceiptId`, tidak pernah keduanya (`src/repositories/local/packingSource.ts`). Data lama tidak diubah dan tetap panen sendiri.
+- Tidak ada SQL. Data berada di `pf_runtime_state`, dan server lama tidak menghapus kunci yang tidak dikenalnya, jadi kembali ke versi 22 aman.
+- Stok kg bertambah saat kiriman dicatat; stok ini yang dipotong saat pengiriman. Susut kemas tidak memotong stok kg, sama seperti panen sendiri.
+- Saat dicek 28 Des, data asli belum punya barang stok sayur dan belum punya pemasok. Karena itu formulir bisa membuat keduanya (`createStock`, `supplierName`), termasuk oleh petugas kemas. Semuanya tercatat di audit.
+- Penerimaan ganda ditolak dua arah: pemasok, barang, dan tanggal yang sama lewat Sortasi dan Pembelian.
+- Petugas kemas kini menerima daftar pemasok berisi nama saja, tanpa kontak. Pemasok baru bisa ditulis langsung di formulir.
+- Sengaja belum ada: harga beli dan utang (masih lewat Pembelian, tanggal terima dikosongkan). "Stok siap jual" menggabungkan asal untuk sayur dan ukuran yang sama. Aplikasi belum mencetak label kemasan, jadi asal tampil di tabel kemas dan riwayat stok.
+- Urutan rilis: pasang `pagifarm-api` (menjadi versi 23), lalu aplikasi dengan VITE_SERVER_READY=23 dan VITE_INCIDENT_PHOTOS=1. Sebelum itu tombolnya tersembunyi. Tes: `tests/unit/kiriman_pemasok.test.tsx` dan `scripts/qa/commerce-edge-isolated.mjs`.
 
 ## 2.2.10 (tayang 23 Des dari `release/2.2.10`, deploy 6b2be832f216295c2af40a4a; frontend saja, sebelumnya 6b2bdf8c4d5c60a7b0b4bd2c)
 - 2.2.9 tayang dari branch `release/2.2.9`, tanpa kartu rekening invoice karena Edge produksi masih v18. Urutan berikutnya: login Supabase oleh Muhammad, deploy Edge, baru frontend dengan kartu rekening.
@@ -37,7 +55,7 @@ Baseline: commit "chore: baseline PagiFarm OS v2.2.5 Batch35" di main lokal. Riw
 - Batasan: cadangan harian berada di database yang sama; salinan luar harus diunduh Pemilik. Isi website (CMS) dan akun masuk Supabase Auth tidak ikut.
 - `npm run qa:cadangan` menguji SQL di Postgres sementara (PGlite, `PF_PGLITE_MODULE`).
 
-## Temuan audit aplikasi APP-001 sampai APP-025 (25 Des, cabang claude/project-thread-xfn5k8, frontend saja, belum tayang)
+## Temuan audit aplikasi APP-001 sampai APP-025 (25 Des, cabang claude/project-thread-xfn5k8, frontend saja, TAYANG di 2.3.2)
 - Jumlah meja memakai satu aturan, `areaNeedsCheck` di `domain/calculations.ts`. Meja semai terverifikasi tanpa kapasitas tidak lagi dihitung belum terverifikasi.
 - Pesan isian: `components/ui/fieldMessage.ts`. Komponen bersama menampilkannya di bawah isian; `translateNativeMessages` menerjemahkan balon browser untuk isian lain. Jangan memakai selektor `:invalid` di sana, jsdom memicu event invalid lagi dan berputar tanpa henti.
 - Tombol Batal dan Tutup di pop-up memakai `CancelButton`, yang bertanya dulu bila isian belum disimpan. Pop-up yang tetap terbuka setelah simpan memberi `savedKey`.
@@ -114,7 +132,9 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Daftar menu pindah ke `src/app/layouts/navigation.ts`, panduan tiap halaman ke `src/domain/pageGuides.ts` (panduan yang sudah diubah Pemilik tetap dipakai).
 
 ## Titik lanjut, 24 Des 2026 sore
-- Tayang: 2.3.1 (cabang `release/2.3.1`; deploy Netlify 6b2dd15526e6361f3582bad8) dengan `pagifarm-api` versi 22, 25 Des 2026 WIB: Catatan, Hari kerja, Daftar Harga, Perlu diperbarui beserta daftar tinjau foto website, warna dan slogan merek. Bangun berikutnya dengan VITE_SERVER_READY=22 dan VITE_INCIDENT_PHOTOS=1. Server versi 21: `supabase/functions/pagifarm-api/index.js` di commit d9d0ebe. Server asli `pagifarm-api` versi 21. Setiap rilis dibangun dengan VITE_SERVER_READY=21 dan VITE_INCIDENT_PHOTOS=1. Rollback aplikasi: 2.3.0 deploy 6b2dcd88a060e85b51060726; 2.2.25 deploy 6b2da6324d49c9e92d585964; 2.2.24 deploy 6b2d9893ad7856a686f76150; 2.2.23 deploy 6b2d9521097ba90f5c5b1060; 2.2.22 deploy 6b2d676cd0fae238610b0c92; 2.2.21 deploy 6b2d5ca2959567e27272818c. Rollback server: bundel commit f21cd8d.
+- Tayang: 2.4.0, 28 Des 2026, izin Muhammad. Server dulu: `pagifarm-api` versi 23, dipasang dari laptop xoxo dengan Supabase CLI (sumber: `supabase/functions/pagifarm-api/index.js` di commit 76ff20d, SHA-256 07be7da1…9a3441). Lalu aplikasi: deploy Netlify 6b327fedf6976ad9a976176d dari cabang `claude/project-thread-gd4rhi`, VITE_SERVER_READY=23 dan VITE_INCIDENT_PHOTOS=1. Pakai nilai yang sama untuk bangun berikutnya. Rollback aplikasi: 2.3.2 deploy 6b30eb386f6ca1fd1bfedc97. Tidak ada SQL.
+- Sebelumnya: 2.3.2, 27 Des 2026, frontend saja, izin Muhammad. Deploy Netlify 6b30eb386f6ca1fd1bfedc97 dari cabang `claude/project-thread-xfn5k8`, VITE_SERVER_READY=22 dan VITE_INCIDENT_PHOTOS=1. Rollback: 2.3.1 deploy 6b2dd15526e6361f3582bad8. Dikirim dari cloud dengan `@netlify/mcp` dan `NODE_USE_ENV_PROXY=1`; hanya URL dan publishable key publik yang dipakai.
+- Sebelumnya: 2.3.1 (cabang `release/2.3.1`; deploy Netlify 6b2dd15526e6361f3582bad8) dengan `pagifarm-api` versi 22, 25 Des 2026 WIB: Catatan, Hari kerja, Daftar Harga, Perlu diperbarui beserta daftar tinjau foto website, warna dan slogan merek. Bangun berikutnya dengan VITE_SERVER_READY=22 dan VITE_INCIDENT_PHOTOS=1. Server versi 21: `supabase/functions/pagifarm-api/index.js` di commit d9d0ebe. Server asli `pagifarm-api` versi 21. Setiap rilis dibangun dengan VITE_SERVER_READY=21 dan VITE_INCIDENT_PHOTOS=1. Rollback aplikasi: 2.3.0 deploy 6b2dcd88a060e85b51060726; 2.2.25 deploy 6b2da6324d49c9e92d585964; 2.2.24 deploy 6b2d9893ad7856a686f76150; 2.2.23 deploy 6b2d9521097ba90f5c5b1060; 2.2.22 deploy 6b2d676cd0fae238610b0c92; 2.2.21 deploy 6b2d5ca2959567e27272818c. Rollback server: bundel commit f21cd8d.
 - SQL 0023 (ringkasan pagi 07.00-08.59 WIB) terpasang di server asli 25 Des 2026, izin Muhammad 24 Des 21:42 UTC dengan syarat: notifikasi lain harus tetap jalan sepanjang hari (`due_messages` = fungsi lama, utuh). Perintah batal di akhir berkas 0023. Saat dipasang belum ada HP yang terdaftar, jadi pengiriman ke HP sungguhan belum terbukti.
 - Data asli tersimpan lewat server 20 pada 24 Des 2026 16:42 UTC (versi data 93), jadi menyimpan ke data asli terbukti jalan.
 - SQL 0022 (foto temuan) terpasang di produksi 24 Des 2026. Unggah foto dari HP sungguhan belum dicoba.

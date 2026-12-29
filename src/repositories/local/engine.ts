@@ -2,6 +2,7 @@ import { invoiceNumberFor } from '@/domain/invoicePayment';
 import {resolveAccount} from '@/domain/commercialWorkflow';
 import { db } from './db';
 import { generateDemoDataset } from '@/data/demo/seed';
+import {packingSiblings,packingSource,type PackingRef} from './packingSource';
 import {
   calculateHarvestForecast,
   calculateInventoryBalance,
@@ -790,16 +791,16 @@ export async function createPackingBatchTx(
   input: Omit<PackingBatch, 'id' | 'packingCode' | 'createdAt'>,
   actor: Pick<StaffProfile, 'id' | 'fullName' | 'role'>
 ): Promise<PackingBatch> {
-  return db.transaction('rw',[db.harvestRecords,db.packingBatches,db.auditLogs],async()=>{
-    const source=await db.harvestRecords.get(input.harvestRecordId);
-    if(!source)throw new Error('Panen sumber tidak ditemukan.');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(input.packingDate)||!Number.isFinite(Date.parse(input.packingDate))||new Date(input.packingDate).toISOString().slice(0,10)!==input.packingDate||input.packingDate<source.harvestDate||input.packingDate>getJakartaToday())throw new Error('Tanggal pengemasan tidak valid.');
+  return db.transaction('rw',[db.harvestRecords,db.supplierReceipts,db.packingBatches,db.auditLogs],async()=>{
+    const ref:PackingRef={harvestRecordId:input.harvestRecordId,supplierReceiptId:input.supplierReceiptId};
+    const source=await packingSource(ref);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(input.packingDate)||!Number.isFinite(Date.parse(input.packingDate))||new Date(input.packingDate).toISOString().slice(0,10)!==input.packingDate||input.packingDate<source.date||input.packingDate>getJakartaToday())throw new Error('Tanggal pengemasan tidak valid.');
     const {packSizeGrams,packCount,lossWeightGrams}=input,packedWeightGrams=packSizeGrams*packCount;
     if(![packSizeGrams,packCount,lossWeightGrams,packedWeightGrams].every(Number.isSafeInteger)||packSizeGrams<=0||packCount<=0||lossWeightGrams<0)throw new Error('Ukuran, jumlah kemasan, dan susut harus berupa bilangan bulat yang valid.');
-    const prior=await db.packingBatches.where('harvestRecordId').equals(source.id).toArray();
-    const availableInputGrams=source.saleableWeightGrams-prior.reduce((sum,r)=>sum+r.packedWeightGrams+r.lossWeightGrams,0);
+    const prior=await packingSiblings(ref);
+    const availableInputGrams=source.grams-prior.reduce((sum,r)=>sum+r.packedWeightGrams+r.lossWeightGrams,0);
     const remainingWeightGrams=availableInputGrams-packedWeightGrams-lossWeightGrams;
-    if(!Number.isSafeInteger(remainingWeightGrams)||remainingWeightGrams<0)throw new Error('Berat kemasan melebihi sisa panen.');
+    if(!Number.isSafeInteger(remainingWeightGrams)||remainingWeightGrams<0)throw new Error('Berat kemasan melebihi sisa '+source.label+'.');
     const batch:PackingBatch={...input,cropVarietyId:source.cropVarietyId,availableInputGrams,packedWeightGrams,remainingWeightGrams,responsibleId:actor.id,id:generateId(),packingCode:generateCode('KMS',await db.packingBatches.count()+1,input.packingDate),createdAt:new Date(Math.max(Date.now(),...prior.map(p=>(Date.parse(p.createdAt)||0)+1))).toISOString()};
     await db.packingBatches.add(batch);
     await writeAuditLog(actor,'CREATE_PACKING_BATCH','packing_batches',batch.id,`Membuat batch pengemasan ${batch.packingCode} (${batch.packCount} kemasan × ${batch.packSizeGrams} g).`);

@@ -8,6 +8,7 @@ import * as master from './masterDataEngine';
 import * as demoMaster from './demoMasterCreateEngine';
 import * as returns from './salesReturnEngine';
 import * as commerce from './commerceEngine';
+import * as receipts from './supplierReceiptEngine';
 import { isCloud, cloudCommand } from '../cloud/client';
 export { SESSION_TTL_MS, MAX_LOGIN_FAILURES, ensureDemoDataSeeded, hasOwnerWithPassword, clearDemoDatabase, resetDemoDatabase, writeAuditLog, setupInitialOwnerTx, validateSessionToken, revokeSessionToken, authenticateUser, changeOwnPasswordTx, reconcileInventoryBalance } from './engine';
 export const createPlantingCycleTx: typeof local.createPlantingCycleTx = (...args) => isCloud ? cloudCommand('createPlantingCycleTx', args) : trackCriticalWork(() => local.createPlantingCycleTx(...args));
@@ -112,3 +113,6 @@ export const setTaskStatusTx: typeof setTaskStatusLocal = (...args) => isCloud ?
 export const setTaskStepTx: typeof setTaskStepLocal = (...args) => isCloud ? cloudCommand('taskStep', args.slice(0, 3)) : trackCriticalWork(() => setTaskStepLocal(...args));
 export const recordSalesReturnTx:typeof returns.recordSalesReturnTx=(...args)=>isCloud?cloudCommand('recordSalesReturnTx',[args[0]]):trackCriticalWork(()=>returns.recordSalesReturnTx(...args));
 export const reverseSalesReturnTx:typeof returns.reverseSalesReturnTx=(...args)=>isCloud?cloudCommand('reverseSalesReturnTx',[args[0]]):trackCriticalWork(()=>returns.reverseSalesReturnTx(...args));
+export const recordSupplierReceiptTx:typeof receipts.recordSupplierReceiptTx=(input,actor)=>isCloud?cloudCommand('recordSupplierReceiptTx',[input]):trackCriticalWork(()=>receipts.recordSupplierReceiptTx(input,actor));
+export const postSupplierReceiptStockTx:typeof receipts.postSupplierReceiptStockTx=(input,actor)=>isCloud?cloudCommand('postSupplierReceiptStockTx',[input]):trackCriticalWork(()=>receipts.postSupplierReceiptStockTx(input,actor));
+export const removeSupplierReceiptTx:typeof receipts.removeSupplierReceiptTx=(input,actor)=>isCloud?cloudCommand('removeSupplierReceiptTx',[input]):trackCriticalWork(()=>receipts.removeSupplierReceiptTx(input,actor));

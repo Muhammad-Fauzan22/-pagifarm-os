@@ -7,3 +7,5 @@ export const serverReady=serverHas(19);
 export const expiryReady=serverHas(21);
 /** Daftar Harga, Catatan, Hari kerja, dan tanda sudah dicek. */
 export const notebookReady=serverHas(22);
+/** Sayur kiriman pemasok di Sortasi & Pengemasan. */
+export const supplierProduceReady=serverHas(23);

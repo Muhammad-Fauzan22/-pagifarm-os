@@ -1,10 +1,11 @@
 import {db} from './db';
 import {writeAuditLog} from './engine';
+import {packingSiblings,packingSource} from './packingSource';
 import {mayEditOperational,operationalEditSchema,type OperationalEditInput,type OperationalRow} from '@/domain/operationalRows';
 import type {StaffProfile} from '@/types/entities';
 export async function editOperationalRowTx(input:OperationalEditInput,actor:StaffProfile){
  const v=operationalEditSchema.parse(input);
- return db.transaction('rw',[db.nurseryBatches,db.plantingCycles,db.harvestRecords,db.packingBatches,db.staff,db.auditLogs],async()=>{
+ return db.transaction('rw',[db.nurseryBatches,db.plantingCycles,db.harvestRecords,db.supplierReceipts,db.packingBatches,db.staff,db.auditLogs],async()=>{
   let selected:OperationalRow|undefined;
   if(v.kind==='nursery'){const row=await db.nurseryBatches.get(v.id);if(row)selected={kind:v.kind,row};}
   if(v.kind==='planting'){const row=await db.plantingCycles.get(v.id);if(row)selected={kind:v.kind,row};}
@@ -30,12 +31,12 @@ export async function editOperationalRowTx(input:OperationalEditInput,actor:Staf
   else if(v.kind==='packing'&&selected.kind==='packing'){
    const row=selected.row;const q=v.fields.quantity;
    if(q&&(q.packSizeGrams!==row.packSizeGrams||q.packCount!==row.packCount||q.lossWeightGrams!==row.lossWeightGrams)){
-    const source=await db.harvestRecords.get(row.harvestRecordId);if(!source)throw new Error('Panen sumber tidak ditemukan.');
-    const siblings=(await db.packingBatches.where('harvestRecordId').equals(row.harvestRecordId).toArray()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
+    const source=await packingSource(row);
+    const siblings=await packingSiblings(row);
     if(siblings.at(-1)?.id!==row.id)throw new Error('Koreksi kuantitas batch lama memerlukan rekonsiliasi batch berikutnya. Koreksi catatan/PIC tetap tersedia.');
-    const availableInputGrams=source.saleableWeightGrams-siblings.filter(b=>b.id!==row.id).reduce((sum,b)=>sum+b.packedWeightGrams+b.lossWeightGrams,0);
+    const availableInputGrams=source.grams-siblings.filter(b=>b.id!==row.id).reduce((sum,b)=>sum+b.packedWeightGrams+b.lossWeightGrams,0);
     const packedWeightGrams=q.packCount*q.packSizeGrams,remainingWeightGrams=availableInputGrams-packedWeightGrams-q.lossWeightGrams;
-    if(!Number.isSafeInteger(packedWeightGrams)||!Number.isSafeInteger(remainingWeightGrams)||remainingWeightGrams<0)throw new Error('Berat kemasan dan susut melebihi sisa panen.');
+    if(!Number.isSafeInteger(packedWeightGrams)||!Number.isSafeInteger(remainingWeightGrams)||remainingWeightGrams<0)throw new Error('Berat kemasan dan susut melebihi sisa '+source.label+'.');
     before={...before,packCount:row.packCount,packSizeGrams:row.packSizeGrams,lossWeightGrams:row.lossWeightGrams,packedWeightGrams:row.packedWeightGrams,availableInputGrams:row.availableInputGrams,remainingWeightGrams:row.remainingWeightGrams};
     const update={...meta,...q,packedWeightGrams,availableInputGrams,remainingWeightGrams};after=update;await db.packingBatches.update(v.id,update);
    }else await db.packingBatches.update(v.id,meta);
