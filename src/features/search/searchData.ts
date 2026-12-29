@@ -16,6 +16,12 @@ export function menuEntries(can:(p:Permission)=>boolean):SearchEntry[]{
  return [
   ...NAV_GROUPS.flatMap(g=>g.items.filter(i=>!i.permission||can(i.permission)).map(i=>({id:'menu'+i.to,kind:'Menu',title:i.label,words:i.words,to:i.to}))),
   ...QUICK_ACTIONS.filter(a=>can(a.permission)).map(a=>({id:'aksi'+a.to,kind:'Tindakan',title:a.label,to:a.to})),
+  ...(notebookReady&&can('dashboard.view')?[
+   {id:'ruang-inbox',kind:'Tindakan',title:'Ruang kerja · Kotak masuk',words:'catat cepat catatan agenda prioritas',to:'/catatan?bagian=ruang'},
+   {id:'ruang-views',kind:'Tindakan',title:'Tampilan pekerjaan',words:'linimasa kalender tabel papan ringkasan',to:'/catatan?bagian=ruang&menu=lihat'},
+   {id:'ruang-form',kind:'Tindakan',title:'Formulir kebun',words:'templat catatan konsultasi panen',to:'/catatan?bagian=ruang&menu=form'},
+   {id:'ruang-plan',kind:'Tindakan',title:'Rencana pekan ini',words:'target mingguan',to:'/catatan?bagian=ruang&menu=rencana'}
+  ]:[]),
  ];
 }
 /** Semua data yang boleh dilihat akun ini, dibaca dari salinan di perangkat sehingga tetap bisa dicari saat offline. */

@@ -4,7 +4,7 @@ import {useLiveQuery} from 'dexie-react-hooks';
 import {Columns3,List,ListChecks,MessageCircle,Plus,Search,Trash2} from 'lucide-react';
 import {useApp} from '@/app/providers/AppContext';
 import {db} from '@/repositories/local/db';
-import {asChecklist,mayReadNote,NOTE_COLORS,parseLines,type NoteColor} from '@/domain/notebook';
+import {toggleLine,asChecklist,mayReadNote,NOTE_COLORS,parseLines,type NoteColor} from '@/domain/notebook';
 import {whatsAppShare} from '@/domain/invoicePayment';
 import type {WorkRow,WorkValues} from '@/domain/worktables';
 import {saveWorkrow} from '@/features/worktables/saveWorkrow';
@@ -19,23 +19,27 @@ import {NoteBoard} from './NoteBoard';
 import {noteItem,noteTint as tint} from './noteItem';
 import {LinkEditor} from './NoteLinks';
 
+import {Workspace} from './Workspace';
+import {progress} from '@/domain/workspace';
 interface Draft extends NoteCard {id:string;old?:WorkRow;date:string;title:string;color:NoteColor;pinned:boolean;shared:boolean;by:string}
 export function NotesPage(){
- const {currentUser,can}=useApp(),[params,setParams]=useSearchParams(),tab=params.get('bagian')==='hari-kerja'?'hari-kerja':'catatan';
+ const {currentUser,can}=useApp(),[params,setParams]=useSearchParams(),tab=params.get('bagian')==='ruang'?'ruang':params.get('bagian')==='hari-kerja'?'hari-kerja':'catatan';
  const settings=useLiveQuery(()=>db.settings.toCollection().first(),[]),staff=useLiveQuery(()=>db.staff.toArray(),[]);
  if(!settings||!staff)return <LoadingState/>;
  const who={id:currentUser.id,isOwner:currentUser.role==='OWNER',can};
  return <div className="space-y-4">
   <PageHeader title="Catatan" subtitle="Atur catatan pribadi dan tim, pantau tenggat, atau rekap hari kerja."/>
-  <Tabs label="Bagian catatan" value={tab} onChange={k=>setParams(k==='catatan'?{}:{bagian:k},{replace:true})} options={[{k:'catatan',l:'Catatan'},{k:'hari-kerja',l:'Hari kerja'}]}/>
-  {tab==='catatan'?<Notes key={params.get('cari')??''} rows={(settings.worktables?.notes??[]).filter(r=>!r.archivedAt&&mayReadNote(r,currentUser.id))} staffName={id=>staff.find(s=>s.id===id)?.fullName??'Anggota tim'} who={who} start={params.get('cari')??''}/>
+  <Tabs label="Bagian catatan" value={tab} onChange={k=>setParams(k==='catatan'?{}:{bagian:k},{replace:true})} options={[{k:'catatan',l:'Catatan'},{k:'hari-kerja',l:'Hari kerja'},{k:'ruang',l:'Ruang kerja'}]}/>
+  {tab!=='hari-kerja'?<Notes workspace={tab==='ruang'} initial={params.get('menu')??''} key={currentUser.id+':'+params.toString()} rows={(settings.worktables?.notes??[]).filter(r=>!r.archivedAt&&mayReadNote(r,currentUser.id))} staffName={id=>staff.find(s=>s.id===id)?.fullName??'Anggota tim'} who={who} start={params.get('cari')??''}/>
   :<WorkdaysPanel rows={(settings.worktables?.workdays??[]).filter(r=>!r.archivedAt)} staffName={id=>staff.find(s=>s.id===id)?.fullName??'Anggota tim'} who={who}/>}
  </div>;
 }
 export type Who={id:string;isOwner:boolean;can:ReturnType<typeof useApp>['can']};
-function Notes({rows,staffName,who,start}:{rows:WorkRow[];staffName:(id:unknown)=>string;who:Who;start:string}){
+function Notes({rows,staffName,who,start,workspace,initial}:{workspace:boolean;initial:string;rows:WorkRow[];staffName:(id:unknown)=>string;who:Who;start:string}){
  const {notify}=useApp(),[query,setQuery]=useState(start),[draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [list,setList]=useState(false),[filter,setFilter]=useState('all'),today=getJakartaToday();
+ const afterSave=useRef<(()=>void)|undefined>(undefined);
+ const [auto,setAuto]=useState(false);
  const problem=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(error&&!busy)problem.current?.focus();},[error,busy]);
  const shown=useMemo(()=>{
@@ -49,23 +53,27 @@ function Notes({rows,staffName,who,start}:{rows:WorkRow[];staffName:(id:unknown)
    return words.every(w=>text.includes(w));
   }).sort(({row:a},{row:b})=>Number(b.values.pinned)-Number(a.values.pinned)||String(b.values.date).localeCompare(String(a.values.date))||b.updatedAt.localeCompare(a.updatedAt));
  },[rows,query,filter,today]);
- const create=(stage:Stage=STAGES[0],checklist=false)=>{setError('');setDraft({id:generateId(),date:today,title:'',body:checklist?'[ ] ':'',stage,due:'',links:[],color:'putih',pinned:false,shared:false,by:who.id});};
- const open=(r:WorkRow)=>{const v=r.values;setError('');setDraft({id:r.id,old:r,date:String(v.date),title:String(v.title),...readCard(String(v.body)),color:v.color as NoteColor,pinned:v.pinned===1,shared:v.shared===1,by:String(v.by)});};
+ const create=(stage:Stage=STAGES[0],checklist=false)=>{afterSave.current=undefined;setError('');setAuto(false);setDraft({id:generateId(),date:today,title:'',body:checklist?'[ ] ':'',stage,due:'',links:[],color:'putih',pinned:false,shared:false,by:who.id});};
+ const open=(r:WorkRow)=>{const v=r.values;afterSave.current=undefined;setError('');setAuto(false);setDraft({id:r.id,old:r,date:String(v.date),title:String(v.title),...readCard(String(v.body)),color:v.color as NoteColor,pinned:v.pinned===1,shared:v.shared===1,by:String(v.by)});};
  const patch=async(r:WorkRow,values:Partial<Record<string,string|number>>|null,done:string)=>{try{await saveWorkrow('notes',{id:r.id,old:r},values&&{...r.values,...values} as WorkValues,who);if(done)notify(done);}catch(e){notify(e instanceof Error?e.message:'Gagal menyimpan.','error');}};
  const save=async(e:React.FormEvent)=>{e.preventDefault();if(!draft||busy)return;setBusy(true);setError('');
   try{
    const text=draft.body.split('\n').filter(l=>l.trim()!=='[ ]').join('\n').trimEnd(),links=cleanLinks(draft.links);
    if(!draft.title.trim()&&!text.trim()&&!links.length)throw new Error('Tulis judul, isi, atau tambahkan tautan dulu.');
-   const body=packCard({...draft,body:text,links});
+   const counts=progress(text);
+   const body=packCard({...draft,body:text,links,stage:auto&&counts.total&&counts.done===counts.total?STAGES[2]:draft.stage});
    // Beri catatan yang hanya berisi tautan judul agar tetap dapat dicari di pencarian umum.
    const title=draft.title.trim()||text.trim()?draft.title:(links[0].name||new URL(links[0].url).hostname).slice(0,200);
    await saveWorkrow('notes',{id:draft.id,old:draft.old},{date:draft.date,title,body,color:draft.color,pinned:Number(draft.pinned),shared:Number(draft.shared),by:draft.by},who);
-   notify('Catatan disimpan.');setDraft(null);
+   afterSave.current?.();afterSave.current=undefined;notify('Catatan disimpan.');setDraft(null);
   }
   catch(err){setError(err instanceof Error?err.message:'Gagal menyimpan.');}finally{setBusy(false);}};
  const remove=async(r:WorkRow)=>{if(await askConfirm('Hapus catatan ini dari daftar?','Hapus',true)){setDraft(null);await patch(r,null,'Catatan dihapus.');}};
  const mine=!draft||draft.by===who.id;
  return <>
+  {workspace?<Workspace initial={initial} today={today} notes={shown} open={i=>open(i.row)} create={(seed,after)=>{afterSave.current=after;
+   setAuto(false);setError('');setDraft({id:generateId(),date:today,stage:STAGES[0],links:[],color:'putih',pinned:false,shared:false,by:who.id,...seed});
+  }}/>:<>
   <div className="flex flex-wrap items-center justify-between gap-2">
    <div role="group" aria-label="Tampilan catatan" className="inline-flex gap-1 rounded-input border border-line bg-surface p-1">
     <Button size="sm" variant={list?'ghost':'secondary'} aria-pressed={!list} onClick={()=>setList(false)}><Columns3 size={15}/> Papan</Button>
@@ -85,10 +93,21 @@ function Notes({rows,staffName,who,start}:{rows:WorkRow[];staffName:(id:unknown)
   </div>
   {!shown.length&&(list||query||filter!=='all')?<EmptyState title={rows.length?'Tidak ada catatan yang cocok':'Belum ada catatan'} description={rows.length?'Coba kata lain atau ubah filter.':'Gunakan Tulis catatan untuk memulai.'} action={rows.length?<Button variant="outline" onClick={()=>{setQuery('');setFilter('all');}}>Tampilkan semua</Button>:undefined}/>
    :<NoteBoard items={shown} list={list} today={today} staffName={staffName} open={open} create={create} patch={patch} failed={msg=>notify(msg,'error')}/>}
+  </>}
   <Modal open={!!draft} title={draft?.old?'Ubah catatan':'Catatan baru'} onClose={()=>{if(!busy)setDraft(null);}}>{draft&&<form className="space-y-3" onSubmit={e=>void save(e)}>
    <Input label="Judul (boleh kosong)" maxLength={200} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/>
    <Textarea label="Isi" rows={4} placeholder="Tulis rincian atau langkah pekerjaan…" maxLength={BODY_LIMIT} value={draft.body} onChange={e=>{const v=e.target.value;setDraft({...draft,body:v.length===draft.body.length+1&&/\[( |x)\] [^\n]+\n$/.test(v)?v+'[ ] ':v});}}/>
    <div className="space-y-2"><Button size="sm" variant="outline" onClick={()=>setDraft({...draft,body:asChecklist(draft.body)})}><ListChecks className="h-4 w-4"/> {parseLines(draft.body).some(l=>l.check)?'Jadikan teks biasa':'Jadikan daftar centang'}</Button></div>
+   <details className="rounded-input border border-line p-2 text-sm">
+    <summary className="cursor-pointer py-1 font-medium text-forest">Blok tulisan dan aturan</summary>
+    <div className="my-2 flex flex-wrap gap-2">{['Judul bagian','Langkah','Pemisah','Keputusan'].map((label,i)=><Button key={label} size="sm" variant="outline" onClick={()=>{
+     const body=[draft.body,['## ','[ ] ','────────','Keputusan: '][i]].filter(Boolean).join('\n');
+     if(body.length>BODY_LIMIT){setError('Batas isi tercapai.');return;}
+     setDraft({...draft,body});const box=document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea');if(box){box.focus();requestAnimationFrame(()=>box.setSelectionRange(body.length,body.length));}
+    }}>{label}</Button>)}</div>
+    {parseLines(draft.body).map((line,i)=>line.check&&line.text.trim()?<label key={i} className="flex min-h-10 items-center gap-2 break-all"><input type="checkbox" aria-label={'Langkah di editor '+line.text} checked={line.done} onChange={()=>setDraft({...draft,body:toggleLine(draft.body,i)})}/>{line.text}</label>:null)}
+    <label className="flex items-start gap-2"><input type="checkbox"  className="mt-1 h-4 w-4" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Saat menyimpan kali ini, ubah status menjadi Selesai jika semua langkah sudah dicentang.</label>
+   </details>
    <LinkEditor links={draft.links} change={links=>setDraft({...draft,links})}/>
    <div className="grid gap-2 sm:grid-cols-3">
     <Input label="Tanggal" type="date" required value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/>

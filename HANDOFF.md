@@ -154,3 +154,8 @@ Frontend 2.2.6 tayang di pagifarm-os.netlify.app, 23 Des 2026, atas izin Muhamma
 - Cabang `chatgpt/catatan-papan`, dari `claude/project-thread-gd4rhi` pada `0c7f5fe`. Hanya bagian Catatan. Papan dan daftar memakai data yang sama. Seret kartu antarkolom di komputer atau pilih status di HP. Tombol Edit membuka isi, tautan dan tenggat.
 - Penyimpanan tetap melalui `saveWorkrow`. Tanpa perubahan API, migrasi atau penulisan ulang data lama. Rincian kartu memakai bagian teks di akhir isi bila diperlukan. Versi lama dapat menampilkan bagian ini sebagai teks. Batas 4.000 karakter mencakup rincian dan tautan. Akses dokumen mengikuti penyedia tautan.
 - Pengujian khusus di `tests/unit/papan_catatan.test.tsx`. Mode demo lokal di Chromium pada lebar 320, 390, 1366 piksel. Sinkronisasi di server asli belum diuji.
+
+## Ruang kerja (29 Des 2026)
+- Cabang `chatgpt/ruang-kerja` berangkat dari `chatgpt/catatan-papan` (1c3bf5d). Catatan dan Hari kerja tetap di tempatnya. Buka tab Ruang kerja atau cari Ruang kerja lewat Ctrl/Cmd + K.
+- Enam bagian tambahan memakai data yang sudah ada. Catatan disimpan lewat saveWorkrow, tugas tetap dibuka di Tugas Tim. Tidak ada migrasi maupun perubahan peran. Preferensi dan target mingguan disimpan per akun di perangkat.
+- Lihat `docs/ruang-kerja.md` dan `tests/unit/workspace.test.ts`. Uji memakai data demo. Sinkronisasi dua perangkat dengan akun produksi belum diuji.
