@@ -198,7 +198,7 @@ export const AppLayout: React.FC = () => {
         </nav>
 
         <div className="p-3 border-t border-line shrink-0">
-          <div className="text-xs text-ink-muted px-2">Dikembangkan oleh Verkanta Digital · v{CURRENT_RELEASE.version}</div>
+          <div className="text-xs text-ink-muted px-2">Dikembangkan oleh NeedS Digital · v{CURRENT_RELEASE.version}</div>
         </div>
       </aside>
 

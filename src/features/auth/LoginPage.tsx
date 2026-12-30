@@ -115,7 +115,7 @@ export const LoginPage: React.FC = () => {
             Gunakan username dan kata sandi pribadi Anda. Lupa kata sandi? Hubungi{' '}
             <strong className="text-ink-secondary">Pemilik kebun</strong> untuk reset sandi.
           </p>
-          <p className="text-xs text-ink-muted">Dikembangkan oleh Verkanta Digital · v{CURRENT_RELEASE.version}</p>
+          <p className="text-xs text-ink-muted">Dikembangkan oleh NeedS Digital · v{CURRENT_RELEASE.version}</p>
         </div>
       </Card>
     </div>

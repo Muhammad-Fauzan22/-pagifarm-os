@@ -95,7 +95,7 @@ export async function exportToPdf(options: PdfReportOptions): Promise<void> {
         14,
         pageHeight-7
       );
-      doc.text('Dikembangkan oleh Verkanta Digital', pageWidth-14, pageHeight-7, { align: 'right' });
+      doc.text('Dikembangkan oleh NeedS Digital', pageWidth-14, pageHeight-7, { align: 'right' });
     },
   });
 
