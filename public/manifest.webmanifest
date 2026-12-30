@@ -1,7 +1,7 @@
 {
   "name": "PagiFarm OS",
   "short_name": "PagiFarm",
-  "description": "Sistem Manajemen Kebun Hidroponik Terintegrasi oleh Verkanta Digital",
+  "description": "Sistem Manajemen Kebun Hidroponik Terintegrasi oleh NeedS Digital",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
